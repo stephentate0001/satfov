@@ -183,10 +183,10 @@ export function runStaticSearch(body, catalog, targets, cameras) {
     const elevations = []
     for (let t = start.getTime(); t <= end.getTime(); t += 300000) {
       const look = targetLook(new Date(t), observer, target.ra_deg, target.dec_deg)
-      elevations.push({ t, el: look.el / DEG })
+      elevations.push([new Date(t).toISOString(), look.el / DEG])
     }
-    const up = elevations.filter((e) => e.el >= minEl)
-    const upWindows = up.length ? [{ start: new Date(up[0].t).toISOString(), end: new Date(up[up.length - 1].t).toISOString() }] : []
+    const up = elevations.filter(([, el]) => el >= minEl)
+    const upWindows = up.length ? [{ start: up[0][0], end: up[up.length - 1][0] }] : []
     const crossings = []
 
     let exactRadius
@@ -292,7 +292,7 @@ export function runStaticSearch(body, catalog, targets, cameras) {
     }
     crossings.sort((a, b) => a.entry.localeCompare(b.entry))
     const unique = new Set(crossings.map((c) => c.norad_id)).size
-    const elValues = elevations.map((e) => e.el)
+    const elValues = elevations.map(([, el]) => el)
     return {
       target: { ...target, label: target.label || target.name },
       start: start.toISOString(),
