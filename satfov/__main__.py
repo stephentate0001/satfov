@@ -112,6 +112,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--step", type=float, default=30.0, help="coarse step, s")
     s.add_argument("--min-el", type=float, default=0.0,
                    help="ignore anything below this elevation, deg (default 0)")
+    s.add_argument("--sun-el", type=float, default=-12.0,
+                   help="count the sky as dark when the Sun is at or below this "
+                        "elevation, deg (default -12)")
     s.add_argument("--csv", type=Path, help="also write all crossings to a CSV file")
     s.add_argument("--limit", type=int, default=50,
                    help="max table rows printed per target (default 50, 0 = all)")
@@ -128,17 +131,29 @@ def _print_table(crossings: list[Crossing], limit: int):
     if not rows:
         return
     print(f"  {'NORAD':>6}  {'Name':<24} {'Entry (UTC)':<19} {'Exit':<8} "
-          f"{'Dur s':>6} {'Off°':>5} {'Az°':>6} {'El°':>5} {'Range km':>9} {'°/s':>5}")
+          f"{'Dur s':>6} {'Off°':>5} {'Az°':>6} {'El°':>5} {'Range km':>9} {'°/s':>5}    {'Light':<6}")
     for c in rows:
         flag = ("<" if c.entry_clipped else " ") + (">" if c.exit_clipped else " ")
         print(f"  {c.norad_id:>6}  {c.name[:24]:<24} {c.entry:%Y-%m-%d %H:%M:%S} "
               f"{c.exit:%H:%M:%S} {c.duration_s:6.1f} {c.min_offaxis_deg:5.2f} "
               f"{c.az_deg:6.1f} {c.el_deg:5.1f} {c.range_km:9.0f} "
-              f"{c.angular_speed_deg_s:5.2f}{flag}")
+              f"{c.angular_speed_deg_s:5.2f}{flag}  {_light(c)}")
     if len(rows) < len(crossings):
         print(f"  ... {len(crossings) - len(rows)} more (use --limit 0 or --csv)")
     if any(c.entry_clipped or c.exit_clipped for c in rows):
         print("  < already in field at window start, > still in field at window end")
+
+
+def _light(c: Crossing) -> str:
+    if not c.sunlit:
+        return "shadow"
+    return "lit" if c.sunlit_fraction == 1 else "part"
+
+
+def _light_summary(crossings: list[Crossing], sun_el: float) -> str:
+    lit = sum(c.sunlit for c in crossings)
+    dark = sum(c.sunlit_in_dark_sky(sun_el) for c in crossings)
+    return f"{lit} sunlit; {dark} sunlit with the Sun at or below {sun_el:g}°"
 
 
 def _fmt_window(a: datetime, b: datetime) -> str:
@@ -237,6 +252,8 @@ def main(argv=None) -> int:
         print(f"\n{label}   {_fmt_window(start, end)} UTC   field {res.params['field']}")
         print(f"  {res.unique_satellites} satellites, {res.total_crossings} crossings "
               f"({res.elapsed_s:.1f} s)")
+        if res.crossings:
+            print(f"  {_light_summary(res.crossings, args.sun_el)}")
         _print_table(res.crossings, args.limit)
         all_rows += [(label, c) for c in res.crossings]
     else:
@@ -264,6 +281,8 @@ def main(argv=None) -> int:
                   f"max {r.el_max_deg:.0f}°")
             print(f"  {r.unique_satellites} satellites, {r.total_crossings} crossings "
                   f"({r.elapsed_s:.1f} s)")
+            if r.crossings:
+                print(f"  {_light_summary(r.crossings, args.sun_el)}")
             _print_table(r.crossings, args.limit)
             all_rows += [(t.label, c) for c in r.crossings]
 
@@ -271,6 +290,8 @@ def main(argv=None) -> int:
         unique = len({c.norad_id for _, c in all_rows})
         print(f"\nTotal for the night: {unique} unique satellites, "
               f"{len(all_rows)} crossings across {len(jobs)} targets")
+        if all_rows:
+            print(f"  {_light_summary([c for _, c in all_rows], args.sun_el)}")
 
     ages = [c.epoch_age_days for _, c in all_rows]
     if ages and max(ages) > 3:
@@ -283,13 +304,14 @@ def main(argv=None) -> int:
             w.writerow(["target", "norad_id", "name", "entry_utc", "exit_utc",
                         "duration_s", "entry_clipped", "exit_clipped", "min_offaxis_deg",
                         "az_deg", "el_deg", "range_km", "angular_speed_deg_s",
-                        "epoch_age_days"])
+                        "epoch_age_days", "sunlit_fraction", "sun_el_deg"])
             for label, c in all_rows:
                 w.writerow([label, c.norad_id, c.name, c.entry.isoformat(),
                             c.exit.isoformat(), f"{c.duration_s:.3f}", c.entry_clipped,
                             c.exit_clipped, f"{c.min_offaxis_deg:.4f}", f"{c.az_deg:.3f}",
                             f"{c.el_deg:.3f}", f"{c.range_km:.1f}",
-                            f"{c.angular_speed_deg_s:.4f}", f"{c.epoch_age_days:.2f}"])
+                            f"{c.angular_speed_deg_s:.4f}", f"{c.epoch_age_days:.2f}",
+                            f"{c.sunlit_fraction:.3f}", f"{c.sun_el_deg:.2f}"])
         print(f"\nWrote {len(all_rows)} rows to {args.csv}")
     return 0
 

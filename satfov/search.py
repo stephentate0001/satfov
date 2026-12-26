@@ -37,6 +37,7 @@ from .geometry import (
     teme_to_itrf,
     to_unix,
 )
+from .sun import is_sunlit, sun_elevation_deg, sun_itrf
 
 SPEED_SAFETY = 1.05     # multiply speed bound by this
 MARGIN_PAD_KM = 1.0     # plus this, for the cone's own curvature etc.
@@ -58,6 +59,17 @@ class Crossing:
     range_km: float
     angular_speed_deg_s: float
     epoch_age_days: float        # orbit data age at closest approach
+    sunlit_fraction: float       # share of the crossing spent in sunlight
+    sun_el_deg: float            # Sun's elevation at closest approach
+
+    @property
+    def sunlit(self) -> bool:
+        """In sunlight for at least part of the crossing."""
+        return self.sunlit_fraction > 0
+
+    def sunlit_in_dark_sky(self, max_sun_el_deg: float) -> bool:
+        """Lit while the observer's Sun is at or below max_sun_el_deg."""
+        return self.sunlit and self.sun_el_deg <= max_sun_el_deg
 
     @property
     def duration_s(self) -> float:
@@ -257,7 +269,8 @@ def _crossings_in_interval(ev: _Evaluator, a: float, b: float, fine_step: float,
 def _describe(ev: _Evaluator, sat_index, catalog: Catalog, span) -> Crossing:
     entry, exit_, e_clip, x_clip = span
     ts = np.linspace(entry, exit_, 41) if exit_ > entry else np.array([entry])
-    off = ev.geometry(ts)[0]
+    off, _, _, _, rel_span, *_ = ev.geometry(ts)
+    lit = is_sunlit(rel_span + ev.obs.position_itrf, sun_itrf(Times.from_unix(ts)))
     t_mid = float(ts[int(np.argmin(off))])
     dt = 0.5
     off, az, el, rng, rel, *_ = ev.geometry(np.array([t_mid - dt, t_mid, t_mid + dt]))
@@ -277,6 +290,8 @@ def _describe(ev: _Evaluator, sat_index, catalog: Catalog, span) -> Crossing:
         range_km=float(rng[1]),
         angular_speed_deg_s=float(ang / (2 * dt)),
         epoch_age_days=float((t_mid - epoch) / 86400.0),
+        sunlit_fraction=float(np.mean(lit)),
+        sun_el_deg=float(sun_elevation_deg(ev.obs, Times.from_unix(t_mid))[0]),
     )
 
 
