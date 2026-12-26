@@ -1,107 +1,138 @@
+// The browser copy of the Python search. Keep it in step with satfov/search.py,
+// fields.py, session.py and sun.py; tests/test_static_parity.py compares them.
+//
+// One difference: the sky is rotated with IAU 1976 precession and GMST, without
+// nutation (under 20 arcsec), where Python uses Skyfield's full GCRS rotation.
+
 import * as satellite from 'satellite.js'
 
 const DEG = Math.PI / 180
+const ARCSEC = DEG / 3600
+const UNIX_EPOCH_JD = 2440587.5
 const EARTH_RADIUS_KM = 6378.137
+const FLATTENING = 1 / 298.257223563
+const EARTH_ROTATION_RAD_S = 7.292115e-5
+const AU_KM = 149597870.7
+const COARSE_STEP_S = 30
+const FINE_STEP_S = 1
+const VISIBILITY_STEP_S = 60
+const ELEVATION_STEP_S = 300
+const SPEED_SAFETY = 1.05
+const MARGIN_PAD_KM = 1
+const ROOT_TOL_S = 1e-3
+const GOLDEN = (Math.sqrt(5) - 1) / 2
+
+// ---- vectors ---------------------------------------------------------------
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-const cross = (a, b) => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-]
-const norm = (a) => {
-  const n = Math.hypot(a[0], a[1], a[2]) || 1
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const unit = (a) => {
+  const n = Math.hypot(a[0], a[1], a[2])
   return [a[0] / n, a[1] / n, a[2] / n]
 }
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+const acosDeg = (c) => Math.acos(Math.max(-1, Math.min(1, c))) / DEG
+const asinDeg = (s) => Math.asin(Math.max(-1, Math.min(1, s))) / DEG
 
-function observerEcf(lat, lon, altM, gmst) {
-  const a = lat * DEG
-  const o = lon * DEG
-  const flattening = 1 - (6356752.314245 / EARTH_RADIUS_KM) ** 2
-  const sinLat = Math.sin(a)
-  const cosLat = Math.cos(a)
-  const c = 1 / Math.sqrt(cosLat ** 2 + flattening * sinLat ** 2)
-  const s = flattening * c
-  const radius = EARTH_RADIUS_KM + altM / 1000
-  const ecf = [
-    (c * EARTH_RADIUS_KM + altM / 1000) * cosLat * Math.cos(o),
-    (c * EARTH_RADIUS_KM + altM / 1000) * cosLat * Math.sin(o),
-    (s * EARTH_RADIUS_KM + altM / 1000) * sinLat,
+// ---- time and frames -------------------------------------------------------
+
+const julian = (unix) => UNIX_EPOCH_JD + unix / 86400
+const gmstAt = (unix) => satellite.gstime(julian(unix))
+
+// Inertial (equator of date) to Earth-fixed.
+function toEarthFixed(x, y, z, c, s) {
+  return [c * x + s * y, -s * x + c * y, z]
+}
+
+// IAU 1976 precession of a J2000 vector to the equator and equinox of date.
+function precess(v, unix) {
+  const T = (julian(unix) - 2451545) / 36525
+  const zeta = (2306.2181 * T + 0.30188 * T * T + 0.017998 * T ** 3) * ARCSEC
+  const z = (2306.2181 * T + 1.09468 * T * T + 0.018203 * T ** 3) * ARCSEC
+  const th = (2004.3109 * T - 0.42665 * T * T - 0.041833 * T ** 3) * ARCSEC
+  const [cz, sz, cZ, sZ, ct, st] = [Math.cos(zeta), Math.sin(zeta), Math.cos(z), Math.sin(z), Math.cos(th), Math.sin(th)]
+  return [
+    (cZ * ct * cz - sZ * sz) * v[0] + (-cZ * ct * sz - sZ * cz) * v[1] - cZ * st * v[2],
+    (sZ * ct * cz + cZ * sz) * v[0] + (-sZ * ct * sz + cZ * cz) * v[1] - sZ * st * v[2],
+    st * cz * v[0] - st * sz * v[1] + ct * v[2],
   ]
-  return ecf
 }
 
-function raDecJ2000Vector(raDeg, decDeg) {
-  const ra = raDeg * DEG
-  const dec = decDeg * DEG
-  return [Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)]
-}
-
-function rotateZ(v, angle) {
-  const c = Math.cos(angle)
-  const s = Math.sin(angle)
-  return [c * v[0] - s * v[1], s * v[0] + c * v[1], v[2]]
-}
-
-function targetLook(date, observer, ra, dec) {
-  const lat = observer.lat * DEG
-  const lon = observer.lon * DEG
-  const gmst = satellite.gstime(date)
-  const inertial = raDecJ2000Vector(ra, dec)
-  const ecf = rotateZ(inertial, gmst)
-  const east = [-Math.sin(lon), Math.cos(lon), 0]
-  const north = [-Math.sin(lat) * Math.cos(lon), -Math.sin(lat) * Math.sin(lon), Math.cos(lat)]
-  const up = [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)]
-  const az = Math.atan2(dot(ecf, east), dot(ecf, north))
-  const el = Math.asin(Math.max(-1, Math.min(1, dot(ecf, up))))
-  return { ecf: norm(ecf), az, el }
-}
-
-function satelliteState(satrec, date, observer, site) {
-  const pv = satellite.propagate(satrec, date)
-  if (!pv.position) return null
-  const gmst = satellite.gstime(date)
-  const position = satellite.eciToEcf(pv.position, gmst)
-  const los = norm(sub([position.x, position.y, position.z], [site.x, site.y, site.z]))
-  const lat = observer.lat * DEG
-  const lon = observer.lon * DEG
-  const east = [-Math.sin(lon), Math.cos(lon), 0]
-  const north = [-Math.sin(lat) * Math.cos(lon), -Math.sin(lat) * Math.sin(lon), Math.cos(lat)]
-  const up = [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)]
-  const az = Math.atan2(dot(los, east), dot(los, north))
-  const el = Math.asin(Math.max(-1, Math.min(1, dot(los, up))))
-  return { position: los, az, el, range: Math.hypot(
-    position.x - site.x, position.y - site.y, position.z - site.z,
-  )}
-}
-
-function fovForSetup(setup) {
-  const factor = setup.reducer ? Number(setup.reducer) : 1
-  const camera = setup.camera
-  if (!camera) {
-    const wh = String(setup.sensor_px || '').toLowerCase().match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)/)
-    if (!wh) throw new Error('Enter sensor pixels as W×H, for example 6000×4000.')
-    var widthPx = Number(wh[1])
-    var heightPx = Number(wh[2])
-  } else {
-    throw new Error('Camera lookup missing')
+function makeObserver({ lat, lon, alt_m: altM = 0 }) {
+  const phi = lat * DEG
+  const lam = lon * DEG
+  const e2 = FLATTENING * (2 - FLATTENING)
+  const n = EARTH_RADIUS_KM / Math.sqrt(1 - e2 * Math.sin(phi) ** 2)
+  const h = altM / 1000
+  return {
+    position: [(n + h) * Math.cos(phi) * Math.cos(lam), (n + h) * Math.cos(phi) * Math.sin(lam),
+      (n * (1 - e2) + h) * Math.sin(phi)],
+    east: [-Math.sin(lam), Math.cos(lam), 0],
+    north: [-Math.sin(phi) * Math.cos(lam), -Math.sin(phi) * Math.sin(lam), Math.cos(phi)],
+    up: [Math.cos(phi) * Math.cos(lam), Math.cos(phi) * Math.sin(lam), Math.sin(phi)],
   }
-  return imagingField(widthPx, heightPx, setup.pixel_um, setup.focal_mm, factor, setup.binning, setup.aperture_mm)
 }
+
+// Returns time -> {c, s, b, up, side}: Earth rotation and the camera's axes.
+function makeFrames(target, startUnix) {
+  const ra = target.ra_deg * DEG
+  const dec = target.dec_deg * DEG
+  const b0 = precess([Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)], startUnix)
+  // At a celestial pole "north" is undefined; use RA 0h as up.
+  const ref = precess(Math.abs(target.dec_deg) > 89.999 ? [1, 0, 0] : [0, 0, 1], startUnix)
+  const k = dot(ref, b0)
+  const up0 = unit(sub(ref, [k * b0[0], k * b0[1], k * b0[2]]))
+  const side0 = cross(up0, b0) // east
+  return (t) => {
+    const theta = gmstAt(t)
+    const c = Math.cos(theta)
+    const s = Math.sin(theta)
+    const rot = (v) => toEarthFixed(v[0], v[1], v[2], c, s)
+    return { c, s, b: rot(b0), up: rot(up0), side: rot(side0) }
+  }
+}
+
+// ---- Sun -------------------------------------------------------------------
+
+export function sunPosition(unix) {
+  const n = julian(unix) - 2451545
+  const g = (357.528 + 0.9856003 * n) * DEG
+  const lam = (280.46 + 0.9856474 * n + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * DEG
+  const eps = (23.439 - 4e-7 * n) * DEG
+  const r = (1.00014 - 0.01671 * Math.cos(g) - 0.00014 * Math.cos(2 * g)) * AU_KM
+  const theta = gmstAt(unix)
+  return toEarthFixed(r * Math.cos(lam), r * Math.cos(eps) * Math.sin(lam), r * Math.sin(eps) * Math.sin(lam),
+    Math.cos(theta), Math.sin(theta))
+}
+
+export function isSunlit(r, sun) {
+  const toSun = unit(sub(sun, r))
+  const along = dot(r, toSun)
+  return along >= 0 || dot(r, r) - along * along > EARTH_RADIUS_KM ** 2
+}
+
+export const sunElevation = (observer, unix) => {
+  const obs = makeObserver(observer)
+  return asinDeg(dot(unit(sub(sunPosition(unix), obs.position)), obs.up))
+}
+
+// ---- camera setup and fields -----------------------------------------------
 
 export function imagingField(widthPx, heightPx, pixelUm, focalMm, factor = 1, binning = 1, apertureMm = null) {
-  if (widthPx <= 0 || heightPx <= 0 || pixelUm <= 0 || focalMm <= 0) throw new Error('Invalid camera values.')
+  if (![widthPx, heightPx, pixelUm, focalMm, factor, binning].every((v) => Number(v) > 0)) {
+    throw new Error('Sensor size, pixel size, focal length, reducer and binning must be positive.')
+  }
   const efl = focalMm * factor
-  const wMm = widthPx * pixelUm / 1000
-  const hMm = heightPx * pixelUm / 1000
-  const widthDeg = 2 * Math.atan(wMm / (2 * efl)) / DEG
-  const heightDeg = 2 * Math.atan(hMm / (2 * efl)) / DEG
-  const scale = 206264.806 * pixelUm * binning / 1000 / efl
-  const fratio = apertureMm ? efl / apertureMm : null
-  return { width_deg: widthDeg, height_deg: heightDeg, effective_focal_mm: efl,
-    scale_arcsec_px: scale, f_ratio: fratio, width_px: Math.floor(widthPx / binning),
-    height_px: Math.floor(heightPx / binning) }
+  const angle = (mm) => 2 * Math.atan(mm / (2 * efl)) / DEG
+  return {
+    width_deg: angle(widthPx * pixelUm / 1000),
+    height_deg: angle(heightPx * pixelUm / 1000),
+    effective_focal_mm: efl,
+    scale_arcsec_px: 206264.806 * pixelUm * binning / 1000 / efl,
+    f_ratio: apertureMm ? efl / apertureMm : null,
+    width_px: Math.floor(widthPx / binning),
+    height_px: Math.floor(heightPx / binning),
+  }
 }
 
 export function samplingAdvice(scale, seeing = 2) {
@@ -113,211 +144,382 @@ export function samplingAdvice(scale, seeing = 2) {
   return `undersampled for ${seeing}″ seeing`
 }
 
-export function runStaticSearch(body, catalog, targets, cameras) {
-  const observer = body.observer
-  const targetRows = Array.isArray(targets) ? targets : []
-  const cameraRows = Array.isArray(cameras) ? cameras : []
-  const targetByName = new Map(targetRows.map((t) => [t.name.toLowerCase(), t]))
-  const maxHours = Math.min(Math.max(body.max_hours || 7, 0.25), 24)
-  const catalogRows = Array.isArray(catalog)
-    ? catalog
-    : (catalog && Array.isArray(catalog.objects) ? catalog.objects : [])
-  const satrecs = catalogRows.map((s) => {
-    try {
-      return {
-        sat: satellite.twoline2satrec(s.tle1, s.tle2),
-        source: {
-          norad: s.norad || String(s.NORAD_CAT_ID || ''),
-          name: s.name || s.OBJECT_NAME || '',
-        },
-      }
-    }
-    catch { return null }
-  }).filter(Boolean)
+const angleText = (v) => (v >= 1 ? `${v.toFixed(2)}°` : `${(v * 60).toFixed(1)}′`)
 
-  let field
-  let fieldText
-  let fov = null
-  if (body.field.kind === 'camera') {
-    const setup = body.field.setup
-    const camera = cameraRows.find((c) => c.id === setup.camera)
-    let calculated
-    if (camera) {
-      calculated = imagingField(camera.width_px, camera.height_px, camera.pixel_um,
-        setup.focal_mm, setup.reducer ? Number(setup.reducer) : 1, setup.binning, setup.aperture_mm)
-    } else {
-      const match = String(setup.sensor_px || '').toLowerCase().match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)/)
-      if (!match) throw new Error('Enter sensor pixels as W×H.')
-      calculated = imagingField(Number(match[1]), Number(match[2]), setup.pixel_um,
-        setup.focal_mm, setup.reducer ? Number(setup.reducer) : 1, setup.binning, setup.aperture_mm)
-    }
-    field = setup
-    fov = { ...calculated, summary: `${calculated.width_deg.toFixed(2)}° × ${calculated.height_deg.toFixed(2)}°`,
-      sampling: samplingAdvice(calculated.scale_arcsec_px, setup.seeing_arcsec) }
-    fieldText = `${calculated.width_deg.toFixed(2)}° × ${calculated.height_deg.toFixed(2)}°`
+export function setupFov(setup, cameras) {
+  let widthPx, heightPx, pixelUm, name = null
+  if (setup.camera) {
+    const camera = cameras.find((c) => c.id === setup.camera)
+    if (!camera) throw new Error(`Unknown camera: ${setup.camera}`)
+    ;({ width_px: widthPx, height_px: heightPx, pixel_um: pixelUm } = camera)
+    name = camera.id
   } else {
-    fieldText = `${body.field.radius_deg}° radius`
+    const match = String(setup.sensor_px || '').match(/^\s*(\d+)\s*[x×X]\s*(\d+)\s*$/)
+    if (!match || !setup.pixel_um) throw new Error('Enter sensor pixels (for example 6000×4000) and pixel size.')
+    ;[widthPx, heightPx, pixelUm] = [Number(match[1]), Number(match[2]), Number(setup.pixel_um)]
   }
+  if (!setup.focal_mm) throw new Error('Enter the focal length.')
+  const fov = imagingField(widthPx, heightPx, pixelUm, Number(setup.focal_mm),
+    setup.reducer ? Number(setup.reducer) : 1, setup.binning || 1, setup.aperture_mm)
+  return {
+    ...fov,
+    camera: name,
+    diagonal_deg: Math.hypot(fov.width_deg, fov.height_deg),
+    sampling: samplingAdvice(fov.scale_arcsec_px, setup.seeing_arcsec),
+    summary: `${angleText(fov.width_deg)} × ${angleText(fov.height_deg)}, ${fov.scale_arcsec_px.toFixed(2)}″/px`,
+  }
+}
 
-  const requestRows = Array.isArray(body.targets) ? body.targets : []
-  const results = requestRows.slice(0, 12).map((request) => {
-    const query = (request.name || '').trim()
-    const direct = /^ra\s+([+-]?\d+(?:\.\d+)?)\s+dec\s+([+-]?\d+(?:\.\d+)?)/i.exec(query)
-    let target
-    if (direct) {
-      target = { name: query, label: `RA ${direct[1]} Dec ${direct[2]}`, ra_deg: Number(direct[1]), dec_deg: Number(direct[2]), type: '', constellation: '' }
-    } else {
-      target = targetByName.get(query.toLowerCase())
-      if (!target) {
-        const normalized = query.replace(/[\s_-]/g, '').toLowerCase()
-        target = targetRows.find((t) => t.name.toLowerCase().replace(/[\s_-]/g, '') === normalized ||
-          t.label.toLowerCase().replace(/[\s_-]/g, '').includes(normalized))
+// A field has a bounding-circle radius and h(d, frame): < 0 inside, > 0 outside.
+function circleField(radius) {
+  if (!(radius > 0 && radius < 90)) throw new Error('Radius must be between 0 and 90 degrees.')
+  return {
+    radius,
+    h: (d, f) => acosDeg(dot(d, f.b)) - radius,
+    text: `circle, radius ${radius}°`,
+  }
+}
+
+function rectField(width, height, angle) {
+  const tw = Math.tan(width * DEG / 2)
+  const th = Math.tan(height * DEG / 2)
+  const ca = Math.cos(angle * DEG)
+  const sa = Math.sin(angle * DEG)
+  const radius = Math.atan(Math.hypot(tw, th)) / DEG
+  if (!(radius < 90)) throw new Error('Field is too large.')
+  return {
+    radius,
+    h: (d, f) => {
+      const z = dot(d, f.b)
+      if (z <= 1e-6) return 180
+      const u = dot(d, f.up)
+      const s = dot(d, f.side)
+      const x = (ca * s - sa * u) / z
+      const y = (ca * u + sa * s) / z
+      return Math.max(Math.abs(x) - tw, Math.abs(y) - th) / DEG
+    },
+    text: `${angleText(width)} × ${angleText(height)}, angle ${angle}°`,
+  }
+}
+
+function framingNote(target, fov) {
+  const maj = target.major_axis_arcmin
+  if (maj == null) return null
+  const mnr = target.minor_axis_arcmin || maj
+  const long = Math.max(fov.width_deg, fov.height_deg) * 60
+  const short = Math.min(fov.width_deg, fov.height_deg) * 60
+  const size = target.minor_axis_arcmin ? `${maj}′ × ${mnr}′` : `${maj}′`
+  const frame = `${long.toFixed(0)}′ × ${short.toFixed(0)}′ frame`
+  if (maj <= long && mnr <= short) {
+    return `object ${size} fits in the ${frame} (${(100 * maj / long).toFixed(0)}% of its length)`
+  }
+  return `object ${size} is larger than the ${frame} (consider a mosaic or reducer)`
+}
+
+// ---- object names ----------------------------------------------------------
+
+export const normalizeName = (text) => text.trim().toUpperCase().replace(/[\s_]+/g, '')
+  .replace(/^MESSIER/, 'M').replace(/^([A-Z]+)0*(\d.*)$/, '$1$2')
+export const commonKey = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+export function lookupTarget(query, targets) {
+  const direct = /^ra\s+([+-]?\d+(?:\.\d+)?)\s+dec\s+([+-]?\d+(?:\.\d+)?)$/i.exec(query)
+  if (direct) {
+    return { name: query, label: query, ra_deg: Number(direct[1]), dec_deg: Number(direct[2]),
+      type: '', constellation: '' }
+  }
+  const key = normalizeName(query)
+  const ck = commonKey(query)
+  const found = targets.find((t) => t.keys.includes(key)) || targets.find((t) => t.common_keys.includes(ck))
+  if (found) return found
+  if (ck.length >= 4) {
+    const partial = targets.filter((t) => t.common_keys.some((k) => k.includes(ck)))
+    if (partial.length === 1) return partial[0]
+    if (partial.length) {
+      throw new Error(`Unknown object "${query}". Did you mean: ${partial.slice(0, 5).map((t) => t.label).join(', ')}?`)
+    }
+  }
+  throw new Error(`Unknown object "${query}".`)
+}
+
+// ---- propagation -----------------------------------------------------------
+
+// Earth-fixed position and inertial speed at a time, or null if SGP4 fails.
+function propagate(sat, t, c, s) {
+  const pv = satellite.sgp4(sat.satrec, (julian(t) - sat.satrec.jdsatepoch) * 1440)
+  if (!pv || !pv.position || !Number.isFinite(pv.position.x)) return null
+  const { x, y, z } = pv.position
+  return { r: toEarthFixed(x, y, z, c, s), v: pv.velocity, rxy: Math.hypot(x, y) }
+}
+
+function loadSatellites(records) {
+  const out = []
+  for (const rec of records) {
+    try {
+      const satrec = satellite.json2satrec(rec)
+      if (satrec.error) continue
+      out.push({
+        satrec,
+        norad_id: Number(rec.NORAD_CAT_ID),
+        name: rec.OBJECT_NAME || String(rec.NORAD_CAT_ID),
+        epoch: (satrec.jdsatepoch - UNIX_EPOCH_JD) * 86400,
+      })
+    } catch {
+      // Skip records SGP4 cannot use, as Python does.
+    }
+  }
+  return out
+}
+
+// ---- search ----------------------------------------------------------------
+
+function timeGrid(t0, t1, step) {
+  const grid = []
+  for (let t = t0; t < t1; t += step) grid.push(t)
+  grid.push(t1)
+  return grid
+}
+
+function upWindows(obs, frames, t0, t1, minEl) {
+  const elevation = (t) => asinDeg(dot(frames(t).b, obs.up))
+  const grid = timeGrid(t0, t1, VISIBILITY_STEP_S)
+  const el = grid.map(elevation)
+  const edge = (a, b) => {
+    const upA = elevation(a) >= minEl
+    while (b - a > 0.5) {
+      const m = (a + b) / 2
+      if ((elevation(m) >= minEl) === upA) a = m
+      else b = m
+    }
+    return (a + b) / 2
+  }
+  const windows = []
+  for (let k = 0; k < grid.length; k++) {
+    if (el[k] < minEl) continue
+    let j = k
+    while (j + 1 < grid.length && el[j + 1] >= minEl) j++
+    const a = k === 0 ? grid[0] : edge(grid[k - 1], grid[k])
+    const b = j === grid.length - 1 ? grid[j] : edge(grid[j], grid[j + 1])
+    if (b > a) windows.push([a, b])
+    k = j
+  }
+  return { windows, maxElevation: Math.max(...el) }
+}
+
+// Time intervals in which one satellite could reach the field's bounding circle.
+function coarseIntervals(sat, obs, grid, frameList, radius) {
+  const cosR = Math.cos(radius * DEG)
+  const sinR = Math.sin(radius * DEG)
+  const last = grid.length - 1
+  const runs = []
+  for (let i = 0; i <= last; i++) {
+    const f = frameList[i]
+    const p = propagate(sat, grid[i], f.c, f.s)
+    if (!p) continue
+    const rel = sub(p.r, obs.position)
+    const along = dot(rel, f.b)
+    const rr = Math.sqrt(dot(rel, rel))
+    const off = Math.sqrt(Math.max(rr * rr - along * along, 0))
+    const dist = along * cosR + off * sinR >= 0 ? off * cosR - along * sinR : rr
+    const speed = Math.hypot(p.v.x, p.v.y, p.v.z) + EARTH_ROTATION_RAD_S * (p.rxy + rr)
+    if (dist > speed * 0.5 * COARSE_STEP_S * SPEED_SAFETY + MARGIN_PAD_KM) continue
+    const run = runs[runs.length - 1]
+    if (run && i - run[1] <= 2) run[1] = i
+    else runs.push([i, i])
+  }
+  return runs.map(([a, b]) => [grid[Math.max(a - 1, 0)], grid[Math.min(b + 1, last)]])
+}
+
+function makeEvaluator(sat, obs, field, frames, minEl) {
+  const at = (t, f = frames(t)) => {
+    const p = propagate(sat, t, f.c, f.s)
+    if (!p) return null
+    const rel = sub(p.r, obs.position)
+    const d = unit(rel)
+    return { r: p.r, rel, d, f, el: asinDeg(dot(d, obs.up)) }
+  }
+  const value = (g) => (g ? Math.max(field.h(g.d, g.f), minEl - g.el) : 1e9)
+  const h = (t) => value(at(t))
+  const bisect = (tOut, tIn) => {
+    while (Math.abs(tIn - tOut) > ROOT_TOL_S) {
+      const mid = (tOut + tIn) / 2
+      if (h(mid) < 0) tIn = mid
+      else tOut = mid
+    }
+    return (tOut + tIn) / 2
+  }
+  const goldenMin = (a, b) => {
+    let c = b - GOLDEN * (b - a)
+    let d = a + GOLDEN * (b - a)
+    let hc = h(c)
+    let hd = h(d)
+    for (let i = 0; i < 40 && b - a >= ROOT_TOL_S; i++) {
+      if (hc < hd) {
+        b = d; d = c; hd = hc
+        c = b - GOLDEN * (b - a)
+        hc = h(c)
+      } else {
+        a = c; c = d; hc = hd
+        d = a + GOLDEN * (b - a)
+        hd = h(d)
       }
-      if (!target) throw new Error(`Unknown object ${JSON.stringify(query)}.`)
     }
+    return (a + b) / 2
+  }
+  return { at, value, h, bisect, goldenMin }
+}
 
-    const start = new Date(request.start)
-    let end = new Date(request.end)
-    if ((end - start) / 3600000 > maxHours) end = new Date(start.getTime() + maxHours * 3600000)
-    const minEl = request.min_el_deg || 0
-    const elevations = []
-    for (let t = start.getTime(); t <= end.getTime(); t += 300000) {
-      const look = targetLook(new Date(t), observer, target.ra_deg, target.dec_deg)
-      elevations.push([new Date(t).toISOString(), look.el / DEG])
+function crossingSpans(ev, a, b, window, sampleFrame) {
+  const n = Math.max(Math.ceil((b - a) / FINE_STEP_S), 1) + 1
+  const T = new Array(n)
+  const h = new Array(n)
+  for (let k = 0; k < n; k++) {
+    T[k] = a + (b - a) * k / (n - 1)
+    h[k] = ev.value(ev.at(T[k], sampleFrame(T[k])))
+  }
+  const spans = []
+  // Shallow local minima that may dip inside between samples.
+  for (let k = 1; k < n - 1; k++) {
+    if (h[k] < 0 || !(h[k] <= h[k - 1] && h[k] <= h[k + 1])) continue
+    const slope = Math.max(Math.abs(h[k] - h[k - 1]), Math.abs(h[k + 1] - h[k]))
+    if (h[k] >= slope || h[k] > 1e6) continue
+    const tm = ev.goldenMin(T[k - 1], T[k + 1])
+    if (ev.h(tm) < 0) spans.push([ev.bisect(T[k - 1], tm), ev.bisect(T[k + 1], tm), false, false])
+  }
+  for (let k = 0; k < n; k++) {
+    if (!(h[k] < 0)) continue
+    let j = k
+    while (j + 1 < n && h[j + 1] < 0) j++
+    const entry = k === 0 ? T[0] : ev.bisect(T[k - 1], T[k])
+    const exit = j === n - 1 ? T[n - 1] : ev.bisect(T[j + 1], T[j])
+    spans.push([entry, exit, k === 0 && T[0] <= window[0], j === n - 1 && T[n - 1] >= window[1]])
+    k = j
+  }
+  return spans.sort((x, y) => x[0] - y[0])
+}
+
+const iso = (unix) => new Date(Math.round(unix * 1000)).toISOString()
+
+function describeCrossing(ev, sat, obs, [entry, exit, entryClipped, exitClipped]) {
+  let tMid = entry
+  let best = Infinity
+  let lit = 0
+  let samples = 0
+  const count = exit > entry ? 41 : 1
+  for (let k = 0; k < count; k++) {
+    const t = count === 1 ? entry : entry + (exit - entry) * k / (count - 1)
+    const g = ev.at(t)
+    if (!g) continue
+    const off = acosDeg(dot(g.d, g.f.b))
+    if (off < best) { best = off; tMid = t }
+    samples++
+    if (isSunlit(g.r, sunPosition(t))) lit++
+  }
+  const [before, mid, after] = [tMid - 0.5, tMid, tMid + 0.5].map((t) => ev.at(t))
+  const az = Math.atan2(dot(mid.d, obs.east), dot(mid.d, obs.north)) / DEG
+  return {
+    norad_id: sat.norad_id,
+    name: sat.name,
+    entry: iso(entry),
+    exit: iso(exit),
+    duration_s: exit - entry,
+    entry_clipped: entryClipped,
+    exit_clipped: exitClipped,
+    min_offaxis_deg: acosDeg(dot(mid.d, mid.f.b)),
+    az_deg: (az + 360) % 360,
+    el_deg: mid.el,
+    range_km: Math.hypot(...mid.rel),
+    angular_speed_deg_s: before && after ? acosDeg(dot(before.d, after.d)) : 0,
+    epoch_age_days: (tMid - sat.epoch) / 86400,
+    sunlit_fraction: samples ? lit / samples : 0,
+    sun_el_deg: asinDeg(dot(unit(sub(sunPosition(tMid), obs.position)), obs.up)),
+  }
+}
+
+export function runStaticSearch(body, catalog, targets, cameras, onProgress = () => {}) {
+  const maxHours = Number(body.max_hours) || 7
+  // Validate everything before any slow work.
+  const jobs = body.targets.slice(0, 12).map((request, i) => {
+    const fail = (msg) => { throw new Error(`target ${i + 1}: ${msg}`) }
+    const t0 = Date.parse(request.start) / 1000
+    const t1 = Date.parse(request.end) / 1000
+    if (!(t1 > t0)) fail('the window must end after it starts')
+    const hours = (t1 - t0) / 3600
+    if (hours > maxHours) fail(`window is ${hours.toFixed(1)} h, longer than the ${maxHours} h limit`)
+    const target = lookupTarget(request.name.trim(), targets)
+    let field, fov = null
+    if (body.field.kind === 'circle') {
+      field = circleField(Number(body.field.radius_deg))
+    } else {
+      const angle = request.angle_deg ?? body.field.setup.angle_deg ?? 0
+      fov = { ...setupFov(body.field.setup, cameras), angle_deg: angle }
+      field = rectField(fov.width_deg, fov.height_deg, angle)
     }
-    const up = elevations.filter(([, el]) => el >= minEl)
-    const upWindows = up.length ? [{ start: up[0][0], end: up[up.length - 1][0] }] : []
+    return { request, target, field, fov, t0, t1 }
+  })
+
+  const satellites = loadSatellites(catalog.objects)
+  const obs = makeObserver(body.observer)
+
+  const results = jobs.map(({ request, target, field, fov, t0, t1 }, job) => {
+    const minEl = Number(request.min_el_deg) || 0
+    const frames = makeFrames(target, t0)
+    const { windows, maxElevation } = upWindows(obs, frames, t0, t1, minEl)
     const crossings = []
 
-    let exactRadius
-    if (body.field.kind === 'circle') {
-      exactRadius = Number(body.field.radius_deg)
-    } else {
-      const setup = body.field.setup
-      const camera = cameraRows.find((c) => c.id === setup.camera)
-      let calculated
-      if (camera) {
-        calculated = imagingField(camera.width_px, camera.height_px, camera.pixel_um,
-          setup.focal_mm, setup.reducer ? Number(setup.reducer) : 1, setup.binning, setup.aperture_mm)
-      } else {
-        const match = String(setup.sensor_px || '').toLowerCase().match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)/)
-        calculated = imagingField(Number(match[1]), Number(match[2]), setup.pixel_um,
-          setup.focal_mm, setup.reducer ? Number(setup.reducer) : 1, setup.binning, setup.aperture_mm)
+    windows.forEach(([a, b], w) => {
+      const grid = timeGrid(a, b, COARSE_STEP_S)
+      const frameList = grid.map(frames)
+      // Fine-pass sample times repeat between satellites, so share their frames.
+      const cache = new Map()
+      const sampleFrame = (t) => {
+        let f = cache.get(t)
+        if (!f) cache.set(t, f = frames(t))
+        return f
       }
-      exactRadius = Math.hypot(calculated.width_deg, calculated.height_deg) / 2
-    }
-    const coarseRadius = exactRadius + 1.5
-    const site = satellite.geodeticToEcf({
-      longitude: observer.lon * DEG,
-      latitude: observer.lat * DEG,
-      height: observer.alt_m / 1000,
+      satellites.forEach((sat, i) => {
+        if (i % 500 === 0) onProgress((job + (w + i / satellites.length) / windows.length) / jobs.length)
+        const intervals = coarseIntervals(sat, obs, grid, frameList, field.radius)
+        if (!intervals.length) return
+        const ev = makeEvaluator(sat, obs, field, frames, minEl)
+        for (const [from, to] of intervals) {
+          for (const span of crossingSpans(ev, from, to, [a, b], sampleFrame)) {
+            crossings.push(describeCrossing(ev, sat, obs, span))
+          }
+        }
+      })
     })
+    crossings.sort((x, y) => x.entry.localeCompare(y.entry))
 
-    const coarseTimes = []
-    for (let t = start.getTime(); t <= end.getTime(); t += 300000) coarseTimes.push(t)
-    if (coarseTimes[coarseTimes.length - 1] !== end.getTime()) coarseTimes.push(end.getTime())
-    const fineTimes = []
-    for (let t = start.getTime(); t <= end.getTime(); t += 30000) fineTimes.push(t)
-    if (fineTimes[fineTimes.length - 1] !== end.getTime()) fineTimes.push(end.getTime())
-    const coarseLooks = coarseTimes.map((t) => targetLook(new Date(t), observer, target.ra_deg, target.dec_deg).ecf)
-    const fineLooks = fineTimes.map((t) => targetLook(new Date(t), observer, target.ra_deg, target.dec_deg).ecf)
+    const elevation = []
+    for (let t = t0; t <= t1; t += ELEVATION_STEP_S) elevation.push([iso(t), asinDeg(dot(frames(t).b, obs.up))])
 
-    for (const entry of satrecs) {
-      let candidate = false
-      for (let i = 0; i < coarseTimes.length && !candidate; i++) {
-        const state = satelliteState(entry.sat, new Date(coarseTimes[i]), observer, site)
-        if (!state) continue
-        const angle = Math.acos(Math.max(-1, Math.min(1,
-          dot(norm(state.position), coarseLooks[i])))) / DEG
-        if (angle <= coarseRadius && state.el / DEG >= minEl) candidate = true
-      }
-      if (!candidate) continue
-
-      let insidePrev = null
-      let prev = null
-      let exitState = null
-      let minOffaxis = Infinity
-      for (let i = 0; i < fineTimes.length; i++) {
-        const t = fineTimes[i]
-        const state = satelliteState(entry.sat, new Date(t), observer, site)
-        if (!state) continue
-        const elSat = state.el / DEG
-        const angle = Math.acos(Math.max(-1, Math.min(1,
-          dot(norm(state.position), fineLooks[i])))) / DEG
-        const inside = elSat >= minEl && angle <= exactRadius
-        if (inside && insidePrev !== true) {
-          prev = t
-          minOffaxis = angle
-        }
-        if (inside && prev != null) minOffaxis = Math.min(minOffaxis, angle)
-        if (!inside && insidePrev === true && prev != null) {
-          crossings.push({
-            norad_id: entry.source.norad,
-            name: entry.source.name,
-            entry: new Date(prev).toISOString(),
-            exit: new Date(t).toISOString(),
-            duration_s: (t - prev) / 1000,
-            min_offaxis_deg: minOffaxis,
-            az_deg: exitState ? exitState.az / DEG : state.az / DEG,
-            el_deg: exitState ? exitState.el / DEG : elSat,
-            range_km: exitState ? exitState.range : state.range,
-            angular_speed_deg_s: 0,
-            epoch_age_days: 0,
-            entry_clipped: prev <= start.getTime(),
-            exit_clipped: t >= end.getTime(),
-          })
-          prev = null
-          minOffaxis = Infinity
-        }
-        exitState = state
-        insidePrev = inside
-      }
-      if (insidePrev === true && prev != null) {
-        crossings.push({
-          norad_id: entry.source.norad,
-          name: entry.source.name,
-          entry: new Date(prev).toISOString(),
-          exit: end.toISOString(),
-          duration_s: (end.getTime() - prev) / 1000,
-          min_offaxis_deg: minOffaxis,
-          az_deg: exitState ? exitState.az / DEG : 0,
-          el_deg: exitState ? exitState.el / DEG : 0,
-          range_km: exitState ? exitState.range : 0,
-          angular_speed_deg_s: 0,
-          epoch_age_days: 0,
-          entry_clipped: prev <= start.getTime(),
-          exit_clipped: true,
-        })
-      }
-    }
-    crossings.sort((a, b) => a.entry.localeCompare(b.entry))
-    const unique = new Set(crossings.map((c) => c.norad_id)).size
-    const elValues = elevations.map(([, el]) => el)
     return {
-      target: { ...target, label: target.label || target.name },
-      start: start.toISOString(),
-      end: end.toISOString(),
-      field: fieldText,
-      fov,
-      framing: null,
-      up_windows: upWindows,
+      target,
+      start: iso(t0),
+      end: iso(t1),
       min_el_deg: minEl,
-      hours_up: up.length * 5 / 60,
-      el_max_deg: elValues.length ? Math.max(...elValues) : -90,
-      elevation: elevations,
+      field: field.text,
+      fov,
+      framing: fov ? framingNote(target, fov) : null,
+      up_windows: windows.map(([a, b]) => [iso(a), iso(b)]),
+      hours_up: windows.reduce((sum, [a, b]) => sum + (b - a), 0) / 3600,
+      el_max_deg: maxElevation,
+      elevation,
       crossings,
-      unique_satellites: unique,
+      unique_satellites: new Set(crossings.map((c) => c.norad_id)).size,
       total_crossings: crossings.length,
     }
   })
+
   const all = results.flatMap((r) => r.crossings)
   return {
-    catalog: { objects: catalogRows.length, downloaded_at: new Date().toISOString() },
+    catalog: { objects: satellites.length, downloaded_at: catalog.downloaded_at || null },
     targets: results,
     night: {
       unique_satellites: new Set(all.map((c) => c.norad_id)).size,
       total_crossings: all.length,
-      max_epoch_age_days: 0,
+      max_epoch_age_days: all.reduce((m, c) => Math.max(m, c.epoch_age_days), 0),
     },
   }
 }

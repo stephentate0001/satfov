@@ -2,6 +2,10 @@
 
 *State as of 2026-12-26 · branch `main` · 7 commits · Python tests: 50 test functions (pytest run pending in this environment)*
 
+**Update:** the web page now searches in the browser and is deployed by GitHub
+Pages; sunlight marking has been added to both searches. Sections below that
+say otherwise (§1, §3, §9, §10) are out of date; see the README.
+
 This document is for whoever picks up this project next. It covers what
 exists, how it fits together, the decisions behind it, what's known to be
 weak, and what to do next. The [README](README.md) covers day-to-day use.

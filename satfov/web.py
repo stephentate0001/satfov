@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from datetime import datetime, timezone
@@ -272,11 +273,12 @@ def _mount_frontend():
 
 def _needs_build() -> bool:
     index = WEB_DIST / "index.html"
-    if not index.exists():
+    if not index.exists() or not (WEB_DIST / "catalog.json").exists():
         return True
     built = index.stat().st_mtime
     srcs = [p for p in (WEB_SRC / "src").rglob("*") if p.is_file()]
     srcs += [WEB_SRC / n for n in ("index.html", "package.json", "vite.config.js")]
+    srcs.append(catalog_mod.DEFAULT_CACHE_DIR / f"{CATALOG_GROUP}.json")
     return any(p.exists() and p.stat().st_mtime > built for p in srcs)
 
 
@@ -292,6 +294,9 @@ def build_frontend(force: bool = False) -> bool:
         print("Installing front-end packages (first run only)...")
         subprocess.run([npm, "install"], cwd=WEB_SRC, check=True)
     print("Building the front end...")
+    # The page searches in the browser, from JSON files built into it.
+    catalog_mod.fetch_group(CATALOG_GROUP)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "build_static_data.py")], check=True)
     subprocess.run([npm, "run", "build"], cwd=WEB_SRC, check=True)
     return True
 

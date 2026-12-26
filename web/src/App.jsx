@@ -66,6 +66,7 @@ export default function App() {
   const [fov, setFov] = useState(null)
   const [fovError, setFovError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState(0)
   const [error, setError] = useState('')
   const [results, setResults] = useState(null)
   const [geoMsg, setGeoMsg] = useState('')
@@ -133,8 +134,8 @@ export default function App() {
       })),
       max_hours: Number(form.maxHours) || 7,
     }
-    setBusy(true)
-    try { setResults(await runSearch(body)) } catch (e) { setError(e.message) } finally { setBusy(false) }
+    setBusy(true); setProgress(0)
+    try { setResults(await runSearch(body, setProgress)) } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
 
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -287,13 +288,18 @@ export default function App() {
             </label>
           </div>
           <button className="primary" disabled={busy} onClick={search}>
-            {busy ? 'Searching… (a few seconds per target)' : 'Find satellites'}
+            {busy ? `Searching… ${Math.round(progress * 100)}%` : 'Find satellites'}
           </button>
         </div>
         {error && <div className="error">{error}</div>}
       </section>
 
       {results && <Results results={results} />}
+
+      <footer className="muted">
+        Object data: <a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a> by Mattia Verga,{' '}
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Orbits: CelesTrak.
+      </footer>
     </div>
   )
 }

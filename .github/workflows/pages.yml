@@ -29,29 +29,9 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - name: Build static data
         run: |
-          curl -fsSL "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle" -o active.tle
-          python scripts/build_static_data.py
-          python - <<'PY'
-          import json
-          import datetime
-          from pathlib import Path
-          lines = [line.strip() for line in Path("active.tle").read_text().splitlines() if line.strip()]
-          objects = []
-          for i in range(0, len(lines) - 2, 3):
-              name, tle1, tle2 = lines[i:i+3]
-              if tle1.startswith("1 ") and tle2.startswith("2 "):
-                  objects.append({
-                      "norad": tle1[2:7].strip(),
-                      "name": name,
-                      "tle1": tle1,
-                      "tle2": tle2,
-                  })
-          catalog = {
-              "downloaded_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              "objects": objects,
-          }
-          Path("web/public/catalog.json").write_text(json.dumps(catalog))
-          PY
+          mkdir -p data/cache
+          curl -fsSL "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=json" -o data/cache/active.json
+          python3 scripts/build_static_data.py
       - name: Install and build
         working-directory: web
         run: |

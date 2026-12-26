@@ -1,4 +1,4 @@
-import { imagingField, samplingAdvice } from './staticSearch'
+import { commonKey, normalizeName, setupFov } from './staticSearch'
 
 let camerasPromise
 let targetsPromise
@@ -26,60 +26,39 @@ const getCatalogData = () => {
 
 export const getStatus = async () => {
   const catalog = await getCatalogData()
-  return {
-    objects: catalog.objects ? catalog.objects.length : catalog.length,
-    downloaded_at: catalog.downloaded_at || null,
-  }
+  return { objects: catalog.objects.length, downloaded_at: catalog.downloaded_at }
 }
 
 export const getCameras = async () => getCamerasData()
 
+// Type-ahead, as in satfov/targets.py: exact match, then designation prefixes
+// (Messier first), then common names containing the query.
 export const findTargets = async (q, limit = 8) => {
   const targets = await getTargetsData()
-  const query = q.trim().toLowerCase()
-  if (!query) return []
-  const normalized = query.replace(/[^a-z0-9]/g, '')
-  return targets
-    .filter((t) => {
-      const haystack = `${t.name} ${t.label} ${(t.common_names || []).join(' ')} ${t.constellation}`.toLowerCase()
-      return haystack.includes(query) ||
-        t.name.toLowerCase().replace(/[^a-z0-9]/g, '').includes(normalized)
-    })
-    .slice(0, limit)
-}
-
-export const getFov = async (setup) => {
-  const cameras = await getCamerasData()
-  if (setup.camera === null || setup.camera === '') {
-    const match = String(setup.sensor_px || '').toLowerCase().match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)/)
-    if (!match || !setup.pixel_um) throw new Error('Enter sensor pixels and pixel size.')
-    const factor = setup.reducer ? Number(setup.reducer) : 1
-    const fov = imagingField(Number(match[1]), Number(match[2]), setup.pixel_um,
-      setup.focal_mm, factor, setup.binning, setup.aperture_mm)
-    return {
-      ...fov,
-      camera: null,
-      diagonal_deg: Math.hypot(fov.width_deg, fov.height_deg),
-      sampling: samplingAdvice(fov.scale_arcsec_px, setup.seeing_arcsec),
-      summary: `${fov.width_deg.toFixed(2)}° × ${fov.height_deg.toFixed(2)}°`,
+  const key = normalizeName(q)
+  const ck = commonKey(q)
+  if (!key) return []
+  const rank = (t) => {
+    if (t.keys.includes(key) || t.common_keys.includes(ck)) return [0, 0]
+    if (t.keys.some((k) => k.startsWith(key))) {
+      if (t.messier && key.startsWith('M')) return [1, t.messier]
+      const order = ['M', 'NGC', 'IC'].indexOf(t.name.match(/^[A-Za-z]*/)[0].toUpperCase())
+      return [2, (order < 0 ? 3 : order) * 100 + t.name.length]
     }
+    if (ck.length >= 3 && t.common_keys.some((k) => k.includes(ck))) return [3, 0]
+    return null
   }
-  const camera = cameras.find((c) => c.id === setup.camera)
-  if (!camera) throw new Error(`Unknown camera: ${setup.camera}`)
-  const factor = setup.reducer ? Number(setup.reducer) : 1
-  const fov = imagingField(camera.width_px, camera.height_px, camera.pixel_um,
-    setup.focal_mm, factor, setup.binning, setup.aperture_mm)
-  return {
-    ...fov,
-    camera: camera.id,
-    diagonal_deg: Math.hypot(fov.width_deg, fov.height_deg),
-    effective_focal_mm: fov.effective_focal_mm,
-    sampling: samplingAdvice(fov.scale_arcsec_px, setup.seeing_arcsec),
-    summary: `${fov.width_deg.toFixed(2)}° × ${fov.height_deg.toFixed(2)}°`,
-  }
+  return targets
+    .map((t) => [rank(t), t])
+    .filter(([r]) => r)
+    .sort(([a, x], [b, y]) => a[0] - b[0] || a[1] - b[1] || x.name.localeCompare(y.name))
+    .slice(0, limit)
+    .map(([, t]) => t)
 }
 
-export const runSearch = async (body) => {
+export const getFov = async (setup) => setupFov(setup, await getCamerasData())
+
+export const runSearch = async (body, onProgress) => {
   const [catalog, targets, cameras] = await Promise.all([
     getCatalogData(),
     getTargetsData(),
@@ -88,6 +67,7 @@ export const runSearch = async (body) => {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./staticSearch.worker.js', import.meta.url), { type: 'module' })
     worker.onmessage = (event) => {
+      if (event.data.progress !== undefined) { onProgress?.(event.data.progress); return }
       worker.terminate()
       if (event.data.error) reject(new Error(event.data.error))
       else resolve(event.data.results)

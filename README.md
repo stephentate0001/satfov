@@ -22,8 +22,11 @@ uv sync                 # creates .venv with everything
 uv run satfov-web       # then open http://127.0.0.1:8000
 ```
 
-The first run installs the front end's packages and builds it. Later runs
-rebuild only if `web/src` changed (`--no-build` skips this, `--port`
+The page searches **in your browser** (the same method as the command line,
+in [web/src/staticSearch.js](web/src/staticSearch.js)), so it can be hosted
+as static files. The first run installs the front end's packages, downloads
+orbits and builds it. Later runs rebuild only if `web/src` or the orbit data
+changed (`--no-build` skips this, `--port`
 changes the port). The site has:
 
 - **Where you are:** latitude/longitude/altitude, or "Use my location"
@@ -40,11 +43,19 @@ changes the port). The site has:
 
 The form is remembered in your browser between visits.
 
-For front-end development with hot reload, run `uv run satfov-web --no-build`
-in one terminal and `npm run dev` in `web/` in another, then open
-http://localhost:5173.
+For front-end development with hot reload, fetch orbits once (any run of
+`satfov` does), then run `python3 scripts/build_static_data.py` and `npm run dev`
+in `web/`, and open http://localhost:5173. The web build needs Node 20.19 or
+newer.
 
-The API is documented at http://127.0.0.1:8000/docs while the server runs.
+### Deployment
+
+[.github/workflows/pages.yml](.github/workflows/pages.yml) publishes the site
+to GitHub Pages on every push to `main`, and every 3 hours to refresh the
+orbits.
+
+The server also still offers a JSON API (documented at
+http://127.0.0.1:8000/docs) that the page no longer uses.
 
 ## Command line
 
@@ -156,6 +167,17 @@ target and for the whole night, plus a table with entry and exit times,
 closest approach to the field centre, azimuth/elevation, range and angular
 speed. Use `--csv out.csv` to save every crossing.
 
+### Sunlight
+
+Each crossing is marked in the **Light** column as `lit`, `part` (it enters
+or leaves Earth's shadow while in the field) or `shadow`. The summary counts
+how many are sunlit, and how many are sunlit while your sky is dark: Sun at
+or below `--sun-el` degrees (default -12). The CSV has `sunlit_fraction`
+and `sun_el_deg`. All crossings are still listed.
+
+Sunlit does not guarantee visible: brightness is not estimated. The web app
+shows the same information and can list only sunlit crossings.
+
 ## Data
 
 Orbits come from CelesTrak as OMM JSON (group `active` by default) and are
@@ -193,6 +215,9 @@ annual aberration (≤ 20″) are ignored.
 uv run pytest -q
 ```
 
+`tests/test_static_parity.py` checks that the browser search agrees with the
+Python one. It is skipped without Node 18+ and `web/node_modules`.
+
 Tests use a fixed orbit snapshot (`tests/data/stations.json`), so they run
 offline. They check results against Skyfield (look angles and rise/set
 times) and against a brute-force scan every 0.1 s. Cases include fields
@@ -207,7 +232,8 @@ and windows that start partway through a crossing.
 - `active` covers working satellites only, not debris or rocket bodies.
 - Modules docked to a station (such as the ISS) are counted as separate
   objects.
-- There is no sunlit or darkness filter yet, so every crossing is counted.
+- Shadowed crossings are marked but still counted. Penumbra is ignored, and
+  satellite brightness is not estimated.
 - Orbit data goes stale: the tool warns when data is more than 3 days old
   at the time of a crossing.
 - Targets are fixed deep-sky objects. Planets, the Moon and comets

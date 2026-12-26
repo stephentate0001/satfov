@@ -1,73 +1,75 @@
-import csv
+"""Write the JSON files the browser-only web app loads, into web/public/.
+
+cameras.json and targets.json come from the bundled data, through the same
+loaders Python uses. catalog.json comes from the cached CelesTrak OMM file
+(data/cache/active.json); fetch that first.
+
+Needs only the standard library, so CI can run it without installing anything.
+"""
+
 import json
-import re
+import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
-root = Path(__file__).resolve().parents[1]
-web_public = root / "web" / "public"
-web_public.mkdir(parents=True, exist_ok=True)
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
-cameras = []
-with (root / "satfov" / "data" / "equipment" / "cameras.csv").open(
-    newline="", encoding="utf-8"
-) as fh:
-    for row in csv.DictReader(line for line in fh if line.strip() and not line.lstrip().startswith("#")):
-        cameras.append({
-            "id": f"{row['manufacturer']} {row['model']}",
-            "manufacturer": row["manufacturer"],
-            "model": row["model"],
-            "category": row.get("category", ""),
-            "colour": row.get("colour", ""),
-            "sensor": row.get("sensor", ""),
-            "width_px": int(float(row["width_px"])),
-            "height_px": int(float(row["height_px"])),
-            "pixel_um": float(row["pixel_um"]),
-            "user": False,
-        })
-(web_public / "cameras.json").write_text(json.dumps(cameras), encoding="utf-8")
+from satfov import equipment, targets  # noqa: E402
 
-TYPE_NAMES = {
-    "*": "star", "**": "double star", "*Ass": "stellar association",
-    "OCl": "open cluster", "GCl": "globular cluster", "Cl+N": "cluster + nebula",
-    "G": "galaxy", "GPair": "galaxy pair", "GTrpl": "galaxy triplet",
-    "GGroup": "galaxy group", "PN": "planetary nebula", "HII": "HII region",
-    "DrkN": "dark nebula", "EmN": "emission nebula", "Neb": "nebula",
-    "RfN": "reflection nebula", "SNR": "supernova remnant",
-}
+WEB_PUBLIC = ROOT / "web" / "public"
+CATALOG_CACHE = ROOT / "data" / "cache" / "active.json"
 
-def ra_deg(value):
-    h, m, s = (float(v) for v in value.split(":"))
-    return 15 * (h + m / 60 + s / 3600)
 
-def dec_deg(value):
-    sign = -1 if value.strip().startswith("-") else 1
-    d, m, s = (float(v) for v in value.strip().lstrip("+-").split(":"))
-    return sign * (d + m / 60 + s / 3600)
+def camera_rows() -> list[dict]:
+    return [dict(id=c.name, manufacturer=c.manufacturer, model=c.model,
+                 category=c.category, colour=c.colour, sensor=c.sensor,
+                 width_px=c.width_px, height_px=c.height_px, pixel_um=c.pixel_um,
+                 user=False)
+            for c in sorted(equipment.cameras(), key=lambda c: (c.manufacturer, c.model))
+            if not c.user]
 
-targets = []
-for fname in ("NGC.csv", "addendum.csv"):
-    path = root / "satfov" / "data" / "openngc" / fname
-    with path.open(newline="", encoding="utf-8") as fh:
-        for row in csv.DictReader(fh, delimiter=";"):
-            name = row.get("Name") or row.get("name")
-            ra = row.get("RA")
-            dec = row.get("Dec")
-            if not name or not ra or not dec:
-                continue
-            messier = row.get("M")
-            common = [x.strip() for x in (row.get("Common names") or "").split(",") if x.strip()]
-            pretty = re.sub(r"^([A-Za-z]+)0*(\d.*)$", r"\1 \2", name)
-            if messier:
-                label = f"M{int(float(messier))}"
-            else:
-                label = pretty
-            targets.append({
-                "name": name,
-                "label": label,
-                "ra_deg": ra_deg(ra),
-                "dec_deg": dec_deg(dec),
-                "type": TYPE_NAMES.get(row.get("Type", ""), row.get("Type", "")),
-                "constellation": row.get("Const", ""),
-                "common_names": common,
-            })
-(web_public / "targets.json").write_text(json.dumps(targets), encoding="utf-8")
+
+def target_rows() -> list[dict]:
+    """One row per object, with every key Python's lookup accepts for it."""
+    index, common = targets._catalog()
+    rows = {}
+
+    def row(t):
+        if t.name not in rows:
+            rows[t.name] = dict(
+                name=t.name, label=t.label, ra_deg=t.ra_deg, dec_deg=t.dec_deg,
+                type=t.type_name, constellation=t.constellation, messier=t.messier,
+                major_axis_arcmin=t.major_axis_arcmin,
+                minor_axis_arcmin=t.minor_axis_arcmin, keys=[], common_keys=[])
+        return rows[t.name]
+
+    for key, t in index.items():
+        row(t)["keys"].append(key)
+    for key, t in common.items():
+        row(t)["common_keys"].append(key)
+    return list(rows.values())
+
+
+def catalog(path: Path = CATALOG_CACHE) -> dict:
+    downloaded = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
+    return dict(downloaded_at=downloaded.isoformat(),
+                objects=json.loads(path.read_text()))
+
+
+def _write(name: str, data) -> None:
+    (WEB_PUBLIC / name).write_text(json.dumps(data, separators=(",", ":")),
+                                   encoding="utf-8")
+
+
+def main() -> None:
+    if not CATALOG_CACHE.exists():
+        raise SystemExit(f"{CATALOG_CACHE} not found: fetch the orbit data first")
+    WEB_PUBLIC.mkdir(parents=True, exist_ok=True)
+    _write("cameras.json", camera_rows())
+    _write("targets.json", target_rows())
+    _write("catalog.json", catalog())
+
+
+if __name__ == "__main__":
+    main()
