@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { CrossingsChart, ElevationChart } from './Charts'
+import FieldView from './FieldView'
 
 const fmtTime = (iso, withSeconds = true) =>
   new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', ...(withSeconds && { second: '2-digit' }) })
@@ -116,6 +117,8 @@ function TargetResult({ r, darkEl, sunlitOnly }) {
         </div>
       </div>
 
+      <div className="chart-title">Satellite tracks across your field, whole window</div>
+      <FieldView frame={r.frame} crossings={r.crossings} />
       <div className="chart-title">Crossings per 10 minutes (your local time)</div>
       <CrossingsChart start={r.start} end={r.end} crossings={r.crossings} />
       <div className="chart-title">Target elevation (shaded: below your {r.min_el_deg}° limit)</div>

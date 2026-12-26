@@ -171,11 +171,19 @@ export function setupFov(setup, cameras) {
 }
 
 // A field has a bounding-circle radius and h(d, frame): < 0 inside, > 0 outside.
+// project(d, frame) places a direction inside the field on the picture: x is
+// towards the image's side axis (east at angle 0), y towards its up axis, and
+// the field's edges are at -1 and 1.
 function circleField(radius) {
   if (!(radius > 0 && radius < 90)) throw new Error('Radius must be between 0 and 90 degrees.')
   return {
     radius,
     h: (d, f) => acosDeg(dot(d, f.b)) - radius,
+    frame: { shape: 'circle', aspect: 1, angle_deg: 0 },
+    project: (d, f) => {
+      const scale = dot(d, f.b) * Math.tan(radius * DEG)
+      return [dot(d, f.side) / scale, dot(d, f.up) / scale]
+    },
     text: `circle, radius ${radius}°`,
   }
 }
@@ -189,6 +197,13 @@ function rectField(width, height, angle) {
   if (!(radius < 90)) throw new Error('Field is too large.')
   return {
     radius,
+    frame: { shape: 'rect', aspect: tw / th, angle_deg: Number(angle) },
+    project: (d, f) => {
+      const z = dot(d, f.b)
+      const u = dot(d, f.up)
+      const s = dot(d, f.side)
+      return [(ca * s - sa * u) / (z * tw), (ca * u + sa * s) / (z * th)]
+    },
     h: (d, f) => {
       const z = dot(d, f.b)
       if (z <= 1e-6) return 180
@@ -400,11 +415,11 @@ function crossingSpans(ev, a, b, window, sampleFrame) {
 
 const iso = (unix) => new Date(Math.round(unix * 1000)).toISOString()
 
-function describeCrossing(ev, sat, obs, [entry, exit, entryClipped, exitClipped]) {
+function describeCrossing(ev, sat, obs, field, [entry, exit, entryClipped, exitClipped]) {
   let tMid = entry
   let best = Infinity
   let lit = 0
-  let samples = 0
+  const path = []
   const count = exit > entry ? 41 : 1
   for (let k = 0; k < count; k++) {
     const t = count === 1 ? entry : entry + (exit - entry) * k / (count - 1)
@@ -412,9 +427,15 @@ function describeCrossing(ev, sat, obs, [entry, exit, entryClipped, exitClipped]
     if (!g) continue
     const off = acosDeg(dot(g.d, g.f.b))
     if (off < best) { best = off; tMid = t }
-    samples++
-    if (isSunlit(g.r, sunPosition(t))) lit++
+    const sunlit = isSunlit(g.r, sunPosition(t))
+    if (sunlit) lit++
+    const [x, y] = field.project(g.d, g.f)
+    path.push([x, y, sunlit ? 1 : 0])
   }
+  // The track is nearly straight, so keep every fifth point, the last one, and
+  // both sides of each change between sunlight and shadow.
+  const track = path.filter((p, k) => k % 5 === 0 || k === path.length - 1 ||
+    p[2] !== path[k - 1][2] || p[2] !== path[k + 1][2])
   const [before, mid, after] = [tMid - 0.5, tMid, tMid + 0.5].map((t) => ev.at(t))
   const az = Math.atan2(dot(mid.d, obs.east), dot(mid.d, obs.north)) / DEG
   return {
@@ -431,7 +452,8 @@ function describeCrossing(ev, sat, obs, [entry, exit, entryClipped, exitClipped]
     range_km: Math.hypot(...mid.rel),
     angular_speed_deg_s: before && after ? acosDeg(dot(before.d, after.d)) : 0,
     epoch_age_days: (tMid - sat.epoch) / 86400,
-    sunlit_fraction: samples ? lit / samples : 0,
+    sunlit_fraction: path.length ? lit / path.length : 0,
+    track,
     sun_el_deg: asinDeg(dot(unit(sub(sunPosition(tMid), obs.position)), obs.up)),
   }
 }
@@ -484,7 +506,7 @@ export function runStaticSearch(body, catalog, targets, cameras, onProgress = ()
         const ev = makeEvaluator(sat, obs, field, frames, minEl)
         for (const [from, to] of intervals) {
           for (const span of crossingSpans(ev, from, to, [a, b], sampleFrame)) {
-            crossings.push(describeCrossing(ev, sat, obs, span))
+            crossings.push(describeCrossing(ev, sat, obs, field, span))
           }
         }
       })
@@ -500,6 +522,7 @@ export function runStaticSearch(body, catalog, targets, cameras, onProgress = ()
       end: iso(t1),
       min_el_deg: minEl,
       field: field.text,
+      frame: field.frame,
       fov,
       framing: fov ? framingNote(target, fov) : null,
       up_windows: windows.map(([a, b]) => [iso(a), iso(b)]),

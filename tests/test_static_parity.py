@@ -5,6 +5,7 @@ Needs Node 18+ (set SATFOV_NODE to choose one) and `npm install` in web/.
 
 import importlib.util
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -72,6 +73,14 @@ def test_browser_matches_python(stations, day_start, field, browser_field, dec):
     browser = result["targets"][0]["crossings"]
 
     assert python.total_crossings > 0
+    # Tracks for the picture stay inside the field and agree on sunlight.
+    for c in browser:
+        assert any(p[2] for p in c["track"]) == (c["sunlit_fraction"] > 0)
+        for x, y, _ in c["track"]:
+            if isinstance(field, CircleField):
+                assert math.hypot(x, y) <= 1.01
+            else:
+                assert max(abs(x), abs(y)) <= 1.01
     key = lambda c: (c[0], c[1])
     mine = sorted(((c["norad_id"], _unix(c["entry"]), _unix(c["exit"]), c["sunlit_fraction"],
                     c["sun_el_deg"]) for c in browser), key=key)
