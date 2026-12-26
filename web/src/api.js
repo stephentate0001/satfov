@@ -6,7 +6,8 @@ let catalogPromise
 
 async function jsonAt(path) {
   const base = import.meta.env.BASE_URL
-  const res = await fetch(`${base}${path}`)
+  // Revalidate, so a new page is never paired with data cached from an older one.
+  const res = await fetch(`${base}${path}`, { cache: 'no-cache' })
   if (!res.ok) throw new Error(`Could not load ${path}`)
   return res.json()
 }
