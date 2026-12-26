@@ -58,16 +58,11 @@ function targetLook(date, observer, ra, dec) {
   return { ecf: norm(ecf), az, el }
 }
 
-function satelliteState(satrec, date, observer) {
+function satelliteState(satrec, date, observer, site) {
   const pv = satellite.propagate(satrec, date)
   if (!pv.position) return null
   const gmst = satellite.gstime(date)
   const position = satellite.eciToEcf(pv.position, gmst)
-  const site = satellite.geodeticToEcf({
-    longitude: observer.lon * DEG,
-    latitude: observer.lat * DEG,
-    height: observer.alt_m / 1000,
-  })
   const los = norm(sub([position.x, position.y, position.z], [site.x, site.y, site.z]))
   const lat = observer.lat * DEG
   const lon = observer.lon * DEG
@@ -189,55 +184,87 @@ export function runStaticSearch(body, catalog, targets, cameras) {
     const upWindows = up.length ? [{ start: new Date(up[0].t).toISOString(), end: new Date(up[up.length - 1].t).toISOString() }] : []
     const crossings = []
 
+    let exactRadius
+    if (body.field.kind === 'circle') {
+      exactRadius = Number(body.field.radius_deg)
+    } else {
+      const setup = body.field.setup
+      const camera = cameras.find((c) => c.id === setup.camera)
+      let calculated
+      if (camera) {
+        calculated = imagingField(camera.width_px, camera.height_px, camera.pixel_um,
+          setup.focal_mm, setup.reducer ? Number(setup.reducer) : 1, setup.binning, setup.aperture_mm)
+      } else {
+        const match = String(setup.sensor_px || '').toLowerCase().match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)/)
+        calculated = imagingField(Number(match[1]), Number(match[2]), setup.pixel_um,
+          setup.focal_mm, setup.reducer ? Number(setup.reducer) : 1, setup.binning, setup.aperture_mm)
+      }
+      exactRadius = Math.hypot(calculated.width_deg, calculated.height_deg) / 2
+    }
+    const coarseRadius = exactRadius + 1.5
+    const site = satellite.geodeticToEcf({
+      longitude: observer.lon * DEG,
+      latitude: observer.lat * DEG,
+      height: observer.alt_m / 1000,
+    })
+
+    const coarseTimes = []
+    for (let t = start.getTime(); t <= end.getTime(); t += 300000) coarseTimes.push(t)
+    if (coarseTimes[coarseTimes.length - 1] !== end.getTime()) coarseTimes.push(end.getTime())
+    const fineTimes = []
+    for (let t = start.getTime(); t <= end.getTime(); t += 30000) fineTimes.push(t)
+    if (fineTimes[fineTimes.length - 1] !== end.getTime()) fineTimes.push(end.getTime())
+    const coarseLooks = coarseTimes.map((t) => targetLook(new Date(t), observer, target.ra_deg, target.dec_deg).ecf)
+    const fineLooks = fineTimes.map((t) => targetLook(new Date(t), observer, target.ra_deg, target.dec_deg).ecf)
+
     for (const entry of satrecs) {
+      let candidate = false
+      for (let i = 0; i < coarseTimes.length && !candidate; i++) {
+        const state = satelliteState(entry.sat, new Date(coarseTimes[i]), observer, site)
+        if (!state) continue
+        const angle = Math.acos(Math.max(-1, Math.min(1,
+          dot(norm(state.position), coarseLooks[i])))) / DEG
+        if (angle <= coarseRadius && state.el / DEG >= minEl) candidate = true
+      }
+      if (!candidate) continue
+
       let insidePrev = null
       let prev = null
-      for (let t = start.getTime(); t <= end.getTime(); t += 30000) {
-        const date = new Date(t)
-        const state = satelliteState(entry.sat, date, observer)
+      let exitState = null
+      let minOffaxis = Infinity
+      for (let i = 0; i < fineTimes.length; i++) {
+        const t = fineTimes[i]
+        const state = satelliteState(entry.sat, new Date(t), observer, site)
         if (!state) continue
-        const targetLookValue = targetLook(date, observer, target.ra_deg, target.dec_deg)
         const elSat = state.el / DEG
-        if (elSat < minEl) { insidePrev = false; prev = null; continue }
-        const angle = Math.acos(Math.max(-1, Math.min(1, dot(norm(state.position), targetLookValue.ecf)))) / DEG
-        let inside
-        if (body.field.kind === 'circle') {
-          inside = angle <= Number(body.field.radius_deg)
-        } else {
-          const setup = body.field.setup
-          const camera = cameras.find((c) => c.id === setup.camera)
-          let calculated
-          if (camera) {
-            calculated = imagingField(camera.width_px, camera.height_px, camera.pixel_um,
-              setup.focal_mm, setup.reducer ? Number(setup.reducer) : 1, setup.binning, setup.aperture_mm)
-          } else {
-            const match = String(setup.sensor_px || '').toLowerCase().match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)/)
-            calculated = imagingField(Number(match[1]), Number(match[2]), setup.pixel_um,
-              setup.focal_mm, setup.reducer ? Number(setup.reducer) : 1, setup.binning, setup.aperture_mm)
-          }
-          const relative = cross(targetLookValue.ecf, state.position)
-          inside = angle <= Math.hypot(calculated.width_deg, calculated.height_deg) / 2
+        const angle = Math.acos(Math.max(-1, Math.min(1,
+          dot(norm(state.position), fineLooks[i])))) / DEG
+        const inside = elSat >= minEl && angle <= exactRadius
+        if (inside && insidePrev !== true) {
+          prev = t
+          minOffaxis = angle
         }
-        if (insidePrev === false && inside) prev = t
-        if (insidePrev === true && !inside && prev != null) {
+        if (inside && prev != null) minOffaxis = Math.min(minOffaxis, angle)
+        if (!inside && insidePrev === true && prev != null) {
           crossings.push({
             norad_id: entry.source.norad,
             name: entry.source.name,
             entry: new Date(prev).toISOString(),
             exit: new Date(t).toISOString(),
             duration_s: (t - prev) / 1000,
-            min_offaxis_deg: angle,
-            az_deg: state.az / DEG,
-            el_deg: elSat,
-            range_km: state.range,
+            min_offaxis_deg: minOffaxis,
+            az_deg: exitState ? exitState.az / DEG : state.az / DEG,
+            el_deg: exitState ? exitState.el / DEG : elSat,
+            range_km: exitState ? exitState.range : state.range,
             angular_speed_deg_s: 0,
             epoch_age_days: 0,
             entry_clipped: prev <= start.getTime(),
             exit_clipped: t >= end.getTime(),
           })
           prev = null
+          minOffaxis = Infinity
         }
-        if (inside && insidePrev === null) prev = t
+        exitState = state
         insidePrev = inside
       }
       if (insidePrev === true && prev != null) {
@@ -247,10 +274,10 @@ export function runStaticSearch(body, catalog, targets, cameras) {
           entry: new Date(prev).toISOString(),
           exit: end.toISOString(),
           duration_s: (end.getTime() - prev) / 1000,
-          min_offaxis_deg: 0,
-          az_deg: 0,
-          el_deg: 0,
-          range_km: 0,
+          min_offaxis_deg: minOffaxis,
+          az_deg: exitState ? exitState.az / DEG : 0,
+          el_deg: exitState ? exitState.el / DEG : 0,
+          range_km: exitState ? exitState.range : 0,
           angular_speed_deg_s: 0,
           epoch_age_days: 0,
           entry_clipped: prev <= start.getTime(),
@@ -280,7 +307,7 @@ export function runStaticSearch(body, catalog, targets, cameras) {
   })
   const all = results.flatMap((r) => r.crossings)
   return {
-    catalog: { objects: catalog.length, downloaded_at: new Date().toISOString() },
+    catalog: { objects: catalogRows.length, downloaded_at: new Date().toISOString() },
     targets: results,
     night: {
       unique_satellites: new Set(all.map((c) => c.norad_id)).size,
