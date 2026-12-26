@@ -125,9 +125,7 @@ export function runStaticSearch(body, catalog, targets, cameras) {
   const satrecs = catalog.map((s) => {
     try {
       return {
-        sat: s.tle1 && s.tle2
-          ? satellite.twoline2satrec(s.tle1, s.tle2)
-          : satellite.json2satrec(s),
+        sat: satellite.twoline2satrec(s.tle1, s.tle2),
         source: {
           norad: s.norad || String(s.NORAD_CAT_ID || ''),
           name: s.name || s.OBJECT_NAME || '',
