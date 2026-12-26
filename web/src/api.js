@@ -1,4 +1,4 @@
-import { imagingField, runStaticSearch, samplingAdvice } from './staticSearch'
+import { imagingField, samplingAdvice } from './staticSearch'
 
 let camerasPromise
 let targetsPromise
@@ -85,5 +85,17 @@ export const runSearch = async (body) => {
     getTargetsData(),
     getCamerasData(),
   ])
-  return runStaticSearch(body, catalog.objects || catalog, targets, cameras)
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./staticSearch.worker.js', import.meta.url), { type: 'module' })
+    worker.onmessage = (event) => {
+      worker.terminate()
+      if (event.data.error) reject(new Error(event.data.error))
+      else resolve(event.data.results)
+    }
+    worker.onerror = (event) => {
+      worker.terminate()
+      reject(new Error(event.message || 'The browser search stopped unexpectedly.'))
+    }
+    worker.postMessage({ body, catalog, targets, cameras })
+  })
 }

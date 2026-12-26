@@ -122,7 +122,8 @@ export function runStaticSearch(body, catalog, targets, cameras) {
   const observer = body.observer
   const targetByName = new Map(targets.map((t) => [t.name.toLowerCase(), t]))
   const maxHours = Math.min(Math.max(body.max_hours || 7, 0.25), 24)
-  const satrecs = catalog.map((s) => {
+  const catalogRows = Array.isArray(catalog) ? catalog : (catalog.objects || [])
+  const satrecs = catalogRows.map((s) => {
     try {
       return {
         sat: satellite.twoline2satrec(s.tle1, s.tle2),
