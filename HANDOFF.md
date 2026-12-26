@@ -1,6 +1,6 @@
 # Handoff: Satellite field-of-view counter
 
-*State as of 2026-12-26 · branch `main` · 28 commits · 73 tests passing*
+*State as of 2026-12-26 · branch `main` · 7 commits · Python tests: 50 test functions (pytest run pending in this environment)*
 
 This document is for whoever picks up this project next. It covers what
 exists, how it fits together, the decisions behind it, what's known to be
@@ -26,9 +26,8 @@ It works two ways:
 ## 2. Quick start
 
 ```bash
-cd space
 uv sync                     # Python env (uv manages Python 3.12 + deps)
-uv run pytest -q            # 73 tests, ~25 s, offline
+uv run pytest -q            # 50 test functions, offline
 uv run satfov-web           # builds the React app on first run, serves on :8000
 uv run satfov --lat 43.65 --lon -79.38 --target M42 \
   --camera "ASI2600MC Pro" --focal-mm 250 --angle 90 \
@@ -45,9 +44,9 @@ the CelesTrak `active` catalog (~17,000 objects) into `data/cache/`.
 | 1. Script counting crossings for a circular field | ✅ Done |
 | 2. Faster two-pass search + tests | ⚠️ Two-pass search and tests done; **speed-up of the fine pass not done** |
 | 3. Web form and results table | ✅ Done (React + FastAPI) |
-| 4. Sky chart, visibility filter, camera rectangle | ✅ Camera rectangle done; ❌ sunlit/visibility filter and sky chart not done |
+| 4. Sky chart, visibility filter, camera rectangle | ⚠️ Camera rectangle, elevation chart and crossings chart done; ❌ sunlit/visibility filter and sky-map view not done |
 | Extra: named targets (OpenNGC), night plans, camera database, FOV calculator | ✅ Done |
-| Extra: deployment | ❌ Not started; options researched (see §9) |
+| Extra: deployment | ⚠️ GitHub Pages browser deployment is implemented; shared-host/Python-host route A is not started (see §9) |
 
 ## 4. Repository layout
 
@@ -67,6 +66,11 @@ satfov/
   data/openngc/      OpenNGC NGC.csv + addendum.csv (CC BY-SA 4.0)
   data/equipment/    cameras.csv (97 ZWO/QHY/Player One models, one source URL per row)
 web/              React (Vite) front end; builds into satfov/web_dist (git-ignored)
+  src/staticSearch.js  Browser satellite.js search implementation
+  src/staticSearch.worker.js  Web Worker entry point
+  public/          Generated at build time: catalog.json, targets.json, cameras.json
+.github/workflows/pages.yml  Three-hourly GitHub Pages build/deploy
+scripts/build_static_data.py  Generates static targets/camera JSON
 tests/            pytest; tests/data/stations.json is a fixed orbit snapshot
 examples/         night.csv (circles), night_camera.csv (camera frames)
 ```
@@ -116,14 +120,20 @@ aberration (≤ 20″) are ignored.
   script used was throwaway.
 
 Tests use `tests/data/stations.json` (17 objects) so they're offline and
-deterministic. **If you change the search, run the brute-force tests.**
+deterministic. **If you change the Python search, run the brute-force tests.**
 They're the real safety net.
+
+The browser implementation (`web/src/staticSearch.js`) is a separate
+implementation and does not yet have an automated comparison suite against
+the Python reference. The Pages build has also not yet been validated as a
+live deployment.
 
 ## 7. Data sources and licensing
 
 | Data | Source | Licence / terms | Notes |
 |---|---|---|---|
 | Orbits | CelesTrak GP API, OMM JSON, group `active` | Public; asks for ≤ 1 download per 2 h | Cache enforces this. `active` has **no debris or rocket bodies**. |
+| Pages orbit catalog | CelesTrak GP TLE endpoint, group `active` | Public | Workflow downloads every 3 h and publishes `catalog.json`; no server-side cache policy. |
 | Deep-sky objects | OpenNGC (Mattia Verga) | **CC BY-SA 4.0: attribution required** | Credited in README and CLI help. **Not yet credited on the web page.** |
 | Cameras | ZWO, QHYCCD (via qhyccd.cn), Player One spec pages/manuals | Facts from manufacturers | `source_url` on every row. |
 
@@ -157,55 +167,44 @@ deliberately taken from manufacturers' own pages.
   Pro in 47 MP mode.
 - **`--min-el` defaults to 0°.** Imagers usually want 15–30°. The owner
   accepted 0° as the default for now.
-- **`max_hours` is client-supplied in the web API** (default 7).
-  **Must be capped server-side before any public deployment** (see §9).
+- **`max_hours` is client-supplied in the Python web API** (default 7).
+  The GitHub Pages browser implementation also caps it locally at 24 h.
+  A public server route would still need server-side caps (see §9).
 
-## 9. Deployment: researched, not started
+## 9. Deployment
 
 The owner's WordPress site is on **shared hosting**, which can't run this
 Python app (no long-running processes, CPU limits, compiled packages). The
 plan is to host the app elsewhere and **embed it in a WordPress page with
 an iframe**.
 
-Two routes were discussed. **No decision has been made yet.**
+**A. Fly.io (or Render/Railway) server route:** remains unstarted. It
+would use a Docker image (Node build stage → Python/uv runtime), a persistent
+volume for `data/cache`, and an iframe embed. Required first: server-side
+window/target caps, rate limiting, 2–4 uvicorn workers, `?embed=1` mode,
+iframe framing policy, an OpenNGC credit footer, and deployment docs.
 
-**A. Fly.io (or Render/Railway), ~$5–10/month, about 1 day of work.**
-Docker image (Node build stage → Python/uv runtime), persistent volume
-for `data/cache`, `sats.<domain>` subdomain, iframe in WordPress.
-Required first:
-1. Server-side caps on window length and target count.
-2. Rate limiting.
-3. 2–4 uvicorn workers.
-4. `?embed=1` mode: hide the header, auto-resize the iframe via
-   `postMessage`, and allow only the owner's domain to frame it
-   (`frame-ancestors`).
-5. An OpenNGC credit footer.
-6. Dockerfile, `fly.toml`, and README steps.
-
-**B. GitHub Pages (free, no server), about 3–5 days of work.**
-The search moves into the browser:
-- **Search:** port `search.py`/`fields.py`/the trimming to JavaScript
-  with `satellite.js` (v6+ reads OMM), and run it in a Web Worker.
-- **Data:** a GitHub Action fetches CelesTrak every 2–4 h and publishes
-  the catalog (7.7 MB, **1.1 MB gzipped**). OpenNGC is converted to
-  compact JSON.
-- **Testing:** the Python implementation becomes the reference, with
-  tests comparing JS and Python crossings on the fixture.
-- **Benchmark (Node, single thread):** 17,001 satellites × 7 h at 30 s
-  = 14.3 M propagations in **4.8 s** (0.33 µs each), so a 7 h target
-  should take a few seconds on desktop and be slower on phones. Not
-  yet measured in a browser or with the coordinate transforms included.
-- **Repository visibility:** free Pages needs a public repo, and the
-  owner must decide whether the build plan PDF goes public.
-
-**Open questions for the owner:** which route, their GitHub username (B)
-or WordPress domain (A, for `frame-ancestors`), and whether the repo can
-be public.
+**B. GitHub Pages (free, no server): implemented, not yet production-validated.**
+- [`.github/workflows/pages.yml`](.github/workflows/pages.yml) deploys on push,
+  every three hours, and by manual dispatch.
+- The workflow downloads the CelesTrak active TLE catalog, generates static
+  camera/OpenNGC JSON with `scripts/build_static_data.py`, builds Vite under
+  `/satfov/`, and uploads `satfov/web_dist`.
+- [`staticSearch.js`](web/src/staticSearch.js) runs satellite.js in a Web Worker
+  and currently handles targets, camera/circle fields, elevations and crossings.
+- The public repository is already configured for this route. Pages itself
+  must still be enabled/confirmed and the live URL and catalog output tested.
+- There is no automated JS-vs-Python search comparison yet, and no browser
+  benchmark result for the coordinate transforms.
+- The build plan PDF can remain in the public repository only with owner
+  approval; check repository privacy and licensing before broad publication.
 
 ## 10. Suggested next steps (in priority order)
 
-1. **Pick a deployment route** (§9) and do its security prerequisites
-   first. For route A they're mandatory; route B makes them unnecessary.
+1. **Validate the GitHub Pages deployment** (§9): confirm Pages is enabled,
+   open the live URL, verify generated JSON/catalog data, test a search, and
+   add a browser-vs-Python comparison test. Do not start route A unless Pages
+   is unsuitable or the owner selects it.
 2. **Sunlit / visibility filter:** count only crossings where the
    satellite is in sunlight and the observer's sky is dark (Sun below a
    chosen altitude). Skyfield's `is_sunlit` can be the reference. This
@@ -228,7 +227,8 @@ be public.
 ## 11. Working conventions agreed with the owner
 
 - **Commit after every change**, in small descriptive commits. Commit
-  messages end with a `Co-Authored-By` line.
+  messages end with the `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`
+  trailer.
 - Don't use astronomy.tools or similar compiled databases as sources.
 - Verify against independent references (Skyfield, brute force) rather
   than trusting new code.
