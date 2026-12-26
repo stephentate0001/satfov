@@ -115,9 +115,13 @@ export function samplingAdvice(scale, seeing = 2) {
 
 export function runStaticSearch(body, catalog, targets, cameras) {
   const observer = body.observer
-  const targetByName = new Map(targets.map((t) => [t.name.toLowerCase(), t]))
+  const targetRows = Array.isArray(targets) ? targets : []
+  const cameraRows = Array.isArray(cameras) ? cameras : []
+  const targetByName = new Map(targetRows.map((t) => [t.name.toLowerCase(), t]))
   const maxHours = Math.min(Math.max(body.max_hours || 7, 0.25), 24)
-  const catalogRows = Array.isArray(catalog) ? catalog : (catalog.objects || [])
+  const catalogRows = Array.isArray(catalog)
+    ? catalog
+    : (catalog && Array.isArray(catalog.objects) ? catalog.objects : [])
   const satrecs = catalogRows.map((s) => {
     try {
       return {
@@ -136,7 +140,7 @@ export function runStaticSearch(body, catalog, targets, cameras) {
   let fov = null
   if (body.field.kind === 'camera') {
     const setup = body.field.setup
-    const camera = cameras.find((c) => c.id === setup.camera)
+    const camera = cameraRows.find((c) => c.id === setup.camera)
     let calculated
     if (camera) {
       calculated = imagingField(camera.width_px, camera.height_px, camera.pixel_um,
@@ -155,7 +159,8 @@ export function runStaticSearch(body, catalog, targets, cameras) {
     fieldText = `${body.field.radius_deg}° radius`
   }
 
-  const results = body.targets.slice(0, 12).map((request) => {
+  const requestRows = Array.isArray(body.targets) ? body.targets : []
+  const results = requestRows.slice(0, 12).map((request) => {
     const query = (request.name || '').trim()
     const direct = /^ra\s+([+-]?\d+(?:\.\d+)?)\s+dec\s+([+-]?\d+(?:\.\d+)?)/i.exec(query)
     let target
@@ -165,7 +170,7 @@ export function runStaticSearch(body, catalog, targets, cameras) {
       target = targetByName.get(query.toLowerCase())
       if (!target) {
         const normalized = query.replace(/[\s_-]/g, '').toLowerCase()
-        target = targets.find((t) => t.name.toLowerCase().replace(/[\s_-]/g, '') === normalized ||
+        target = targetRows.find((t) => t.name.toLowerCase().replace(/[\s_-]/g, '') === normalized ||
           t.label.toLowerCase().replace(/[\s_-]/g, '').includes(normalized))
       }
       if (!target) throw new Error(`Unknown object ${JSON.stringify(query)}.`)
@@ -189,7 +194,7 @@ export function runStaticSearch(body, catalog, targets, cameras) {
       exactRadius = Number(body.field.radius_deg)
     } else {
       const setup = body.field.setup
-      const camera = cameras.find((c) => c.id === setup.camera)
+      const camera = cameraRows.find((c) => c.id === setup.camera)
       let calculated
       if (camera) {
         calculated = imagingField(camera.width_px, camera.height_px, camera.pixel_um,
