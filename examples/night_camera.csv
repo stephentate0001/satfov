@@ -1,0 +1,8 @@
+# Night plan using camera frames. Columns after target/start/end are optional;
+# blank values fall back to the command line (--camera, --focal-mm, --angle ...).
+# angle = position angle of the image's up edge, north through east (deg).
+# Times here are Toronto winter time (UTC-5).
+target,start,end,camera,focal_mm,reducer,binning,angle,min_el
+M42,2026-12-24T19:00-05:00,2026-12-24T22:00-05:00,,,,,90,15
+NGC 1272,2026-12-24T22:00-05:00,2026-12-25T01:00-05:00,ASI533MC Pro,,,,0,30
+M27,2026-12-24T17:30-05:00,2026-12-24T19:00-05:00,,,0.8,2,,15

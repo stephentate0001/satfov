@@ -1,0 +1,6 @@
+# Example night plan. Times are UTC unless an offset is given (e.g. 2026-12-25T19:00-05:00).
+# radius and min_el are optional; --radius / --min-el are used when blank.
+target,start,end,radius,min_el
+M27,2026-12-25T17:30,2026-12-25T20:00,1.0,20
+NGC 1272,2026-12-25T20:00,2026-12-26T01:00,0.5,30
+Orion Nebula,2026-12-26T01:00,2026-12-26T05:00,,20

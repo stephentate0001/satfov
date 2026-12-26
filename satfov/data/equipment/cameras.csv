@@ -1,0 +1,98 @@
+manufacturer,model,category,colour,sensor,width_px,height_px,pixel_um,sensor_w_mm,sensor_h_mm,source_url,notes
+ZWO,ASI2600MC Pro,astro_cmos,colour,Sony IMX571,6248,4176,3.76,23.5,15.7,https://www.zwoastro.com/product/new-asi2600mm-mc-pro/,
+ZWO,ASI2600MC Duo,astro_cmos,colour,Sony IMX571,6248,4176,3.76,23.5,15.7,https://www.zwoastro.com/product/asi2600mc-duo/,main imaging sensor; built-in SC2210 guide sensor not listed
+ZWO,ASI2600MC Air,astro_cmos,colour,Sony IMX571,6248,4176,3.76,23.5,15.7,https://www.zwoastro.com/product/zwo-asi2600mc-air/,main imaging sensor; built-in SC2210 guide sensor not listed
+ZWO,ASI6200MC Pro,astro_cmos,colour,Sony IMX455,9576,6388,3.76,36,24,https://www.zwoastro.com/product/asi6200/,
+ZWO,ASI533MC Pro,astro_cmos,colour,Sony IMX533,3008,3008,3.76,11.31,11.31,https://www.zwoastro.com/product/asi533-pro-series/,
+ZWO,ASI183MC Pro,astro_cmos,colour,Sony IMX183,5496,3672,2.4,13.2,8.8,https://www.zwoastro.com/product/asi183/,
+ZWO,ASI585MC Pro,astro_cmos,colour,Sony IMX585,3840,2160,2.9,11.136,6.264,https://i.zwoastro.com/wp-content/uploads/2026/06/04a912015d682f11887ca758deedb947.pdf,ZWO ASI585MC/MM Pro product manual (product page gives 11.2x6.3 mm)
+ZWO,ASI585MC,planetary_guide,colour,Sony IMX585,3840,2160,2.9,11.2,6.3,https://www.zwoastro.com/product/asi585mc-mm/,
+ZWO,ASI585MC Air,astro_cmos,colour,Sony IMX585,3840,2160,2.9,11.2,6.3,https://www.zwoastro.com/product/asi585air/,main imaging sensor; built-in SC2210 guide sensor not listed
+ZWO,ASI678MC,planetary_guide,colour,Sony IMX678,3840,2160,2.0,7.7,4.3,https://www.zwoastro.com/product/zwo-asi678mc/,
+ZWO,ASI662MC,planetary_guide,colour,Sony IMX662,1920,1080,2.9,5.6,3.1,https://www.zwoastro.com/product/asi662mc/,
+ZWO,ASI676MC,planetary_guide,colour,Sony IMX676,3552,3552,2.0,7.1,7.1,https://www.zwoastro.com/product/asi676/,
+ZWO,ASI178MC,planetary_guide,colour,Sony IMX178,3096,2080,2.4,7.43,4.99,https://i.zwoastro.com/zwo-website/manuals/ASI178_Manual_EN_V1.3.pdf,sensor mm computed; ZWO ASI178 manual
+ZWO,ASI2600MM Pro,astro_cmos,mono,Sony IMX571,6248,4176,3.76,23.5,15.7,https://www.zwoastro.com/product/new-asi2600mm-mc-pro/,
+ZWO,ASI2600MM Duo,astro_cmos,mono,Sony IMX571,6248,4176,3.76,23.5,15.7,https://www.zwoastro.com/product/asi2600mc-duo/,main imaging sensor; built-in SC2210 guide sensor not listed
+ZWO,ASI2600MM Air,astro_cmos,mono,Sony IMX571,6248,4176,3.76,23.5,15.7,https://www.zwoastro.com/product/zwo-asi2600mc-air/,main imaging sensor; built-in SC2210 guide sensor not listed
+ZWO,ASI6200MM Pro,astro_cmos,mono,Sony IMX455,9576,6388,3.76,36,24,https://www.zwoastro.com/product/asi6200/,
+ZWO,ASI533MM Pro,astro_cmos,mono,Sony IMX533,3008,3008,3.76,11.31,11.31,https://www.zwoastro.com/product/asi533-pro-series/,
+ZWO,ASI183MM Pro,astro_cmos,mono,Sony IMX183,5496,3672,2.4,13.2,8.8,https://www.zwoastro.com/product/asi183/,
+ZWO,ASI585MM Pro,astro_cmos,mono,Sony IMX585,3840,2160,2.9,11.136,6.264,https://i.zwoastro.com/wp-content/uploads/2026/06/04a912015d682f11887ca758deedb947.pdf,ZWO ASI585MC/MM Pro product manual (product page gives 11.2x6.3 mm)
+ZWO,ASI585MM,planetary_guide,mono,Sony IMX585,3840,2160,2.9,11.2,6.3,https://www.zwoastro.com/product/asi585mc-mm/,
+ZWO,ASI585MM Air,astro_cmos,mono,Sony IMX585,3840,2160,2.9,11.2,6.3,https://www.zwoastro.com/product/asi585air/,main imaging sensor; built-in SC2210 guide sensor not listed
+ZWO,ASI678MM,planetary_guide,mono,Sony IMX678,3840,2160,2.0,7.7,4.3,https://www.zwoastro.com/product/zwo-asi678mc/,
+ZWO,ASI662MM,planetary_guide,mono,Sony IMX662,1920,1080,2.9,5.6,3.1,https://www.zwoastro.com/product/asi662mc/,
+ZWO,ASI676MM,planetary_guide,mono,Sony IMX676,3552,3552,2.0,7.1,7.1,https://www.zwoastro.com/product/asi676/,
+ZWO,ASI178MM,planetary_guide,mono,Sony IMX178,3096,2080,2.4,7.43,4.99,https://i.zwoastro.com/zwo-website/manuals/ASI178_Manual_EN_V1.3.pdf,sensor mm computed; ZWO ASI178 manual
+ZWO,ASI294MC Pro,astro_cmos,colour,Sony IMX294,4144,2822,4.63,19.2,13.0,https://i.zwoastro.com/wp-content/uploads/2026/06/f3caca7a7a16af25a69439c118819916.pdf,ZWO ASI294MC Pro product manual (product page gives 19.1x13.0 mm)
+ZWO,ASI294MM Pro,astro_cmos,mono,Sony IMX492,8288,5644,2.3,19.06,12.98,https://www.zwoastro.com/product/asi294/,sensor mm computed; unlocked bin1 mode as published; bin2 mode is 4144x2822 @ 4.63um
+ZWO,ASI2400MC Pro,astro_cmos,colour,Sony IMX410,6072,4042,5.94,36,24,https://i.zwoastro.com/zwo-website/manuals/ASI2400_Manual_EN_V1.2.pdf,ZWO ASI2400 manual (image area)
+ZWO,ASI4400MC Pro,astro_cmos,colour,Sony IMX366,8192,5460,4.4,36,24,https://i.zwoastro.com/wp-content/uploads/2025/12/4dbd08bb4f2b7088fad94e48d99ed019.pdf,ZWO ASI4400MC Pro product manual
+ZWO,ASI461MM Pro,astro_cmos,mono,Sony IMX461,11656,8750,3.76,43.856,32.9,https://i.zwoastro.com/wp-content/uploads/2026/03/9c73a6c478517fda5a90ef9985e661f1.pdf,ZWO ASI461MM Pro product manual
+ZWO,ASI1600MM Pro,astro_cmos,mono,Panasonic MN34230ALJ,4656,3520,3.8,17.6,13.3,https://i.zwoastro.com/zwo-website/manuals/ASI1600_Manual_EN_V1.5.pdf,ZWO ASI1600 manual (image area)
+ZWO,ASI071MC Pro,astro_cmos,colour,Sony IMX071,4944,3284,4.78,23.6,15.6,https://i.zwoastro.com/zwo-website/manuals/ASI071MC_Pro_Manual_EN_V1.5.pdf,ZWO ASI071 manual (image area)
+ZWO,ASI715MC,planetary_guide,colour,Sony IMX715,3864,2192,1.45,5.6,3.2,https://www.zwoastro.com/product/asi715mc/,
+ZWO,ASI664MC,planetary_guide,colour,Sony IMX664,2704,1536,2.9,7.841,4.454,https://i.zwoastro.com/wp-content/uploads/2024/01/8c3516e9c63686f7ea9b2bcf48c9bd77.pdf,ZWO ASI664MC product manual
+ZWO,ASI462MC,planetary_guide,colour,Sony IMX462,1936,1096,2.9,5.6,3.2,https://i.zwoastro.com/zwo-website/manuals/ASI462_Manual_EN_V1.1.pdf,ZWO ASI462 manual
+ZWO,ASI224MC,planetary_guide,colour,Sony IMX224,1304,976,3.75,4.8,3.6,https://i.zwoastro.com/zwo-website/manuals/ASI224_Manual_EN_V1.4.pdf,ZWO ASI224 manual (image area)
+ZWO,ASI385MC,planetary_guide,colour,Sony IMX385,1936,1096,3.75,7.26,4.11,https://i.zwoastro.com/zwo-website/manuals/ASI385_Manual_EN_V1.2.pdf,sensor mm computed; ZWO ASI385 manual
+ZWO,ASI482MC,planetary_guide,colour,Sony IMX482,1920,1080,5.8,11.13,6.26,https://i.zwoastro.com/zwo-website/manuals/ASI482_Manual_EN_V1.0.pdf,ZWO ASI482 manual
+ZWO,ASI485MC,planetary_guide,colour,Sony IMX485,3840,2160,2.9,11.13,6.26,https://i.zwoastro.com/zwo-website/manuals/ASI485_Manual_EN_V1.0.pdf,ZWO ASI485 manual
+ZWO,ASI174MM,planetary_guide,mono,Sony IMX174,1936,1216,5.86,11.3,7.1,https://www.zwoastro.com/product/asi174mm-mono/,
+ZWO,ASI290MM,planetary_guide,mono,Sony IMX290,1936,1096,2.9,5.6,3.2,https://i.zwoastro.com/zwo-website/manuals/ASI290_Manual_EN_V1.3.pdf,ZWO ASI290 manual (image area)
+ZWO,ASI432MM,planetary_guide,mono,Sony IMX432,1608,1104,9.0,14.472,9.936,https://i.zwoastro.com/zwo-website/manuals/ASI432_Manual_EN_V1.0.pdf,ZWO ASI432 manual
+ZWO,ASI120MM-S,planetary_guide,mono,onsemi AR0130CS,1280,960,3.75,4.8,3.6,https://i.zwoastro.com/zwo-website/manuals/ASI120_Manual_EN_V1.4.pdf,sensor mm computed; ZWO ASI120 manual
+ZWO,ASI120MC-S,planetary_guide,colour,onsemi AR0130CS,1280,960,3.75,4.8,3.6,https://i.zwoastro.com/zwo-website/manuals/ASI120_Manual_EN_V1.4.pdf,sensor mm computed; ZWO ASI120 manual
+ZWO,ASI120MM Mini,planetary_guide,mono,onsemi AR0130CS,1280,960,3.75,4.8,3.6,https://i.zwoastro.com/wp-content/uploads/2026/06/9e36d9764abc28224eb8fa5a948c9b9d.pdf,ZWO guide camera manual
+ZWO,ASI220MM Mini,planetary_guide,mono,SmartSens SC2210,1920,1080,4.0,7.68,4.32,https://i.zwoastro.com/wp-content/uploads/2026/06/9e36d9764abc28224eb8fa5a948c9b9d.pdf,ZWO guide camera manual
+ZWO,ASI174MM Mini,planetary_guide,mono,Sony IMX174,1936,1216,5.86,11.3,7.1,https://i.zwoastro.com/wp-content/uploads/2026/06/9e36d9764abc28224eb8fa5a948c9b9d.pdf,ZWO guide camera manual; ZWO docs name the sensor inconsistently as IMX174LLJ and IMX249 (same 1936x1216 5.86um format)
+ZWO,ASI990MM Pro,astro_cmos,mono,Sony IMX990,1280,1024,5.0,6.4,5.12,https://i.zwoastro.com/wp-content/uploads/2025/07/7f044b0eb7677b1deb47b15446cb049f.pdf,SWIR InGaAs; ZWO ASI991/990MM Pro product manual
+ZWO,ASI991MM Pro,astro_cmos,mono,Sony IMX991,656,520,5.0,3.28,2.6,https://i.zwoastro.com/wp-content/uploads/2025/07/7f044b0eb7677b1deb47b15446cb049f.pdf,SWIR InGaAs; ZWO ASI991/990MM Pro product manual
+QHY,QHY268M,astro_cmos,mono,Sony IMX571,6252,4176,3.76,23.51,15.7,https://www.qhyccd.cn/qhy268m-c-ph/,sensor mm computed; effective resolution; QHY gives format APS-C only; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY600M,astro_cmos,mono,Sony IMX455,9576,6388,3.76,36.01,24.02,https://www.qhyccd.cn/qhy600m-c-ph/,sensor mm computed; effective resolution; QHY gives format full frame only; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY533M,astro_cmos,mono,Sony IMX533,3008,3028,3.76,11.3,11.3,https://www.qhyccd.cn/qhy533m-c/,QHY publishes only full resolution incl. optical black/overscan (3008x3028); qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY183M,astro_cmos,mono,Sony IMX183,5544,3694,2.4,13.31,8.87,https://www.qhyccd.cn/qhy183-qhy163/,sensor mm computed; effective resolution as published by QHY (ZWO lists 5496x3672 for same sensor); qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY5III462M,planetary_guide,mono,Sony IMX462,1920,1080,2.9,5.57,3.13,https://www.qhyccd.cn/qhy5iii-462c/,sensor mm computed; page pixel size typo '2.9μm*2.μm' read as 2.9um; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY5III585M,planetary_guide,mono,Sony IMX585,3856,2180,2.9,11.18,6.32,https://www.qhyccd.cn/qhy5iii585c/,sensor mm computed; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY5III678M,planetary_guide,mono,Sony IMX678,3856,2180,2.0,7.71,4.36,https://www.qhyccd.cn/qhy5iii678/,sensor mm computed; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,miniCAM8M,astro_cmos,mono,Sony IMX585,3856,2180,2.9,11.18,6.32,https://www.qhyccd.cn/minicam8/,sensor mm computed; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY268C,astro_cmos,colour,Sony IMX571,6252,4176,3.76,23.51,15.7,https://www.qhyccd.cn/qhy268m-c-ph/,sensor mm computed; effective resolution; QHY gives format APS-C only; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY600C,astro_cmos,colour,Sony IMX455,9576,6388,3.76,36.01,24.02,https://www.qhyccd.cn/qhy600m-c-ph/,sensor mm computed; effective resolution; QHY gives format full frame only; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY533C,astro_cmos,colour,Sony IMX533,3008,3028,3.76,11.3,11.3,https://www.qhyccd.cn/qhy533m-c/,QHY publishes only full resolution incl. optical black/overscan (3008x3028); qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY183C,astro_cmos,colour,Sony IMX183,5544,3694,2.4,13.31,8.87,https://www.qhyccd.cn/qhy183-qhy163/,sensor mm computed; effective resolution as published by QHY (ZWO lists 5496x3672 for same sensor); qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY5III462C,planetary_guide,colour,Sony IMX462,1920,1080,2.9,5.57,3.13,https://www.qhyccd.cn/qhy5iii-462c/,sensor mm computed; page pixel size typo '2.9μm*2.μm' read as 2.9um; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY5III585C,planetary_guide,colour,Sony IMX585,3856,2180,2.9,11.18,6.32,https://www.qhyccd.cn/qhy5iii585c/,sensor mm computed; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY5III678C,planetary_guide,colour,Sony IMX678,3856,2180,2.0,7.71,4.36,https://www.qhyccd.cn/qhy5iii678/,sensor mm computed; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,miniCAM8C,astro_cmos,colour,Sony IMX585,3856,2180,2.9,11.18,6.32,https://www.qhyccd.cn/minicam8/,sensor mm computed; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY294M Pro,astro_cmos,mono,Sony IMX492,4164,2796,4.63,19.28,12.95,https://www.qhyccd.cn/imx492-qhy294pro/,sensor mm computed; standard 11.7MP mode; 46.8MP extended-pixel mode also available; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY461PH,astro_cmos,mono,Sony IMX461,11664,8748,3.76,43.86,32.89,https://www.qhyccd.cn/qhy461ph-qhy411ph/,sensor mm computed; QHY states typical 44x33 mm; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY411PH,astro_cmos,mono,Sony IMX411,14208,10656,3.76,53.42,40.07,https://www.qhyccd.cn/qhy461ph-qhy411ph/,sensor mm computed; QHY states typical 54x40 mm (approximate; computed values used); qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY5III174M,planetary_guide,mono,Sony IMX174,1920,1200,5.86,11.25,7.03,https://www.qhyccd.cn/qhy5iii174/,sensor mm computed; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY5III200M,planetary_guide,mono,SmartSens SC2210,1920,1080,4.0,7.68,4.32,https://www.qhyccd.cn/qhy5iii200m/,sensor mm computed; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY5III485C,planetary_guide,colour,Sony IMX485,3864,2180,2.9,11.21,6.32,https://www.qhyccd.cn/qhy5iii485c-2/,sensor mm computed; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+QHY,QHY5III715C,planetary_guide,colour,Sony IMX715,3840,2192,1.45,5.57,3.18,https://www.qhyccd.cn/qhy5iii715c/,sensor mm computed; qhyccd.cn (QHYCCD official Chinese site; qhyccd.com blocked by proxy)
+Player One,Poseidon-C Pro,astro_cmos,colour,Sony IMX571,6252,4176,3.76,23.5,15.7,https://player-one-astronomy.com/product/poseidon-c-pro-imx571-usb3-0-color-cooled-camera/,
+Player One,Poseidon-M Pro,astro_cmos,mono,Sony IMX571,6252,4176,3.76,23.5,15.7,https://player-one-astronomy.com/product/poseidon-m-pro-imx571-usb3-0-mono-cooled-camera/,
+Player One,Ares-C Pro,astro_cmos,colour,Sony IMX533,3008,3008,3.76,11.31,11.31,https://player-one-astronomy.com/product/ares-c-pro-usb3-0-color-camera-imx533/,
+Player One,Ares-M Pro,astro_cmos,mono,Sony IMX533,3008,3008,3.76,11.31,11.31,https://player-one-astronomy.com/product/ares-m-pro-usb3-0-mono-camera-imx533/,
+Player One,Saturn-C SQR,planetary_guide,colour,Sony IMX533,3008,3008,3.76,11.31,11.31,https://player-one-astronomy.com/product/saturn-c-sqr-usb3-0-color-camera-imx533/,
+Player One,Saturn-M SQR,planetary_guide,mono,Sony IMX533,3008,3008,3.76,11.31,11.31,https://player-one-astronomy.com/product/saturn-m-sqr-usb3-0-mono-camera-imx533/,
+Player One,Zeus 455C Pro,astro_cmos,colour,Sony IMX455,9576,6388,3.76,36,24,https://player-one-astronomy.com/product/zeus-455c-pro-imx455-usb3-0-color-cooled-camera/,
+Player One,Zeus 455M Pro,astro_cmos,mono,Sony IMX455,9576,6388,3.76,36,24,https://player-one-astronomy.com/product/zeus-455m-pro-imx455-usb3-0-mono-cooled-camera/,page spec table lists sensor as IMX455AQK-K (colour part no.) for this mono model
+Player One,Artemis-C Pro,astro_cmos,colour,Sony IMX294,4144,2824,4.63,19.2,13.0,https://player-one-astronomy.com/product/artemis-c-pro-imx294-usb3-0-color-cooled-camera/,pixel size from page description (spec table mislabels it as Image Size)
+Player One,Artemis-M Pro,astro_cmos,mono,Sony IMX492,8288,5648,2.315,19.2,13.0,https://player-one-astronomy.com/product/artemis-m-pro-imx492-usb3-0-mono-cooled-camera/,bin1; bin2 is 4144x2824 @ 4.63um
+Player One,Uranus-C Pro,astro_cmos,colour,Sony IMX585,3856,2180,2.9,11.2,6.3,https://player-one-astronomy.com/product/uranus-c-pro-usb3-0-color-camera-imx585/,
+Player One,Uranus-M Pro,astro_cmos,mono,Sony IMX585,3856,2180,2.9,11.2,6.3,https://player-one-astronomy.com/product/uranus-m-pro-usb3-0-mono-cooled-camera-imx585/,
+Player One,Xena 585M,planetary_guide,mono,Sony IMX585,3856,2180,2.9,11.2,6.3,https://player-one-astronomy.com/product/xena-585m-usb3-0-mono-camera-imx585/,
+Player One,Neptune-C II,planetary_guide,colour,Sony IMX464,2712,1538,2.9,7.9,4.5,https://player-one-astronomy.com/product/neptune-c-ii-usb3-0-color-camera-imx464/,
+Player One,Neptune 664C,planetary_guide,colour,Sony IMX664,2704,1540,2.9,7.8,4.5,https://player-one-astronomy.com/product/neptune-664c-usb3-0-color-camera/,
+Player One,Neptune 676M SQR,planetary_guide,mono,Sony IMX676,3552,3552,2.0,7.1,7.1,https://player-one-astronomy.com/product/neptune-676m-sqr-usb3-0-mono-camera-imx676/,
+Player One,Apollo-M MAX,planetary_guide,mono,Sony IMX432,1608,1104,9.0,14.5,9.9,https://player-one-astronomy.com/product/apollo-m-max-imx432/,
+Player One,Apollo-M MINI,planetary_guide,mono,Sony IMX429,1944,1472,4.5,8.75,6.6,https://player-one-astronomy.com/product/apollo-m-mini-imx429/,
+Player One,Apollo 428M MAX,planetary_guide,mono,Sony IMX428,3216,2208,4.5,14.5,9.9,https://player-one-astronomy.com/product/apollo-428m-max-usb3-0-mono-camera-imx428/,
+Player One,Mars-C II,planetary_guide,colour,Sony IMX662,1936,1100,2.9,5.6,3.2,https://player-one-astronomy.com/product/mars-c-ii-usb3-0-color-camera-imx662/,
+Player One,Mars 662M,planetary_guide,mono,Sony IMX662,1936,1100,2.9,5.6,3.2,https://player-one-astronomy.com/product/mars-662m-usb3-0-mono-camera-imx662/,
+Player One,Mars-M II,planetary_guide,mono,Sony IMX462,1944,1096,2.9,5.6,3.2,https://player-one-astronomy.com/product/mars-m-ii-usb3-0-mono-camera-imx462/,
+Player One,Ceres-C,planetary_guide,colour,Sony IMX224,1304,976,3.75,4.9,3.7,https://player-one-astronomy.com/product/ceres-c-usb3-0-color-camera-imx224/,
+Player One,Ceres 462M,planetary_guide,mono,Sony IMX462,1944,1096,2.9,5.6,3.2,https://player-one-astronomy.com/product/ceres-462m-usb3-0-mono-camera-imx462/,

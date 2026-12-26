@@ -1,0 +1,230 @@
+# Satellite field-of-view counter
+
+Counts how many satellites cross a patch of sky, and when, for a given
+location, pointing direction, field of view and time window. See
+`Satellite field-of-view counter build plan.pdf` for the full plan.
+
+**Status:** stage 1 plus named targets, night plans, camera frames and a
+web app. Searches a circular field or a camera's rotated rectangular
+frame, from the command line or a React web site.
+
+## Setup
+
+Needs [uv](https://docs.astral.sh/uv/) and, for the web site, Node.js/npm.
+
+```bash
+uv sync                 # creates .venv with everything
+```
+
+## Web app
+
+```bash
+uv run satfov-web       # then open http://127.0.0.1:8000
+```
+
+The first run installs the front end's packages and builds it. Later runs
+rebuild only if `web/src` changed (`--no-build` skips this, `--port`
+changes the port). The site has:
+
+- **Where you are:** latitude/longitude/altitude, or "Use my location"
+  (asks your browser).
+- **Field of view:** pick your camera (or enter any sensor), focal length,
+  aperture, reducer/Barlow, binning, rotation and seeing. The field size,
+  image scale and sampling advice update as you type. Or use a simple circle.
+- **Targets:** one or more objects, each with its own start/end time in
+  **your local time zone** (taken from the browser), optional rotation
+  and minimum elevation. Object names autocomplete.
+- **Results:** totals for the night; per target the frame, framing check,
+  crossings per 10 minutes, the target's elevation, and a sortable table
+  of every crossing. "Download CSV" saves them all.
+
+The form is remembered in your browser between visits.
+
+For front-end development with hot reload, run `uv run satfov-web --no-build`
+in one terminal and `npm run dev` in `web/` in another, then open
+http://localhost:5173.
+
+The API is documented at http://127.0.0.1:8000/docs while the server runs.
+
+## Command line
+
+```bash
+# One object by name. The window defaults to 7 hours.
+uv run satfov --lat 51.5 --lon -0.1 --target M27 --radius 1 \
+    --start 2026-12-25T18:00
+
+# Several objects sharing one window
+uv run satfov --lat 51.5 --lon -0.1 \
+    --target M27 --target "NGC 1272" --radius 1 --start 2026-12-25T18:00 --hours 5
+
+# A night plan with a separate window for each target
+uv run satfov --lat 51.5 --lon -0.1 --plan examples/night.csv --radius 1
+
+# Your camera's actual frame instead of a circle
+uv run satfov --lat 43.65 --lon -79.38 --target M42 \
+    --camera "ASI2600MC Pro" --focal-mm 250 --aperture-mm 51 --angle 90 \
+    --start 2026-12-24T19:00-05:00 --end 2026-12-24T23:00-05:00
+
+# Fixed camera (azimuth/elevation) or raw RA/Dec (J2000, degrees)
+uv run satfov --lat 51.5 --lon -0.1 --az 135 --el 40 --radius 5
+uv run satfov --lat 51.5 --lon -0.1 --ra 84.05 --dec -1.2 --radius 1
+```
+
+Run `uv run satfov --help` for every option.
+
+### Targets
+
+Names are looked up in the bundled [OpenNGC](https://github.com/mattiaverga/OpenNGC)
+catalog (about 14,000 objects). Case and spaces don't matter:
+
+| Form | Examples |
+|---|---|
+| Messier | `M27`, `M 27`, `Messier 27` |
+| NGC / IC | `NGC 1272`, `ngc1272`, `IC 434` |
+| Addendum | `C 9` (Caldwell), `B 33`, `Mel 22` |
+| Cross-identifiers | `PGC 12384`, `UGC 2662`, `LBN 974` |
+| Common names | `Dumbbell Nebula`, `Orion Nebula`, `Andromeda` |
+
+Unknown names get "did you mean" suggestions. M102 isn't included,
+because which object it refers to is disputed.
+
+Each target is searched **only while it is above `--min-el`** (default 0°;
+20–30° is typical for imaging). Time when it is lower is skipped, which
+saves computing. The output shows when each target is up, its elevation
+range, and the crossings in that time.
+
+### Camera frames
+
+Instead of `--radius`, describe your setup and the tool searches the exact
+rectangle your sensor sees:
+
+| Option | Meaning |
+|---|---|
+| `--camera NAME` | From the bundled list of 97 ZWO, QHY and Player One cameras, e.g. `"ASI2600MC Pro"`, `QHY268M`, `533` |
+| `--sensor-px WxH --pixel-um N` | Any other camera, e.g. `--sensor-px 6000x4000 --pixel-um 3.9` |
+| `--focal-mm` | Telescope or lens focal length (required) |
+| `--aperture-mm` | Aperture, only used to show the f-ratio |
+| `--reducer` | Reducer or Barlow factor, e.g. `0.8` or `2` |
+| `--binning` | Camera binning (changes image scale, not the field) |
+| `--angle` | Frame rotation in degrees (see below) |
+| `--seeing` | Your typical seeing in arcsec, for sampling advice (default 2) |
+
+The output shows the field size, image scale (″/px), whether that suits
+your seeing, and whether the target fits in the frame (using OpenNGC
+object sizes).
+
+**Angle.** For targets and RA/Dec this is the position angle of the
+image's *up* edge, measured from celestial north through east, the same
+convention plate solvers such as ASTAP and PixInsight report. So you can
+copy the rotation from a plate solve. For a fixed camera (`--az/--el`) it
+is measured from the direction towards the zenith, turning towards
+increasing azimuth.
+
+If a camera name matches several models (e.g. `ASI2600` matches the MC
+and MM), the tool lists them. To add or correct cameras, put a
+`cameras.csv` with the same columns as
+[satfov/data/equipment/cameras.csv](satfov/data/equipment/cameras.csv)
+in `~/.satfov/equipment/` (or pass `--equipment-dir`). Your rows take
+priority.
+
+### Night plans
+
+A CSV file with a row per target. All columns after `target,start,end`
+are optional and fall back to the command line: `radius`, `min_el`, and
+for camera frames `camera`, `focal_mm`, `reducer`, `binning` and `angle`.
+Lines starting with `#` are ignored. See
+[examples/night.csv](examples/night.csv) (circles) and
+[examples/night_camera.csv](examples/night_camera.csv) (camera frames):
+
+```csv
+target,start,end,radius,min_el
+M27,2026-12-25T17:30,2026-12-25T20:00,1.0,20
+NGC 1272,2026-12-25T20:00,2026-12-26T01:00,0.5,30
+Orion Nebula,2026-12-26T01:00,2026-12-26T05:00,,20
+```
+
+### Time windows
+
+Times are UTC unless you include an offset, e.g. `2026-12-25T19:00-05:00`.
+The default window is 7 hours (`--hours`), or set `--end`. Any single
+window longer than `--max-hours` (default 7) is refused, to keep run times
+predictable. Raise `--max-hours` if you need longer windows. In a night
+plan the limit applies to each target's window, not the whole night.
+
+The output lists the number of unique satellites and crossings for each
+target and for the whole night, plus a table with entry and exit times,
+closest approach to the field centre, azimuth/elevation, range and angular
+speed. Use `--csv out.csv` to save every crossing.
+
+## Data
+
+Orbits come from CelesTrak as OMM JSON (group `active` by default) and are
+cached in `data/cache/`. The cache is never refreshed more often than every
+2 hours, as CelesTrak requests. Use `--group stations`, `--group starlink`,
+and so on, or `--omm file.json` for a local file.
+
+HTTPS uses the operating system's certificate store (`truststore`), so
+downloads work behind TLS-inspecting proxies without turning off
+certificate checks.
+
+## How it works
+
+1. **Coarse pass** (30 s steps). Propagate all satellites with batched
+   SGP4 and measure each one's distance **in km** from the field-of-view
+   cone. A satellite is a candidate only if it could reach the cone within
+   half a step at its current speed. Orbital speed is nearly constant, so
+   this margin is safe at any elevation.
+2. **Fine pass** (1 s steps) on candidates only. Bisect to find entry and
+   exit to within 1 ms, and use golden-section search on shallow minima so
+   brief grazing crossings aren't missed.
+
+Camera frames use the smallest circle containing the rectangle for the
+coarse pass. The fine pass projects each satellite onto the focal plane
+(gnomonic projection, as a lens does) and tests it against the exact
+rotated rectangle.
+
+Frames: TEME to ITRF uses GMST 1982 at UT1, matching Skyfield. RA/Dec
+pointing uses Skyfield's GCRS-to-ITRS rotation. Polar motion (~10 m) and
+annual aberration (≤ 20″) are ignored.
+
+## Tests
+
+```bash
+uv run pytest -q
+```
+
+Tests use a fixed orbit snapshot (`tests/data/stations.json`), so they run
+offline. They check results against Skyfield (look angles and rise/set
+times) and against a brute-force scan every 0.1 s. Cases include fields
+that straddle azimuth 0°, RA/Dec pointing, rotated camera rectangles,
+and windows that start partway through a crossing.
+
+## Known limits (stage 1)
+
+- Speed: about 2–5 s per target for a 7-hour window on the full active
+  catalog (less when the target is only up for part of it). About 60% of
+  the time goes on the fine pass, so speeding that up is stage 2.
+- `active` covers working satellites only, not debris or rocket bodies.
+- Modules docked to a station (such as the ISS) are counted as separate
+  objects.
+- There is no sunlit or darkness filter yet, so every crossing is counted.
+- Orbit data goes stale: the tool warns when data is more than 3 days old
+  at the time of a crossing.
+- Targets are fixed deep-sky objects. Planets, the Moon and comets
+  aren't supported.
+- Wide fields near the celestial equator (e.g. M42) catch geostationary
+  satellites drifting through for minutes at a time. These are real.
+- The framing check ignores the object's orientation (it compares long
+  side with long side).
+- The camera list covers ZWO, QHY and Player One only. QHY533 is listed
+  at 3008×3028 (including masked pixels), so its field is about 0.7% too
+  tall.
+
+## Credits
+
+Deep-sky object data: OpenNGC by Mattia Verga, CC BY-SA 4.0
+([satfov/data/openngc/NOTICE.md](satfov/data/openngc/NOTICE.md)).
+
+Camera data: compiled from ZWO, QHYCCD and Player One's own published
+specifications, with a source link per row
+([satfov/data/equipment/NOTICE.md](satfov/data/equipment/NOTICE.md)).
