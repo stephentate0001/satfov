@@ -114,13 +114,13 @@ def test_more_aperture_at_the_same_f_ratio_needs_less_time():
 
 
 def test_longest_exposure_is_respected():
-    script = ("import { subLength } from './web/src/schedule.js';"
-              "const o = { scale: 0.73, focalMm: 1056, fRatio: 7, readNoise: 1.5, maxBroad: 120, maxNarrow: '' };"
-              "process.stdout.write(JSON.stringify([subLength('colour', 1000, o) <= 120, subLength('Ha', 100, o)]))")
+    script = ("import { idealSub, subLength } from './web/src/schedule.js';"
+              "const o = { scale: 0.73, focalMm: 1056, fRatio: 7, readNoise: 1.5, maxSub: 120 };"
+              "process.stdout.write(JSON.stringify([subLength('Ha', 100, o), idealSub('Ha', 100, o)]))")
     done = subprocess.run([NODE, "--input-type=module", "-e", script], capture_output=True, text=True, cwd=ROOT)
     assert done.returncode == 0, done.stderr
-    within, narrow = json.loads(done.stdout)
-    assert within and narrow > 120
+    shot, ideal = json.loads(done.stdout)
+    assert shot == 120 and ideal > 120
 
 
 def test_star_clipping_limits_the_larger_aperture_sooner():

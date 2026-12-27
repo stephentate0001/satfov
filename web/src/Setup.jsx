@@ -86,8 +86,7 @@ export default function Setup() {
           {input('Well depth at your gain (e⁻)', sky.wellE, (wellE) => setSky({ wellE }),
             { min: 100, placeholder: wellDepth({}, setup, cameras) ? `${wellDepth({}, setup, cameras)} (from sensor)` : 'unknown' })}
           {input('Stars may clip if brighter than mag', sky.clipMag, (clipMag) => setSky({ clipMag }), { min: 4, max: 18 })}
-          {input('Longest broadband exposure (s)', sky.maxBroad, (maxBroad) => setSky({ maxBroad }), { min: 1, placeholder: 'automatic' })}
-          {input('Longest narrowband exposure (s)', sky.maxNarrow, (maxNarrow) => setSky({ maxNarrow }), { min: 1, placeholder: 'automatic' })}
+          {input('Your longest exposure (s)', sky.maxSub, (maxSub) => setSky({ maxSub }), { min: 1, placeholder: 'no max' })}
           <label className="field">Camera type
             <select value={sky.cameraType} onChange={(e) => setSky({ cameraType: e.target.value })}>
               <option value="osc">Colour (OSC)</option>

@@ -41,37 +41,28 @@ export function starFillSeconds(key, { scale, focalMm, fRatio, wellE, seeingArcs
   return wellE / (rate * erf(Math.sqrt(Math.LN2) / fwhm) ** 2)
 }
 
-// The longest exposure allowed and why: the user's own figure if given,
-// otherwise star clipping if the sensor's well depth is known.
-function longestSub(key, optics) {
-  const own = Number(OPTICS[key].band > 100 ? optics.maxBroad : optics.maxNarrow)
-  if (own > 0) return { seconds: own, why: 'your limit' }
-  if (!optics.wellE) return null
-  const fill = starFillSeconds(key, optics)
-  const steps = [...SHORT_SUBS, ...SUB_SECONDS]
-  return { seconds: steps.filter((s) => s <= fill).pop() || steps[0], why: 'star clipping' }
-}
-
 // Seconds per sub-exposure for a sky of this brightness (nanolamberts).
-export function subLength(key, sky, optics) {
-  const { scale, focalMm, fRatio, readNoise } = optics
+// The best exposure: long enough to swamp read noise, but stopping before
+// stars clip where the sensor's well depth is known.
+export function idealSub(key, sky, optics) {
+  const { scale, focalMm, fRatio, readNoise, wellE } = optics
   const { band, qe } = OPTICS[key]
   const areaCm2 = Math.PI * (focalMm / fRatio / 20) ** 2
   // A magnitude-0 source gives about 1000 photons per second per cm² per Å.
   const electrons = 1000 * 10 ** (-0.4 * skyMagnitude(sky)) * areaCm2 * band * scale ** 2 * qe
   const ideal = (SKY_OVER_READ * readNoise ** 2) / electrons
   const nearest = SUB_SECONDS.reduce((best, s) => (Math.abs(Math.log(s / ideal)) < Math.abs(Math.log(best / ideal)) ? s : best))
-  const longest = longestSub(key, optics)
-  return longest ? Math.min(nearest, longest.seconds) : nearest
+  if (!wellE) return nearest
+  const fill = starFillSeconds(key, optics)
+  const steps = [...SHORT_SUBS, ...SUB_SECONDS]
+  return Math.min(nearest, steps.filter((s) => s <= fill).pop() || steps[0])
 }
 
-// The longest safe exposure, or null when there is nothing to go on.
-export const longestSafe = (key, optics) => longestSub(key, optics)?.seconds ?? null
-
-// Why a filter's exposure was held back, or '' if the sky set it.
-export function limitedBy(key, seconds, optics) {
-  const longest = longestSub(key, optics)
-  return longest && seconds === longest.seconds ? longest.why : ''
+// What to shoot: the ideal, held to the user's own maximum.
+export function subLength(key, sky, optics) {
+  const max = Number(optics.maxSub)
+  const ideal = idealSub(key, sky, optics)
+  return max > 0 ? Math.min(ideal, max) : ideal
 }
 
 // Shares of the night for the chosen filters. RGB means three separate filters.
@@ -117,7 +108,7 @@ export function imagingPlan({ kind, samples: all, filters, quality, optics, step
     const sky = mine.reduce((sum, s) => sum + s.sky, 0) / mine.length
     const seconds = subLength(p.key, sky, optics)
     const count = Math.floor((counts[i] * stepMin * 60 * EFFICIENCY) / seconds)
-    return count ? [{ key: p.key, label: LABELS[p.key], seconds, limit: limitedBy(p.key, seconds, optics), longest: longestSafe(p.key, optics), count, minutes: (count * seconds) / 60 }] : []
+    return count ? [{ key: p.key, label: LABELS[p.key], seconds, ideal: idealSub(p.key, sky, optics), max: Number(optics.maxSub) || null, count, minutes: (count * seconds) / 60 }] : []
   })
 
   const blocks = []
@@ -185,7 +176,7 @@ export function projectPlan(nights, stepMin) {
     const rows = blocks.map((b) => {
       const seconds = subLength(b.key, b.sky / b.n, night.optics)
       const count = Math.floor((b.n * stepHours * 3600) / seconds)
-      return { key: b.key, label: LABELS[b.key], start: b.start, end: b.end, seconds, longest: longestSafe(b.key, night.optics), count, hours: (count * seconds) / 3600 }
+      return { key: b.key, label: LABELS[b.key], start: b.start, end: b.end, seconds, ideal: idealSub(b.key, b.sky / b.n, night.optics), max: Number(night.optics.maxSub) || null, count, hours: (count * seconds) / 3600 }
     }).filter((r) => r.count)
     return rows.length ? [{ date: night.date, clear: night.clear, rows }] : []
   })

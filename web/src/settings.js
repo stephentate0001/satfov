@@ -17,8 +17,9 @@ export function loadSettings() {
   return {
     observer: { lat: '', lon: '', alt_m: 0, ...shared.observer },
     setup: { ...DEFAULT_SETUP, ...shared.setup },
-    sky: { cameraType: 'osc', skyKind: 'bortle', bortle: 5, sqm: 20, minAlt: 30, readNoise: 1.5, maxBroad: '', maxNarrow: '', wellE: '', clipMag: CLIP_MAG,
+    sky: { cameraType: 'osc', skyKind: 'bortle', bortle: 5, sqm: 20, minAlt: 30, readNoise: 1.5, maxSub: '', wellE: '', clipMag: CLIP_MAG,
       startTime: '', endTime: '', firstNight: '', nights: 7, ...own,
+      maxSub: own.maxSub ?? (own.maxBroad || own.maxNarrow || ''), // two boxes until Dec 2026
       filters: { mono: CAMERA_FILTERS.mono, osc: CAMERA_FILTERS.osc, ...own.filters } },
   }
 }
