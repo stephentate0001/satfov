@@ -159,7 +159,8 @@ export default function Tonight() {
       { lat: Number(observer.lat), lon: Number(observer.lon), alt_m: Number(observer.alt_m) || 0 },
       { targets: data.targets, sqm: skySqm(sky), cameraType: sky.cameraType, filters: sky.filters[sky.cameraType],
         frame, fRatio: frame.f_ratio, minAlt: Number(sky.minAlt) || 0, readNoise: Number(sky.readNoise) || 1.5,
-        window: hours, extraLines: sky.extraLines })
+        window: hours, extraLines: sky.extraLines,
+        maxBroad: sky.maxBroad, maxNarrow: sky.maxNarrow })
   }, [data, problem, frame, observer, sky, hours])
   const clear = useMemo(() => nights?.map((n) => clearShare(cloud, n.samples, hours)), [nights, cloud, hours])
   const chosen = nights?.find((n) => n.date === picked)

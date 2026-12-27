@@ -128,7 +128,7 @@ function framing(size, frame) {
   return { factor: 1, text: `fills ${pct}` }
 }
 
-export function rankTargets({ samples, targets, sqm, cameraType, filters, frame, fRatio, minAlt, readNoise = 1.5, window, extraLines }) {
+export function rankTargets({ samples, targets, sqm, cameraType, filters, frame, fRatio, minAlt, readNoise = 1.5, window, extraLines, maxBroad, maxNarrow }) {
   const natural = nanolambert(NATURAL_SQM)
   const pollution = Math.max(0, nanolambert(sqm) - natural)
   const available = CAMERA_FILTERS[cameraType].filter((f) => filters.includes(f))
@@ -202,7 +202,7 @@ export function rankTargets({ samples, targets, sqm, cameraType, filters, frame,
       moon: s.moonAlt,
     }))
     const optics = frame?.scale_arcsec_px && { scale: frame.scale_arcsec_px, focalMm: frame.effective_focal_mm,
-      fRatio: fRatio || ASSUMED_F, readNoise }
+      fRatio: fRatio || ASSUMED_F, readNoise, maxBroad, maxNarrow }
     const steps = usable.map((p) => ({ time: p.s.time, moonUp: p.s.moonAlt > 0, sky: natural + pollution + p.moon }))
     const plan = optics ? imagingPlan({
       kind: entry.kind,

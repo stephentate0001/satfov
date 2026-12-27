@@ -26,13 +26,16 @@ export const CLEAR_ENOUGH = 0.6
 const skyMagnitude = (nanolamberts) => (20.7233 - Math.log(nanolamberts / 34.08)) / 0.92104
 
 // Seconds per sub-exposure for a sky of this brightness (nanolamberts).
-export function subLength(key, sky, { scale, focalMm, fRatio, readNoise }) {
+export function subLength(key, sky, { scale, focalMm, fRatio, readNoise, maxBroad, maxNarrow }) {
   const { band, qe } = OPTICS[key]
   const areaCm2 = Math.PI * (focalMm / fRatio / 20) ** 2
   // A magnitude-0 source gives about 1000 photons per second per cm² per Å.
   const electrons = 1000 * 10 ** (-0.4 * skyMagnitude(sky)) * areaCm2 * band * scale ** 2 * qe
   const ideal = (SKY_OVER_READ * readNoise ** 2) / electrons
-  return SUB_SECONDS.reduce((best, s) => (Math.abs(Math.log(s / ideal)) < Math.abs(Math.log(best / ideal)) ? s : best))
+  const nearest = SUB_SECONDS.reduce((best, s) => (Math.abs(Math.log(s / ideal)) < Math.abs(Math.log(best / ideal)) ? s : best))
+  // Star clipping and guiding can set a shorter limit; the user knows theirs.
+  const longest = Number(band > 100 ? maxBroad : maxNarrow)
+  return longest > 0 ? Math.min(nearest, longest) : nearest
 }
 
 // Shares of the night for the chosen filters. RGB means three separate filters.
