@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { getCameras, getTargets } from './api'
 import { clearShare, combineNights, day, getCloud, nightDates, planNights } from './nights'
 import { FILTERS } from './planner'
+import { lookupTarget } from './staticSearch'
+import { CATALOG } from './tonightCatalog'
 import { frameFor, loadSettings, missing, saveSettings, setTarget, skySqm, wellDepth } from './settings'
 import ThemeToggle from './ThemeToggle'
 import ImagingPlan, { ProjectPlan } from './ImagingPlan'
@@ -17,6 +19,9 @@ const FCOLOUR = {
   'H-alpha': '#b3261e', 'No filter': '#5f6675', 'Dual-band Ha+OIII': '#b5562b', 'Dual-band SII+OIII': '#6a4fb3'
 }
 
+const BATCH = 10
+// "NGC 1491" and "ngc1491" should both match.
+const squash = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
 const PHONE = '(max-width: 760px)' // the same width as in styles.css
 const pad = (n) => String(n).padStart(2, '0')
 const dayName = (date) => new Date(`${date}T12:00:00`).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })
@@ -118,6 +123,8 @@ export default function Tonight() {
   const [sel, setSel] = useState(null)
   const [open, setOpen] = useState({ common: true })
   const [sheet, setSheet] = useState(false)
+  const [shownCount, setShownCount] = useState({}) // per section, BATCH until more is asked for
+  const [query, setQuery] = useState('')
   useEffect(() => {
     if (!sheet) return
     const close = () => setSheet(false)
@@ -174,6 +181,12 @@ export default function Tonight() {
   }, [ranked])
 
   const target = ranked?.find((r) => r.name === sel)
+  const wanted = squash(query)
+  const found = wanted && ranked ? ranked.filter((r) => squash(`${r.name} ${r.label}`).includes(wanted)) : []
+  // A listed object that didn't rank is one that can't be done as things stand.
+  const impossible = wanted && ranked && !found.length
+    ? CATALOG.map((c) => lookupTarget(c.name, data.targets)).filter((t) => squash(t.label).includes(wanted)) : []
+  const tile = (r) => <GalleryTile key={r.name} r={r} active={sel === r.name} onSelect={() => choose(r.name)} />
   const session = shown?.ranked.find((r) => r.name === sel)
   const sessionTitle = !shown ? '' : `${shown.date === day(new Date()) ? 'Tonight' : dayName(shown.date)}, ${slot}`
   const project = useMemo(() => {
@@ -243,19 +256,33 @@ export default function Tonight() {
       {ranked && ranked.length > 0 && (
         <div className="mission">
           <aside className="gallery">
-            {TIERS.map(([tier, title]) => {
-              const list = ranked.filter((r) => r.tier === tier).slice(0, 10)
+            <input id="target-search" className="search" type="search" value={query} placeholder="Search targets, e.g. Rosette or 1491"
+              aria-label="Search targets" onChange={(e) => setQuery(e.target.value)} />
+            {wanted && (
+              <section>
+                <div className="tiles-g">{found.map(tile)}</div>
+                {!found.length && <p className="muted">{impossible.length
+                  ? `${impossible.slice(0, 3).map((t) => t.label).join(', ')}: in the list, but not possible with your hours, filters and altitude limit${chosen ? ' on this night' : ''}.`
+                  : 'Not in the target list.'}</p>}
+              </section>
+            )}
+            {!wanted && TIERS.map(([tier, title]) => {
+              const list = ranked.filter((r) => r.tier === tier)
               if (!list.length) return null
+              const count = shownCount[tier] || BATCH
+              const show = (n) => setShownCount((c) => ({ ...c, [tier]: n }))
               return (
                 <section key={tier}>
                   <button className="tier-hd" aria-expanded={!!open[tier]} onClick={() => setOpen((o) => ({ ...o, [tier]: !o[tier] }))}>
                     <span>{open[tier] ? '▾' : '▸'}</span>{title}<em>{list.length}</em>
                   </button>
-                  {open[tier] && <div className="tiles-g">
-                    {list.map((r) => (
-                      <GalleryTile key={r.name} r={r} active={sel === r.name} onSelect={() => choose(r.name)} />
-                    ))}
-                  </div>}
+                  {open[tier] && <>
+                    <div className="tiles-g">{list.slice(0, count).map(tile)}</div>
+                    <div className="more">
+                      {count < list.length && <button onClick={() => show(count + BATCH)}>Show {Math.min(BATCH, list.length - count)} more</button>}
+                      {count > BATCH && <button onClick={() => show(BATCH)}>Show fewer</button>}
+                    </div>
+                  </>}
                 </section>
               )
             })}
