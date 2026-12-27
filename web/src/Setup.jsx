@@ -80,6 +80,7 @@ export default function Setup() {
           {input('Focal length (mm)', setup.focal_mm, (focal_mm) => setCam({ focal_mm }))}
           {input('Aperture (mm, optional)', setup.aperture_mm, (aperture_mm) => setCam({ aperture_mm }))}
           {input('Reducer / Barlow (×)', setup.reducer, (reducer) => setCam({ reducer }), { placeholder: 'none' })}
+          {input('Camera read noise (e⁻)', sky.readNoise, (readNoise) => setSky({ readNoise }), { min: 0.5 })}
           <label className="field">Camera type
             <select value={sky.cameraType} onChange={(e) => setSky({ cameraType: e.target.value })}>
               <option value="osc">Colour (OSC)</option>

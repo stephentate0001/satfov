@@ -168,3 +168,10 @@ table.crossings td { font-variant-numeric: tabular-nums; }
 .alt-chart .moon { stroke: var(--axis); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .alt-chart .low { fill: var(--shade); }
 @media (max-width: 900px) { .apps, .columns { grid-template-columns: minmax(0, 1fr); } }
+.plan summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+.plan table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 6px 0; }
+.plan th, .plan td { text-align: left; padding: 3px 4px; border-bottom: 1px solid var(--border); }
+.timeline { display: flex; height: 12px; border-radius: 3px; overflow: hidden; margin-top: 8px; gap: 1px; }
+.timeline span { flex-basis: 0; }
+.blocks { list-style: none; padding: 0; margin: 6px 0; font-size: 12px; }
+.blocks i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }

@@ -3,6 +3,7 @@
 // weights below are rules of thumb, chosen to order targets sensibly.
 
 import { Body, Equator, Horizon, Illumination, Observer } from 'astronomy-engine'
+import { ASSUMED_F, imagingPlan } from './schedule.js'
 import { lookupTarget } from './staticSearch.js'
 import { CATALOG } from './tonightCatalog.js'
 
@@ -112,7 +113,7 @@ function framing(size, frame) {
   return { factor: 1, text: `fills ${pct}` }
 }
 
-export function rankTargets({ samples, targets, sqm, cameraType, filters, frame, fRatio, minAlt }) {
+export function rankTargets({ samples, targets, sqm, cameraType, filters, frame, fRatio, minAlt, readNoise = 1.5 }) {
   const natural = nanolambert(NATURAL_SQM)
   const pollution = Math.max(0, nanolambert(sqm) - natural)
   const available = CAMERA_FILTERS[cameraType].filter((f) => filters.includes(f))
@@ -166,7 +167,16 @@ export function rankTargets({ samples, targets, sqm, cameraType, filters, frame,
       alt: Horizon(s.time, s.observer, target.ra_deg / 15, target.dec_deg, 'normal').altitude,
       moon: s.moonAlt,
     }))
+    const plan = frame?.scale_arcsec_px ? imagingPlan({
+      kind: entry.kind,
+      stepMin: STEP_MIN,
+      filters: good.map((r) => r.key),
+      quality: Object.fromEntries(good.map((r) => [r.key, r.quality.reduce((a, b) => a + b, 0) / r.quality.length])),
+      samples: usable.map((p) => ({ time: p.s.time, moonUp: p.s.moonAlt > 0, sky: natural + pollution + p.moon })),
+      optics: { scale: frame.scale_arcsec_px, focalMm: frame.effective_focal_mm, fRatio: fRatio || ASSUMED_F, readNoise },
+    }) : null
     return [{
+      plan,
       curve, size, ra: target.ra_deg, dec: target.dec_deg,
       name: entry.name, label: target.label, tier: entry.tier, kind: kind.label, score,
       filters: good.map((r) => r.label),

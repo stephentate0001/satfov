@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { getCameras, getTargets } from './api'
 import { FILTERS, nightSamples, rankTargets, summariseNight } from './planner'
 import { frameFor, loadSettings, missing, setTarget, skySqm } from './settings'
+import ImagingPlan from './ImagingPlan'
 import { AltitudeChart, MoonPhase, SkyImage } from './TargetGraphics'
 
 const TIERS = [['common', 'Commonly imaged'], ['less', 'Less often imaged'], ['rare', 'Rarely imaged']]
@@ -32,6 +33,7 @@ function TargetCard({ r, frame, closeUp, minAlt }) {
       <div className="muted">{time(r.start)} – {time(r.end)} · up to {r.maxAlt.toFixed(0)}°</div>
       <div className="muted">{r.moonSeparation === null ? 'Moon down' : `Moon ${r.moonSeparation.toFixed(0)}° away`} · {r.framing}</div>
       {r.waitFor.length > 0 && <div className="muted">Wait for moonless sky: {r.waitFor.join(', ')}</div>}
+      {r.plan && <ImagingPlan plan={r.plan} assumedOptics={!frame.f_ratio} />}
       <button className="link" onClick={() => openInSatfov(r, minAlt)}>Check satellite trails</button>
     </article>
   )
@@ -58,7 +60,8 @@ export default function Tonight() {
     return {
       night: summariseNight(samples),
       ranked: rankTargets({ samples, targets: data.targets, sqm: skySqm(sky), cameraType: sky.cameraType,
-        filters: sky.filters[sky.cameraType], frame, fRatio: frame.f_ratio, minAlt: Number(sky.minAlt) || 0 }),
+        filters: sky.filters[sky.cameraType], frame, fRatio: frame.f_ratio, minAlt: Number(sky.minAlt) || 0,
+        readNoise: Number(sky.readNoise) || 1.5 }),
     }
   }, [data, problem, date, frame, observer, sky])
 

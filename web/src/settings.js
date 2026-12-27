@@ -15,7 +15,7 @@ export function loadSettings() {
   return {
     observer: { lat: '', lon: '', alt_m: 0, ...shared.observer },
     setup: { ...DEFAULT_SETUP, ...shared.setup },
-    sky: { cameraType: 'osc', skyKind: 'bortle', bortle: 5, sqm: 20, minAlt: 30, ...own,
+    sky: { cameraType: 'osc', skyKind: 'bortle', bortle: 5, sqm: 20, minAlt: 30, readNoise: 1.5, ...own,
       filters: { mono: CAMERA_FILTERS.mono, osc: CAMERA_FILTERS.osc, ...own.filters } },
   }
 }

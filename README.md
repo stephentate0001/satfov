@@ -13,7 +13,8 @@ frame, from the command line or a React web site.
 The web page opens on your setup (location, sky brightness as Bortle or SQM,
 camera, focal length, filters), then offers two apps: the satellite counter
 and Tonight's Targets, which ranks deep-sky imaging targets for a chosen
-night, with sky-survey pictures from CDS hips2fits. It runs only in the
+night, with sky-survey pictures from CDS hips2fits and an estimated imaging
+plan (filter times, sub length and count; see `web/src/schedule.js`). It runs only in the
 browser. Its object list and
 popularity tiers are in `web/src/tonightCatalog.js`, and the scoring, which
 uses rules of thumb, is in `web/src/planner.js`.

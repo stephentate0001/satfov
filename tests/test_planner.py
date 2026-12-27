@@ -39,3 +39,14 @@ def test_colour_camera_uses_only_its_filters():
     used = {f for r in plan["ranked"] for f in r["filters"]}
     assert used and used <= {"No filter", "Dual-band Ha+OIII"}
     assert {r["tier"] for r in plan["ranked"]} == {"common", "less", "rare"}
+
+
+def test_imaging_plan_fits_the_window_and_suits_the_sky():
+    plan = _plan("2027-01-07")
+    for r in plan["ranked"]:
+        p = r["plan"]
+        assert p["tonightHours"] <= r["hours"] + 1e-6
+        assert all(row["count"] > 0 and 30 <= row["seconds"] <= 600 for row in p["rows"])
+    # Narrow filters pass far less sky, so need longer subs than broad ones.
+    rows = {row["key"]: row["seconds"] for r in plan["ranked"] for row in r["plan"]["rows"]}
+    assert rows["Ha"] > rows["L"]
