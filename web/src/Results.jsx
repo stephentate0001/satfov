@@ -26,22 +26,6 @@ const COLUMNS = [
   ['angular_speed_deg_s', 'Speed °/s', (c) => c.angular_speed_deg_s.toFixed(2)],
 ]
 
-function downloadCsv(results) {
-  const head = ['target', 'norad_id', 'name', 'entry_utc', 'exit_utc', 'duration_s',
-    'min_offaxis_deg', 'az_deg', 'el_deg', 'range_km', 'angular_speed_deg_s', 'epoch_age_days', 'sunlit_fraction', 'sun_el_deg']
-  const rows = results.targets.flatMap((t) => t.crossings.map((c) => [
-    t.target.label, c.norad_id, c.name, c.entry, c.exit, c.duration_s, c.min_offaxis_deg,
-    c.az_deg, c.el_deg, c.range_km, c.angular_speed_deg_s, c.epoch_age_days,
-    c.sunlit_fraction, c.sun_el_deg]))
-  const esc = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v)
-  const csv = [head, ...rows].map((r) => r.map(esc).join(',')).join('\n')
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
-  a.download = 'satellite-crossings.csv'
-  a.click()
-  URL.revokeObjectURL(a.href)
-}
-
 function CrossingsTable({ crossings: all, sunlitOnly }) {
   const crossings = useMemo(
     () => (sunlitOnly ? all.filter((c) => c.sunlit_fraction > 0) : all), [all, sunlitOnly])
@@ -89,7 +73,7 @@ function CrossingsTable({ crossings: all, sunlitOnly }) {
   )
 }
 
-function TargetResult({ r, darkEl, sunlitOnly }) {
+function TargetResult({ r, maxEpochAge, darkEl, setDarkEl, sunlitOnly, setSunlitOnly }) {
   const t = r.target
   return (
     <section className="card">
@@ -117,6 +101,21 @@ function TargetResult({ r, darkEl, sunlitOnly }) {
         </div>
       </div>
 
+      <div className="row" style={{ marginTop: 10 }}>
+        <label className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          Sky is dark when the Sun is at or below (°)
+          <input type="number" step="1" style={{ width: 70 }} value={darkEl}
+            onChange={(e) => setDarkEl(Number(e.target.value))} />
+        </label>
+        <label className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <input type="checkbox" checked={sunlitOnly} onChange={(e) => setSunlitOnly(e.target.checked)} />
+          List only sunlit crossings
+        </label>
+      </div>
+      {maxEpochAge > 3 && (
+        <p className="warn">Some orbit data is {maxEpochAge.toFixed(1)} days old; those times may be off by seconds or more.</p>
+      )}
+
       <div className="chart-title">Satellite tracks across your field, whole window</div>
       <FieldView frame={r.frame} crossings={r.crossings} />
       <div className="chart-title">Crossings per 10 minutes (your local time)</div>
@@ -130,45 +129,11 @@ function TargetResult({ r, darkEl, sunlitOnly }) {
 }
 
 export default function Results({ results }) {
-  const n = results.night
+  // Shared by every target's card.
   const [darkEl, setDarkEl] = useState(-12)
   const [sunlitOnly, setSunlitOnly] = useState(false)
-  const lit = countLit(results.targets.flatMap((t) => t.crossings), darkEl)
-  return (
-    <>
-      <section className="card">
-        <div className="result-head">
-          <h2 style={{ margin: 0 }}>Results</h2>
-          <button className="ghost" onClick={() => downloadCsv(results)}>Download CSV</button>
-        </div>
-        <div className="tiles" style={{ marginTop: 12 }}>
-          <div className="tile"><div className="value">{n.unique_satellites}</div><div className="label">unique satellites{results.targets.length > 1 ? ' tonight' : ''}</div></div>
-          <div className="tile"><div className="value">{n.total_crossings}</div><div className="label">crossings</div></div>
-          <div className="tile"><div className="value">{lit}</div><div className="label">sunlit in a dark sky</div></div>
-          <div className="tile"><div className="value">{results.targets.length}</div><div className="label">target{results.targets.length === 1 ? '' : 's'}</div></div>
-        </div>
-        <p className="muted" style={{ marginBottom: 0 }}>
-          Searched {results.catalog.objects.toLocaleString()} active satellites
-          {results.catalog.downloaded_at && ` (orbits downloaded ${fmtDateTime(results.catalog.downloaded_at)})`}.
-          Crossings include satellites in Earth's shadow. A sunlit satellite is not
-          necessarily bright enough to see.
-        </p>
-        <div className="row">
-          <label className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            Sky is dark when the Sun is at or below (°)
-            <input type="number" step="1" style={{ width: 70 }} value={darkEl}
-              onChange={(e) => setDarkEl(Number(e.target.value))} />
-          </label>
-          <label className="field" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <input type="checkbox" checked={sunlitOnly} onChange={(e) => setSunlitOnly(e.target.checked)} />
-            List only sunlit crossings
-          </label>
-        </div>
-        {n.max_epoch_age_days > 3 && (
-          <p className="warn">Some orbit data is {n.max_epoch_age_days.toFixed(1)} days old; those times may be off by seconds or more.</p>
-        )}
-      </section>
-      {results.targets.map((r, i) => <TargetResult key={i} r={r} darkEl={darkEl} sunlitOnly={sunlitOnly} />)}
-    </>
-  )
+  return results.targets.map((r, i) => (
+    <TargetResult key={i} r={r} maxEpochAge={results.night.max_epoch_age_days}
+      darkEl={darkEl} setDarkEl={setDarkEl} sunlitOnly={sunlitOnly} setSunlitOnly={setSunlitOnly} />
+  ))
 }

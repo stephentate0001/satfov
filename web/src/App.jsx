@@ -57,6 +57,20 @@ function setupBody(setup) {
   }
 }
 
+// A card that opens and closes; when closed its header shows the current setting.
+function Panel({ title, summary, startOpen = false, children }) {
+  const [open, setOpen] = useState(startOpen)
+  return (
+    <details className="card panel" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>
+        <h2>{title}</h2>
+        {!open && <span className="muted">{summary}</span>}
+      </summary>
+      {children}
+    </details>
+  )
+}
+
 // ---- component -------------------------------------------------------------
 
 export default function App() {
@@ -141,6 +155,13 @@ export default function App() {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
   const s = form.setup
 
+  const hasLocation = form.observer.lat !== '' && form.observer.lon !== ''
+  const locationSummary = hasLocation ? `${form.observer.lat}°, ${form.observer.lon}°` : 'Not set'
+  const fieldSummary = form.fieldKind === 'circle'
+    ? `Circle, radius ${form.radius}°`
+    : [s.camera === '__custom__' ? 'Other camera' : s.camera, `${s.focal_mm} mm`, fov?.summary]
+      .filter(Boolean).join(' · ')
+
   return (
     <div className="app">
       <header className="top">
@@ -151,8 +172,7 @@ export default function App() {
         </span>
       </header>
 
-      <section className="card">
-        <h2>Where you are</h2>
+      <Panel title="Where you are" summary={locationSummary} startOpen={!hasLocation}>
         <div className="grid">
           <label className="field">Latitude (°, + north)
             <input type="number" step="any" value={form.observer.lat} onChange={(e) => setObs({ lat: e.target.value })} />
@@ -168,11 +188,10 @@ export default function App() {
           <button className="ghost" onClick={useMyLocation}>Use my location</button>
           <span className="muted">{geoMsg}</span>
         </div>
-      </section>
+      </Panel>
 
-      <section className="card">
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <h2 style={{ margin: 0 }}>Field of view</h2>
+      <Panel title="Field of view" summary={fieldSummary}>
+        <div className="row">
           <div className="seg">
             <button className={form.fieldKind === 'camera' ? 'on' : ''} onClick={() => set({ fieldKind: 'camera' })}>Camera frame</button>
             <button className={form.fieldKind === 'circle' ? 'on' : ''} onClick={() => set({ fieldKind: 'circle' })}>Circle</button>
@@ -242,7 +261,7 @@ export default function App() {
             </div>
           </>
         )}
-      </section>
+      </Panel>
 
       <section className="card">
         <h2>Targets</h2>

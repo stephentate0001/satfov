@@ -135,3 +135,10 @@ table.crossings td { font-variant-numeric: tabular-nums; }
 .field-legend .swatch.lit { background: #ff2d2d; height: 3px; }
 .compass line { stroke: var(--text-secondary); }
 .compass circle, .compass text { fill: var(--text-secondary); font-size: 11px; }
+
+.panel > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; list-style: none; }
+.panel > summary::-webkit-details-marker { display: none; }
+.panel > summary::before { content: '▸'; color: var(--text-secondary); }
+.panel[open] > summary::before { content: '▾'; }
+.panel > summary h2 { margin: 0; }
+.panel[open] > summary { margin-bottom: 12px; }

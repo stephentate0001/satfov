@@ -37,9 +37,9 @@ changes the port). The site has:
 - **Targets:** one or more objects, each with its own start/end time in
   **your local time zone** (taken from the browser), optional rotation
   and minimum elevation. Object names autocomplete.
-- **Results:** totals for the night; per target the frame, framing check,
-  crossings per 10 minutes, the target's elevation, and a sortable table
-  of every crossing. "Download CSV" saves them all.
+- **Results:** per target the framing check, totals, a picture of the
+  satellite tracks across the field, crossings per 10 minutes, the target's
+  elevation, and a sortable table of every crossing.
 
 The form is remembered in your browser between visits.
 
