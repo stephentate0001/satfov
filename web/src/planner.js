@@ -10,6 +10,10 @@ import { CATALOG } from './tonightCatalog.js'
 const DEG = Math.PI / 180
 const STEP_MIN = 10
 export const DARK_SUN_DEG = -15
+// Rough level of a line for each catalogue strength (0-3). A line under
+// WEAK_LINE of the object's strongest is only collected if asked for.
+const LINE_LEVEL = [0, 0.2, 0.5, 1]
+const WEAK_LINE = 0.3
 export const NATURAL_SQM = 22.0
 const EXTINCTION = 0.172
 
@@ -124,7 +128,7 @@ function framing(size, frame) {
   return { factor: 1, text: `fills ${pct}` }
 }
 
-export function rankTargets({ samples, targets, sqm, cameraType, filters, frame, fRatio, minAlt, readNoise = 1.5, window }) {
+export function rankTargets({ samples, targets, sqm, cameraType, filters, frame, fRatio, minAlt, readNoise = 1.5, window, extraLines }) {
   const natural = nanolambert(NATURAL_SQM)
   const pollution = Math.max(0, nanolambert(sqm) - natural)
   const available = CAMERA_FILTERS[cameraType].filter((f) => filters.includes(f))
@@ -140,17 +144,18 @@ export function rankTargets({ samples, targets, sqm, cameraType, filters, frame,
     }).filter((p) => p.alt >= minAlt)
     if (usable.length < 3) return [] // under half an hour
 
+    // Share of each kind of light a filter keeps at each step.
+    const qualityOf = (filter) => usable.map((p) => {
+      const excess = (filter.pass * (pollution + filter.moon * p.moon)) / natural
+      return (1 / (1 + excess)) ** kind.faint
+    })
     const results = available.flatMap((key) => {
       const filter = FILTERS[key]
       const signal = filter.lines ? Math.max(...filter.lines.map((i) => entry.lines[i])) / 3 : kind.broad
       if (!signal) return []
-      let hours = 0
-      const quality = usable.map((p) => {
-        const excess = (filter.pass * (pollution + filter.moon * p.moon)) / natural
-        const q = (1 / (1 + excess)) ** kind.faint
-        hours += (STEP_MIN / 60) * q * signal * Math.sqrt(Math.sin(p.alt * DEG))
-        return q
-      })
+      const quality = qualityOf(filter)
+      const hours = usable.reduce((sum, p, i) =>
+        sum + (STEP_MIN / 60) * quality[i] * signal * Math.sqrt(Math.sin(p.alt * DEG)), 0)
       return [{ key, label: filter.label, hours, quality }]
     }).sort((a, b) => b.hours - a.hours)
     if (!results.length) return []
@@ -163,10 +168,19 @@ export function rankTargets({ samples, targets, sqm, cameraType, filters, frame,
     if (score < 5) return []
 
     let good = results.filter((r) => r.hours >= 0.6 * best.hours)
-    // A narrowband picture wants every line the object emits, faint ones too.
-    // They go last, so a short session drops them first.
-    if (good.some((r) => FILTERS[r.key].lines)) {
-      good = [...good, ...results.filter((r) => FILTERS[r.key].lines && !good.includes(r))]
+    // A narrowband picture wants every line worth having. Faint ones go last,
+    // so a short session drops them first.
+    let weak = []
+    const top3 = Math.max(...entry.lines)
+    if (top3 && good.some((r) => FILTERS[r.key].lines)) {
+      const level = (key) => LINE_LEVEL[Math.max(...FILTERS[key].lines.map((i) => entry.lines[i]))] / LINE_LEVEL[top3]
+      const narrow = available.filter((k) => FILTERS[k].lines)
+      weak = narrow.filter((k) => level(k) < WEAK_LINE).map((k) => ({ key: k, label: FILTERS[k].label,
+        percent: Math.round(100 * level(k)), on: Boolean(extraLines?.[entry.name]?.includes(k)) }))
+      const skip = new Set(weak.map((w) => w.key))
+      good = [...good.filter((r) => !skip.has(r.key)),
+        ...results.filter((r) => FILTERS[r.key].lines && !good.includes(r) && !skip.has(r.key)),
+        ...weak.filter((w) => w.on).map((w) => ({ key: w.key, label: w.label, quality: qualityOf(FILTERS[w.key]) }))]
     }
     // Filters that suffer while the Moon is up but are fine once it is down.
     const waits = results.filter((r) => {
@@ -197,7 +211,7 @@ export function rankTargets({ samples, targets, sqm, cameraType, filters, frame,
       optics,
     }) : null
     return [{
-      plan,
+      plan, weak,
       project: plan && { filters: good.map((r) => r.key), wantedHours: plan.wantedHours, steps, base: natural + pollution, optics },
       curve, size, ra: target.ra_deg, dec: target.dec_deg,
       name: entry.name, label: target.label, tier: entry.tier, kind: kind.label, score,

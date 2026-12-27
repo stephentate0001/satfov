@@ -48,7 +48,7 @@ function GalleryTile({ r, active, onSelect }) {
   )
 }
 
-function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, sessionTitle, sessionClear, project, slot }) {
+function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, sessionTitle, sessionClear, project, slot, onExtra }) {
   if (!r) return <div className="detail-empty"><p>Select a target from the gallery</p></div>
   return (
     <div className="detail-body" key={r.name}>
@@ -92,6 +92,12 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
         {sessionClear !== null && sessionClear < CLEAR_ENOUGH && (
           <p className="warn">{sessionTitle} is forecast only {pct(sessionClear)} clear. See the multi-night plan below.</p>
         )}
+        {r.weak.map((w) => (
+          <label key={w.key} className="weak-line">
+            <input type="checkbox" checked={w.on} onChange={(e) => onExtra(r.name, w.key, e.target.checked)} />
+            <span><b>{w.label}</b> {w.percent ? `is weak here, about ${w.percent}% of the strongest line.` : 'has little or nothing to record here.'} Collect it anyway.</span>
+          </label>
+        ))}
         {session?.plan ? <ImagingPlan plan={session.plan} title={sessionTitle} assumedOptics={!frame.f_ratio} />
           : <p className="muted">{sessionTitle}: this target isn't possible in your hours.</p>}
         <ProjectPlan project={project} slot={slot} dayName={dayName} />
@@ -126,6 +132,10 @@ export default function Tonight() {
   const { observer, setup, sky } = settings
   const hours = useMemo(() => ({ start: sky.startTime, end: sky.endTime }), [sky])
 
+  const setExtra = (name, key, on) => setSettings((s) => {
+    const mine = (s.sky.extraLines?.[name] || []).filter((k) => k !== key)
+    return { ...s, sky: { ...s.sky, extraLines: { ...s.sky.extraLines, [name]: on ? [...mine, key] : mine } } }
+  })
   const setTimes = (change) => setSettings((s) => ({ ...s, sky: { ...s.sky, ...change } }))
   useEffect(() => { saveSettings(settings) }, [settings])
   const clock = (text, blank) => (text ? time(new Date(`2000-01-01T${text}`)) : blank)
@@ -149,7 +159,7 @@ export default function Tonight() {
       { lat: Number(observer.lat), lon: Number(observer.lon), alt_m: Number(observer.alt_m) || 0 },
       { targets: data.targets, sqm: skySqm(sky), cameraType: sky.cameraType, filters: sky.filters[sky.cameraType],
         frame, fRatio: frame.f_ratio, minAlt: Number(sky.minAlt) || 0, readNoise: Number(sky.readNoise) || 1.5,
-        window: hours })
+        window: hours, extraLines: sky.extraLines })
   }, [data, problem, frame, observer, sky, hours])
   const clear = useMemo(() => nights?.map((n) => clearShare(cloud, n.samples, hours)), [nights, cloud, hours])
   const chosen = nights?.find((n) => n.date === picked)
@@ -256,7 +266,7 @@ export default function Tonight() {
             <Detail r={target} frame={frame} closeUp={closeUp} setCloseUp={setCloseUp}
               minAlt={Number(sky.minAlt) || 0} nightCount={chosen ? 1 : nights.length}
               session={session} sessionTitle={sessionTitle}
-              sessionClear={(shown && clear[nights.indexOf(shown)]) ?? null} project={project} slot={slot} />
+              sessionClear={(shown && clear[nights.indexOf(shown)]) ?? null} project={project} slot={slot} onExtra={setExtra} />
           </section>
         </div>
       )}

@@ -12,9 +12,9 @@ pytestmark = pytest.mark.skipif(
     reason="needs Node 18+ and web/node_modules")
 
 
-def _plan(date, sqm=21.5, camera_type="mono", filters=("L", "RGB", "Ha", "OIII", "SII"), window=None):
+def _plan(date, sqm=21.5, camera_type="mono", filters=("L", "RGB", "Ha", "OIII", "SII"), window=None, extra=None):
     body = dict(targets=_build_script().target_rows(), observer=dict(lat=43.65, lon=-79.38),
-                date=date, sqm=sqm, cameraType=camera_type, filters=list(filters), window=window or {})
+                date=date, sqm=sqm, cameraType=camera_type, filters=list(filters), window=window or {}, extraLines=extra or {})
     done = subprocess.run([NODE, str(ROOT / "tests" / "run_planner.mjs")],
                           input=json.dumps(body), capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
@@ -95,8 +95,11 @@ def test_project_plan_uses_clear_nights_only():
             assert row["start"] < row["end"]
 
 
-def test_narrowband_plans_use_every_line_the_object_emits():
+def test_weak_lines_are_skipped_unless_asked_for():
+    def keys(plan, name):
+        return [r["key"] for r in _best(plan, name)["plan"]["rows"]]
     plan = _plan("2027-01-07")
-    # NGC1491 is weak in SII; NGC1514 has none.
-    assert "SII" in [r["key"] for r in _best(plan, "NGC1491")["plan"]["rows"]]
-    assert "SII" not in _best(plan, "NGC1514")["filters"]
+    # NGC1491's SII is weak against H-alpha; NGC1499's is not.
+    assert "SII" not in keys(plan, "NGC1491") and "SII" in keys(plan, "NGC1499")
+    assert [w["key"] for w in _best(plan, "NGC1491")["weak"]] == ["SII"]
+    assert "SII" in keys(_plan("2027-01-07", extra={"NGC1491": ["SII"]}), "NGC1491")

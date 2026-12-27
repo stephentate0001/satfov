@@ -593,3 +593,5 @@ label.field { min-width: 0; }
   table.crossings tr.open td:nth-child(n+4) { display: flex; justify-content: space-between; }
   table.crossings tr.open td:nth-child(n+4)::before { content: attr(data-label); color: var(--text-secondary); }
 }
+
+.weak-line { display: flex; gap: 8px; align-items: baseline; font-size: 13px; cursor: pointer; }
