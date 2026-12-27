@@ -16,6 +16,10 @@ const SKY_OVER_READ = 10 // read noise then adds about 5% to the total noise
 const STAR_SECONDS = 30 // short, so star colours do not clip
 const EFFICIENCY = 0.85 // dithering, download, refocus and meridian flip
 export const ASSUMED_F = 5
+// The aperture the BASE_HOURS figures are for. Judged at the same detail on the
+// sky, the time needed falls with the light-collecting area.
+export const REF_APERTURE_MM = 80
+export const apertureMm = ({ focalMm, fRatio }) => focalMm / fRatio
 const MIN_FILTER_HOURS = 1 // less than this on one filter is rarely worth it
 export const CLEAR_ENOUGH = 0.6
 
@@ -98,7 +102,7 @@ export function imagingPlan({ kind, samples: all, filters, quality, optics, step
   }
 
   const kept = parts.reduce((sum, p) => sum + p.share * quality[p.group], 0)
-  const wantedHours = BASE_HOURS[kind] * (optics.fRatio / ASSUMED_F) ** 2 / Math.max(kept, 0.05)
+  const wantedHours = BASE_HOURS[kind] * (REF_APERTURE_MM / apertureMm(optics)) ** 2 / Math.max(kept, 0.05)
   // Star frames do not count towards the nebula's total.
   const tonightHours = rows.reduce((sum, r) => sum + (r.key.endsWith('-stars') ? 0 : r.minutes), 0) / 60
   return { rows, blocks, tonightHours, wantedHours, dropped: filters.slice(room).map((k) => LABELS[k] || k),

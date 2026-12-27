@@ -12,9 +12,9 @@ pytestmark = pytest.mark.skipif(
     reason="needs Node 18+ and web/node_modules")
 
 
-def _plan(date, sqm=21.5, camera_type="mono", filters=("L", "RGB", "Ha", "OIII", "SII"), window=None, extra=None):
+def _plan(date, sqm=21.5, camera_type="mono", filters=("L", "RGB", "Ha", "OIII", "SII"), window=None, extra=None, focal=250):
     body = dict(targets=_build_script().target_rows(), observer=dict(lat=43.65, lon=-79.38),
-                date=date, sqm=sqm, cameraType=camera_type, filters=list(filters), window=window or {}, extraLines=extra or {})
+                date=date, sqm=sqm, cameraType=camera_type, filters=list(filters), window=window or {}, extraLines=extra or {}, focal=focal)
     done = subprocess.run([NODE, str(ROOT / "tests" / "run_planner.mjs")],
                           input=json.dumps(body), capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
@@ -103,3 +103,11 @@ def test_weak_lines_are_skipped_unless_asked_for():
     assert "SII" not in keys(plan, "NGC1491") and "SII" in keys(plan, "NGC1499")
     assert [w["key"] for w in _best(plan, "NGC1491")["weak"]] == ["SII"]
     assert "SII" in keys(_plan("2027-01-07", extra={"NGC1491": ["SII"]}), "NGC1491")
+
+
+def test_more_aperture_at_the_same_f_ratio_needs_less_time():
+    small, large = _plan("2027-01-07", focal=250), _plan("2027-01-07", focal=500)
+    a, b = _best(small, "M33"), _best(large, "M33")
+    assert b["score"] > a["score"]
+    assert a["plan"]["wantedHours"] == pytest.approx(4 * b["plan"]["wantedHours"])
+    assert [r["seconds"] for r in a["plan"]["rows"]] == [r["seconds"] for r in b["plan"]["rows"]]

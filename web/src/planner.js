@@ -3,7 +3,7 @@
 // weights below are rules of thumb, chosen to order targets sensibly.
 
 import { Body, Equator, Horizon, Illumination, MoonPhase, Observer } from 'astronomy-engine'
-import { ASSUMED_F, imagingPlan } from './schedule.js'
+import { apertureMm, ASSUMED_F, imagingPlan, REF_APERTURE_MM } from './schedule.js'
 import { lookupTarget } from './staticSearch.js'
 import { CATALOG } from './tonightCatalog.js'
 
@@ -163,8 +163,12 @@ export function rankTargets({ samples, targets, sqm, cameraType, filters, frame,
     const best = results[0]
     const size = entry.size || target.major_axis_arcmin
     const fit = framing(size, frame)
-    const slow = fRatio > 7 && kind.faint >= 0.5 ? 0.85 : 1
-    const score = Math.round(100 * (1 - Math.exp(-best.hours / 2.5)) * fit.factor * slow)
+    // Light grasp. The score follows the gain in signal-to-noise (aperture), not
+    // in time (aperture squared), so large telescopes do not all score 100.
+    const aperture = frame?.effective_focal_mm
+      ? apertureMm({ focalMm: frame.effective_focal_mm, fRatio: fRatio || ASSUMED_F }) : REF_APERTURE_MM
+    const grasp = Math.max(0.5, Math.min(3, aperture / REF_APERTURE_MM))
+    const score = Math.round(100 * (1 - Math.exp(-best.hours * grasp / 2.5)) * fit.factor)
     if (score < 5) return []
 
     let good = results.filter((r) => r.hours >= 0.6 * best.hours)
