@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getCameras } from './api'
+import { day, MAX_NIGHTS } from './nights'
 import { BORTLE_SQM, CAMERA_FILTERS, FILTERS } from './planner'
 import { frameFor, loadSettings, missing, saveSettings } from './settings'
 
@@ -104,11 +105,28 @@ export default function Setup() {
         </p>}
       </section>
 
-      <h2>3. Choose a tool</h2>
+      <section className="card">
+        <h2>3. When you can image</h2>
+        <div className="grid">
+          <label className="field">First night
+            <input type="date" value={sky.firstNight || day(new Date())} min={day(new Date())}
+              onChange={(e) => setSky({ firstNight: e.target.value })} />
+          </label>
+          {input('Number of nights', sky.nights, (nights) => setSky({ nights }), { min: 1, max: MAX_NIGHTS, step: 1 })}
+          <label className="field">Start time (blank = dusk)
+            <input type="time" value={sky.startTime} onChange={(e) => setSky({ startTime: e.target.value })} />
+          </label>
+          <label className="field">End time (blank = dawn)
+            <input type="time" value={sky.endTime} onChange={(e) => setSky({ endTime: e.target.value })} />
+          </label>
+        </div>
+      </section>
+
+      <h2>4. Choose a tool</h2>
       <div className="apps">
         <a className={`card app-link${problem ? ' off' : ''}`} href={problem ? undefined : '#/tonight'}>
           <h2>Tonight's Targets →</h2>
-          <p className="muted">What to image on a chosen night.</p>
+          <p className="muted">What to image, and on which night.</p>
         </a>
         <a className="card app-link" href="#/satfov">
           <h2>Satellite FOV counter →</h2>

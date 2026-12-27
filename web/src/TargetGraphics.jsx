@@ -39,12 +39,13 @@ export function AltitudeChart({ curve, minAlt }) {
   )
 }
 
-export function MoonPhase({ percent }) {
+// litRight: a waxing Moon seen from the north, or a waning one from the south.
+export function MoonPhase({ percent, litRight }) {
   // The terminator is half an ellipse whose width follows the lit fraction.
   const k = percent / 100
   const rx = Math.abs(1 - 2 * k) * 14
   return (
-    <svg width="32" height="32" viewBox="-16 -16 32 32" role="img" aria-label={`Moon ${percent}% lit`}>
+    <svg width="32" height="32" viewBox="-16 -16 32 32" role="img" transform={litRight ? undefined : 'scale(-1 1)'} aria-label={`Moon ${percent}% lit`}>
       <circle r="14" fill="#3a3f4b" />
       <path d={`M0,-14 A14,14 0 0 1 0,14 A${rx},14 0 0 ${k > 0.5 ? 1 : 0} 0,-14Z`} fill="#f2ecd8" />
     </svg>

@@ -12,9 +12,9 @@ pytestmark = pytest.mark.skipif(
     reason="needs Node 18+ and web/node_modules")
 
 
-def _plan(date, sqm=21.5, camera_type="mono", filters=("L", "RGB", "Ha", "OIII", "SII")):
+def _plan(date, sqm=21.5, camera_type="mono", filters=("L", "RGB", "Ha", "OIII", "SII"), window=None):
     body = dict(targets=_build_script().target_rows(), observer=dict(lat=43.65, lon=-79.38),
-                date=date, sqm=sqm, cameraType=camera_type, filters=list(filters))
+                date=date, sqm=sqm, cameraType=camera_type, filters=list(filters), window=window or {})
     done = subprocess.run([NODE, str(ROOT / "tests" / "run_planner.mjs")],
                           input=json.dumps(body), capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
@@ -50,3 +50,17 @@ def test_imaging_plan_fits_the_window_and_suits_the_sky():
     # Narrow filters pass far less sky, so need longer subs than broad ones.
     rows = {row["key"]: row["seconds"] for r in plan["ranked"] for row in r["plan"]["rows"]}
     assert rows["Ha"] > rows["L"]
+
+
+def test_narrowband_plans_add_colour_stars():
+    rows = _best(_plan("2026-12-24"), "NGC1499")["plan"]["rows"]
+    assert {r["key"] for r in rows} >= {"R-stars", "G-stars", "B-stars"}
+    no_rgb = _plan("2026-12-24", filters=("Ha",))
+    assert [r["key"] for r in _best(no_rgb, "NGC1499")["plan"]["rows"]] == ["Ha"]
+
+
+def test_imaging_hours_limit_the_targets():
+    whole = _plan("2027-01-07")
+    short = _plan("2027-01-07", window={"start": "23:00", "end": "01:00"})
+    assert len(short["ranked"]) < len(whole["ranked"])
+    assert all(r["hours"] <= 2 for r in short["ranked"])

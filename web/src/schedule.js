@@ -13,6 +13,7 @@ const OPTICS = {
 const BASE_HOURS = { galaxy: 8, reflection: 10, dark: 12, emission: 5, remnant: 8, planetary: 4, open: 1, globular: 2 }
 const SUB_SECONDS = [30, 45, 60, 90, 120, 180, 240, 300, 600]
 const SKY_OVER_READ = 10 // read noise then adds about 5% to the total noise
+const STAR_SECONDS = 30 // short, so star colours do not clip
 const EFFICIENCY = 0.85 // dithering, download, refocus and meridian flip
 export const ASSUMED_F = 5
 
@@ -46,7 +47,10 @@ export const LABELS = { L: 'L', R: 'R', G: 'G', B: 'B', Ha: 'H-alpha', OIII: 'OI
 
 // samples: the usable ten-minute steps in time order, each {time, moonUp, sky}.
 // quality: for each filter group, the share of its dark-sky value kept tonight.
-export function imagingPlan({ kind, samples, filters, quality, optics, stepMin }) {
+export function imagingPlan({ kind, samples: all, filters, quality, optics, stepMin, starFilter }) {
+  // Half an hour of short star frames at the end, or less on a short night.
+  const starSteps = starFilter ? Math.min(3, Math.floor(all.length / 6)) : 0
+  const samples = all.slice(0, all.length - starSteps)
   const parts = shares(filters)
   // Whole time steps per filter (largest remainder, so they add up).
   const counts = parts.map((p) => Math.floor(p.share * samples.length))
@@ -77,8 +81,21 @@ export function imagingPlan({ kind, samples, filters, quality, optics, stepMin }
     else blocks.push({ key: assigned[i], label: LABELS[assigned[i]], start: s.time, end })
   })
 
+  if (starSteps) {
+    const keys = starFilter === 'RGB' ? ['R', 'G', 'B'] : [starFilter]
+    const count = Math.floor((starSteps * stepMin * 60 * EFFICIENCY) / keys.length / STAR_SECONDS)
+    for (const key of keys) {
+      rows.push({ key: `${key}-stars`, label: `${key === 'colour' ? 'No filter' : key} (stars)`,
+        seconds: STAR_SECONDS, count, minutes: (count * STAR_SECONDS) / 60 })
+    }
+    const start = all[samples.length].time
+    blocks.push({ key: starFilter === 'RGB' ? 'stars' : 'colour', label: starFilter === 'RGB' ? 'RGB stars' : 'Stars, no filter',
+      start, end: new Date(all[all.length - 1].time.getTime() + stepMin * 60000) })
+  }
+
   const kept = parts.reduce((sum, p) => sum + p.share * quality[p.group], 0)
   const wantedHours = BASE_HOURS[kind] * (optics.fRatio / ASSUMED_F) ** 2 / Math.max(kept, 0.05)
-  const tonightHours = rows.reduce((sum, r) => sum + r.minutes, 0) / 60
+  // Star frames do not count towards the nebula's total.
+  const tonightHours = rows.reduce((sum, r) => sum + (r.key.endsWith('-stars') ? 0 : r.minutes), 0) / 60
   return { rows, blocks, tonightHours, wantedHours, nights: tonightHours ? Math.ceil(wantedHours / tonightHours) : null }
 }

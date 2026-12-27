@@ -2,7 +2,7 @@
 // moonlight follows Krisciunas & Schaefer (1991). The filter factors and
 // weights below are rules of thumb, chosen to order targets sensibly.
 
-import { Body, Equator, Horizon, Illumination, Observer } from 'astronomy-engine'
+import { Body, Equator, Horizon, Illumination, MoonPhase, Observer } from 'astronomy-engine'
 import { ASSUMED_F, imagingPlan } from './schedule.js'
 import { lookupTarget } from './staticSearch.js'
 import { CATALOG } from './tonightCatalog.js'
@@ -86,6 +86,16 @@ export function nightSamples({ lat, lon, alt_m = 0 }, date) {
   })
 }
 
+// Whether a time falls in the chosen imaging hours ("HH:MM", may pass
+// midnight). A blank end of the range leaves that end open.
+export function inWindow(time, { start, end } = {}) {
+  const minutes = (text) => Number(text.slice(0, 2)) * 60 + Number(text.slice(3))
+  // Count from noon, so that one night runs in order.
+  const fromNoon = (m) => (m + 720) % 1440
+  const t = fromNoon(time.getHours() * 60 + time.getMinutes())
+  return (!start || t >= fromNoon(minutes(start))) && (!end || t < fromNoon(minutes(end)))
+}
+
 export function summariseNight(samples) {
   const dark = samples.filter((s) => s.sunAlt <= DARK_SUN_DEG)
   const night = samples.filter((s) => s.sunAlt < 0)
@@ -97,6 +107,7 @@ export function summariseNight(samples) {
     darkHours: (dark.length * STEP_MIN) / 60,
     moonlessHours: (dark.filter((s) => s.moonAlt <= 0).length * STEP_MIN) / 60,
     moonPercent: Math.round((100 * (1 + Math.cos(mid.phaseAngle * DEG))) / 2),
+    moonWaxing: MoonPhase(mid.time) < 180,
     moonrise: change(true),
     moonset: change(false),
   }
@@ -113,11 +124,11 @@ function framing(size, frame) {
   return { factor: 1, text: `fills ${pct}` }
 }
 
-export function rankTargets({ samples, targets, sqm, cameraType, filters, frame, fRatio, minAlt, readNoise = 1.5 }) {
+export function rankTargets({ samples, targets, sqm, cameraType, filters, frame, fRatio, minAlt, readNoise = 1.5, window }) {
   const natural = nanolambert(NATURAL_SQM)
   const pollution = Math.max(0, nanolambert(sqm) - natural)
   const available = CAMERA_FILTERS[cameraType].filter((f) => filters.includes(f))
-  const dark = samples.filter((s) => s.sunAlt <= DARK_SUN_DEG)
+  const dark = samples.filter((s) => s.sunAlt <= DARK_SUN_DEG && inWindow(s.time, window))
 
   return CATALOG.flatMap((entry) => {
     const target = lookupTarget(entry.name, targets)
@@ -171,6 +182,8 @@ export function rankTargets({ samples, targets, sqm, cameraType, filters, frame,
       kind: entry.kind,
       stepMin: STEP_MIN,
       filters: good.map((r) => r.key),
+      // Narrowband gives stars false colour, so add true-colour star frames.
+      starFilter: good.every((r) => FILTERS[r.key].lines) ? ['RGB', 'colour'].find((k) => available.includes(k)) : null,
       quality: Object.fromEntries(good.map((r) => [r.key, r.quality.reduce((a, b) => a + b, 0) / r.quality.length])),
       samples: usable.map((p) => ({ time: p.s.time, moonUp: p.s.moonAlt > 0, sky: natural + pollution + p.moon })),
       optics: { scale: frame.scale_arcsec_px, focalMm: frame.effective_focal_mm, fRatio: fRatio || ASSUMED_F, readNoise },
