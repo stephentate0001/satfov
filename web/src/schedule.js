@@ -105,41 +105,47 @@ export function imagingPlan({ kind, samples: all, filters, quality, optics, step
     sessionHours: (all.length * stepMin) / 60, nights: tonightHours ? Math.ceil(wantedHours / tonightHours) : null }
 }
 
-// Shares out one target's total time over several nights. nights: in date
-// order, each {date, clear, filters, wantedHours, steps, base, optics}, where
-// base is the sky brightness with no Moon.
+// Shares one target's total time over several nights, each in the same session
+// hours. nights: in date order, each {date, clear, filters, wantedHours, steps,
+// base, optics}, where base is the sky brightness with no Moon.
 export function projectPlan(nights, stepMin) {
-  const good = nights.filter((n) => n.clear !== null && n.clear >= CLEAR_ENOUGH)
-  if (!good.length) return null
+  if (!nights.length) return null
+  const clear = nights.filter((n) => n.clear !== null && n.clear >= CLEAR_ENOUGH)
+  // With no clear night forecast, still show how to split the time.
+  const use = clear.length ? clear : nights
   // The filters and the goal come from the night that needs the least time.
-  const ref = good.reduce((a, b) => (b.wantedHours < a.wantedHours ? b : a))
+  const ref = use.reduce((a, b) => (b.wantedHours < a.wantedHours ? b : a))
   const parts = shares(ref.filters)
   const stepHours = (stepMin / 60) * EFFICIENCY
   const need = Object.fromEntries(parts.map((p) => [p.key, p.share * ref.wantedHours]))
   const bySensitivity = parts.map((p) => p.key).sort((a, b) => SENSITIVITY[b] - SENSITIVITY[a])
 
-  const planned = good.flatMap((night) => {
-    const got = {}
+  const planned = use.flatMap((night) => {
+    const taken = []
     // Moonless steps first, so the sensitive filters claim them.
     const order = [...night.steps].sort((a, b) => a.moonUp - b.moonUp || a.time - b.time)
     for (const step of order) {
       const washedOut = step.sky > 2 * night.base
       const wanted = step.moonUp ? [...bySensitivity].reverse() : bySensitivity
-      const key = wanted.find((k) => need[k] > 0 && !(washedOut && SENSITIVITY[k] >= 6))
+      const key = wanted.find((k) => need[k] > stepHours / 2 && !(washedOut && SENSITIVITY[k] >= 6))
       if (!key) continue
       need[key] -= stepHours
-      got[key] = got[key] || { hours: 0, sky: 0, n: 0 }
-      got[key].hours += stepHours
-      got[key].sky += step.sky
-      got[key].n += 1
+      taken.push({ ...step, key })
     }
-    const rows = parts.filter((p) => got[p.key]).map((p) => {
-      const g = got[p.key]
-      const seconds = subLength(p.key, g.sky / g.n, night.optics)
-      const count = Math.floor((g.hours * 3600) / seconds)
-      return { key: p.key, label: LABELS[p.key], seconds, count, hours: (count * seconds) / 3600 }
-    })
-    return rows.length ? [{ date: night.date, clear: night.clear, rows, hours: rows.reduce((s, r) => s + r.hours, 0) }] : []
+    const blocks = []
+    for (const s of taken.sort((a, b) => a.time - b.time)) {
+      const end = new Date(s.time.getTime() + stepMin * 60000)
+      const last = blocks[blocks.length - 1]
+      if (last && last.key === s.key && s.time - last.end < 60000) Object.assign(last, { end, sky: last.sky + s.sky, n: last.n + 1 })
+      else blocks.push({ key: s.key, start: s.time, end, sky: s.sky, n: 1 })
+    }
+    const rows = blocks.map((b) => {
+      const seconds = subLength(b.key, b.sky / b.n, night.optics)
+      const count = Math.floor((b.n * stepHours * 3600) / seconds)
+      return { key: b.key, label: LABELS[b.key], start: b.start, end: b.end, seconds, count, hours: (count * seconds) / 3600 }
+    }).filter((r) => r.count)
+    return rows.length ? [{ date: night.date, clear: night.clear, rows }] : []
   })
-  return { nights: planned, hours: planned.reduce((s, n) => s + n.hours, 0), wantedHours: ref.wantedHours }
+  const hours = planned.flatMap((n) => n.rows).reduce((sum, r) => sum + r.hours, 0)
+  return { nights: planned, hours, wantedHours: ref.wantedHours, forecastClear: clear.length > 0 }
 }

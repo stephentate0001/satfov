@@ -90,3 +90,6 @@ def test_project_plan_uses_clear_nights_only():
     plan = json.loads(done.stdout)
     assert [n["date"] for n in plan["nights"]] == ["0", "2"]
     assert 0 < plan["hours"] <= plan["wantedHours"] + 1
+    for night in plan["nights"]:
+        for row in night["rows"]:
+            assert row["start"] < row["end"]

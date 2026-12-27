@@ -222,6 +222,14 @@ table.crossings td { font-variant-numeric: tabular-nums; }
 .astro-back { color: var(--accent); font-size: 13px; text-decoration: none; white-space: nowrap; }
 .astro-back:hover { text-decoration: underline; }
 
+.session-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 13px; margin-bottom: 12px; }
+.session-bar input, .session-bar button {
+  background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--axis);
+  border-radius: 8px; padding: 6px 10px; margin-left: 4px;
+}
+.session-bar button { cursor: pointer; }
+.session-bar span { color: var(--warning-ink); }
+
 /* Night strip */
 .night-strip {
   display: flex;

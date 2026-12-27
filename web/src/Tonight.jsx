@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { getCameras, getTargets } from './api'
 import { clearShare, combineNights, day, getCloud, nightDates, planNights } from './nights'
 import { FILTERS } from './planner'
-import { frameFor, loadSettings, missing, setTarget, skySqm } from './settings'
+import { frameFor, loadSettings, missing, saveSettings, setTarget, skySqm } from './settings'
 import ImagingPlan, { ProjectPlan } from './ImagingPlan'
 import { CLEAR_ENOUGH, projectPlan } from './schedule'
 import { AltitudeChart, MoonPhase, ScoreGauge, SkyImage, skyImageUrl } from './TargetGraphics'
@@ -46,7 +46,7 @@ function GalleryTile({ r, active, onSelect }) {
   )
 }
 
-function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, sessionTitle, sessionClear, project, forecast }) {
+function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, sessionTitle, sessionClear, project, slot }) {
   if (!r) return <div className="detail-empty"><p>Select a target from the gallery</p></div>
   return (
     <div className="detail-body" key={r.name}>
@@ -92,7 +92,7 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
         )}
         {session?.plan ? <ImagingPlan plan={session.plan} title={sessionTitle} assumedOptics={!frame.f_ratio} />
           : <p className="muted">{sessionTitle}: this target isn't possible in your hours.</p>}
-        <ProjectPlan project={project} forecast={forecast} dayName={dayName} />
+        <ProjectPlan project={project} slot={slot} dayName={dayName} />
       </div>
       <button className="sat-btn" onClick={() => openInSatfov(r, minAlt)}>Check satellite trails →</button>
     </div>
@@ -100,7 +100,7 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
 }
 
 export default function Tonight() {
-  const [settings] = useState(loadSettings)
+  const [settings, setSettings] = useState(loadSettings)
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [closeUp, setCloseUp] = useState(false)
@@ -111,6 +111,11 @@ export default function Tonight() {
   const [open, setOpen] = useState({ common: true })
   const { observer, setup, sky } = settings
   const hours = useMemo(() => ({ start: sky.startTime, end: sky.endTime }), [sky])
+
+  const setTimes = (change) => setSettings((s) => ({ ...s, sky: { ...s.sky, ...change } }))
+  useEffect(() => { saveSettings(settings) }, [settings])
+  const clock = (text, blank) => (text ? time(new Date(`2000-01-01T${text}`)) : blank)
+  const slot = `${clock(sky.startTime, 'dusk')} to ${clock(sky.endTime, 'dawn')}`
 
   useEffect(() => {
     document.body.classList.add('astro-bg')
@@ -149,7 +154,7 @@ export default function Tonight() {
 
   const target = ranked?.find((r) => r.name === sel)
   const session = shown?.ranked.find((r) => r.name === sel)
-  const sessionTitle = !shown ? '' : shown.date === day(new Date()) ? 'Tonight' : dayName(shown.date)
+  const sessionTitle = !shown ? '' : `${shown.date === day(new Date()) ? 'Tonight' : dayName(shown.date)}, ${slot}`
   const project = useMemo(() => {
     if (!nights || !sel) return null
     const mine = nights.flatMap((n, i) => {
@@ -165,11 +170,19 @@ export default function Tonight() {
         <h1>Tonight's Targets</h1>
         <span className="astro-sum">
           {observer.lat}°, {observer.lon}° · SQM {skySqm(sky)} ·{' '}
-          {setup.camera === '__custom__' ? 'Custom' : setup.camera} at {setup.focal_mm} mm ·{' '}
-          {sky.startTime || 'dusk'} – {sky.endTime || 'dawn'}
+          {setup.camera === '__custom__' ? 'Custom' : setup.camera} at {setup.focal_mm} mm
         </span>
         <a href="#/" className="astro-back">Setup</a>
       </header>
+
+      <div className="session-bar">
+        <b>Your session</b>
+        <label>Start <input id="session-start" type="time" value={sky.startTime} onChange={(e) => setTimes({ startTime: e.target.value })} /></label>
+        <label>End <input id="session-end" type="time" value={sky.endTime} onChange={(e) => setTimes({ endTime: e.target.value })} /></label>
+        {sky.startTime || sky.endTime
+          ? <button onClick={() => setTimes({ startTime: '', endTime: '' })}>Use dusk to dawn</button>
+          : <span>Not set, so plans run from dusk to dawn.</span>}
+      </div>
 
       {nights && (
         <nav className="night-strip">
@@ -232,7 +245,7 @@ export default function Tonight() {
             <Detail r={target} frame={frame} closeUp={closeUp} setCloseUp={setCloseUp}
               minAlt={Number(sky.minAlt) || 0} nightCount={chosen ? 1 : nights.length}
               session={session} sessionTitle={sessionTitle}
-              sessionClear={(shown && clear[nights.indexOf(shown)]) ?? null} project={project} forecast={clear.some((c) => c !== null)} />
+              sessionClear={(shown && clear[nights.indexOf(shown)]) ?? null} project={project} slot={slot} />
           </section>
         </div>
       )}
