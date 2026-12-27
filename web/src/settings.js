@@ -1,0 +1,55 @@
+// The setup entered on the first page. Location and optics live in SatFOV's
+// stored form, so both apps read the same values; the rest is for the planner.
+import { BORTLE_SQM, CAMERA_FILTERS } from './planner'
+import { imagingField } from './staticSearch'
+
+export const DEFAULT_SETUP = { camera: 'ZWO ASI2600MC Pro', sensor_px: '', pixel_um: '', focal_mm: 250,
+  aperture_mm: 51, reducer: '', binning: 1, angle_deg: 0, seeing_arcsec: 2 }
+
+const read = (key) => { try { return JSON.parse(localStorage.getItem(key)) || {} } catch { return {} } }
+const write = (key, value) => localStorage.setItem(key, JSON.stringify(value))
+
+export function loadSettings() {
+  const shared = read('satfov-form')
+  const own = read('tonight-form')
+  return {
+    observer: { lat: '', lon: '', alt_m: 0, ...shared.observer },
+    setup: { ...DEFAULT_SETUP, ...shared.setup },
+    sky: { cameraType: 'osc', skyKind: 'bortle', bortle: 5, sqm: 20, minAlt: 30, ...own,
+      filters: { mono: CAMERA_FILTERS.mono, osc: CAMERA_FILTERS.osc, ...own.filters } },
+  }
+}
+
+export function saveSettings({ observer, setup, sky }) {
+  write('satfov-form', { ...read('satfov-form'), observer, setup })
+  write('tonight-form', sky)
+}
+
+export function setTarget(target) {
+  write('satfov-form', { ...read('satfov-form'), targets: [target] })
+}
+
+export const skySqm = (sky) => (sky.skyKind === 'bortle' ? BORTLE_SQM[sky.bortle - 1] : Number(sky.sqm))
+
+export function frameFor(setup, cameras) {
+  let sensor = cameras.find((c) => c.id === setup.camera)
+  if (setup.camera === '__custom__') {
+    const m = String(setup.sensor_px).match(/^\s*(\d+)\s*[x×X]\s*(\d+)\s*$/)
+    sensor = m && { width_px: Number(m[1]), height_px: Number(m[2]), pixel_um: Number(setup.pixel_um) }
+  }
+  if (!sensor) return null
+  try {
+    return imagingField(sensor.width_px, sensor.height_px, sensor.pixel_um, Number(setup.focal_mm),
+      Number(setup.reducer) || 1, 1, Number(setup.aperture_mm) || null)
+  } catch { return null }
+}
+
+// What is still missing before targets can be ranked, or '' if nothing is.
+export function missing({ observer, sky }, frame) {
+  if (observer.lat === '' || observer.lon === '') return 'Enter your latitude and longitude.'
+  if (!frame) return 'Choose a camera and enter the focal length.'
+  if (!sky.filters[sky.cameraType].length) return 'Tick at least one filter.'
+  const sqm = skySqm(sky)
+  if (!(sqm >= 16 && sqm <= 22)) return 'SQM should be between 16 and 22.'
+  return ''
+}

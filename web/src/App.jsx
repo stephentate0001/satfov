@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getCameras, getFov, getStatus, runSearch } from './api'
 import Results from './Results'
+import { DEFAULT_SETUP } from './settings'
 import TargetPicker from './TargetPicker'
 
 // ---- helpers ---------------------------------------------------------------
@@ -26,8 +27,7 @@ const DEFAULTS = {
   observer: { lat: '', lon: '', alt_m: 0 },
   fieldKind: 'camera',
   radius: 1,
-  setup: { camera: 'ZWO ASI2600MC Pro', sensor_px: '', pixel_um: '', focal_mm: 250,
-    aperture_mm: 51, reducer: '', binning: 1, angle_deg: 0, seeing_arcsec: 2 },
+  setup: DEFAULT_SETUP,
   targets: [newTarget('M42')],
   maxHours: 7,
 }
@@ -166,7 +166,7 @@ export default function App() {
     <div className="app">
       <header className="top">
         <h1>Satellite FOV counter</h1>
-        <a href="#/">All apps</a>
+        <a href="#/">Setup and apps</a>
         <span className="muted">
           {status ? `${status.objects.toLocaleString()} active satellites loaded` : 'Loading orbit data…'}
           {' · '}Times in your time zone ({tz})

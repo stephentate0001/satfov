@@ -10,10 +10,11 @@ frame, from the command line or a React web site.
 
 ## Tonight's Targets
 
-The web page opens on a menu with two apps: the satellite counter and
-Tonight's Targets, which ranks deep-sky imaging targets for a chosen night
-from the Moon, your sky brightness (Bortle or SQM, typed in), camera, focal
-length and filters. It runs only in the browser. Its object list and
+The web page opens on your setup (location, sky brightness as Bortle or SQM,
+camera, focal length, filters), then offers two apps: the satellite counter
+and Tonight's Targets, which ranks deep-sky imaging targets for a chosen
+night, with sky-survey pictures from CDS hips2fits. It runs only in the
+browser. Its object list and
 popularity tiers are in `web/src/tonightCatalog.js`, and the scoring, which
 uses rules of thumb, is in `web/src/planner.js`.
 

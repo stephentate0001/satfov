@@ -162,7 +162,12 @@ export function rankTargets({ samples, targets, sqm, cameraType, filters, frame,
     })
     const top = usable.reduce((a, b) => (b.alt > a.alt ? b : a))
     const moonUp = usable.filter((p) => p.s.moonAlt > 0)
+    const curve = samples.filter((s) => s.sunAlt < 0).map((s) => ({
+      alt: Horizon(s.time, s.observer, target.ra_deg / 15, target.dec_deg, 'normal').altitude,
+      moon: s.moonAlt,
+    }))
     return [{
+      curve, size, ra: target.ra_deg, dec: target.dec_deg,
       name: entry.name, label: target.label, tier: entry.tier, kind: kind.label, score,
       filters: good.map((r) => r.label),
       waitFor: waits.map((r) => r.label),
