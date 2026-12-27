@@ -121,3 +121,18 @@ def test_longest_exposure_is_respected():
     assert done.returncode == 0, done.stderr
     within, narrow = json.loads(done.stdout)
     assert within and narrow > 120
+
+
+def test_star_clipping_limits_the_larger_aperture_sooner():
+    script = ("import { starFillSeconds } from './web/src/schedule.js';"
+              "import { usableWell } from './web/src/sensors.js';"
+              "const wellE = usableWell('Sony IMX571');"
+              "process.stdout.write(JSON.stringify([wellE,"
+              " starFillSeconds('L', { scale: 0.73, focalMm: 1056, fRatio: 1056 / 151, wellE }),"
+              " starFillSeconds('L', { scale: 3.1, focalMm: 250, fRatio: 5, wellE })]))")
+    done = subprocess.run([NODE, "--input-type=module", "-e", script.replace("'./web/src/sensors.js'", "'./web/src/sensors.js'")],
+                          capture_output=True, text=True, cwd=ROOT)
+    assert done.returncode == 0, done.stderr
+    well, big, small = json.loads(done.stdout)
+    assert 14000 < well < 18000
+    assert big < small

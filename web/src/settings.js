@@ -1,6 +1,8 @@
 // The setup entered on the first page. Location and optics live in SatFOV's
 // stored form, so both apps read the same values; the rest is for the planner.
 import { BORTLE_SQM, CAMERA_FILTERS } from './planner'
+import { CLIP_MAG } from './schedule'
+import { usableWell } from './sensors'
 import { imagingField } from './staticSearch'
 
 export const DEFAULT_SETUP = { camera: 'ZWO ASI2600MC Pro', sensor_px: '', pixel_um: '', focal_mm: 250,
@@ -15,7 +17,7 @@ export function loadSettings() {
   return {
     observer: { lat: '', lon: '', alt_m: 0, ...shared.observer },
     setup: { ...DEFAULT_SETUP, ...shared.setup },
-    sky: { cameraType: 'osc', skyKind: 'bortle', bortle: 5, sqm: 20, minAlt: 30, readNoise: 1.5, maxBroad: '', maxNarrow: '',
+    sky: { cameraType: 'osc', skyKind: 'bortle', bortle: 5, sqm: 20, minAlt: 30, readNoise: 1.5, maxBroad: '', maxNarrow: '', wellE: '', clipMag: CLIP_MAG,
       startTime: '', endTime: '', firstNight: '', nights: 7, ...own,
       filters: { mono: CAMERA_FILTERS.mono, osc: CAMERA_FILTERS.osc, ...own.filters } },
   }
@@ -54,3 +56,7 @@ export function missing({ observer, sky }, frame) {
   if (!(sqm >= 16 && sqm <= 22)) return 'SQM should be between 16 and 22.'
   return ''
 }
+
+// The user's figure, else the one for the camera's sensor, else null.
+export const wellDepth = (sky, setup, cameras) =>
+  Number(sky.wellE) || usableWell(cameras.find((c) => c.id === setup.camera)?.sensor)

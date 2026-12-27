@@ -12,6 +12,9 @@ const OPTICS = {
 }
 const BASE_HOURS = { galaxy: 8, reflection: 10, dark: 12, emission: 5, remnant: 8, planetary: 4, open: 1, globular: 2 }
 const SUB_SECONDS = [30, 45, 60, 90, 120, 180, 240, 300, 600]
+export const CLIP_MAG = 12 // stars brighter than this are allowed to clip
+const OPTICS_BLUR_PX = 1.5 // the smallest a star gets, from optics and guiding
+const SHORT_SUBS = [5, 10, 15, 20]
 const SKY_OVER_READ = 10 // read noise then adds about 5% to the total noise
 const STAR_SECONDS = 30 // short, so star colours do not clip
 const EFFICIENCY = 0.85 // dithering, download, refocus and meridian flip
@@ -25,17 +28,47 @@ export const CLEAR_ENOUGH = 0.6
 
 const skyMagnitude = (nanolamberts) => (20.7233 - Math.log(nanolamberts / 34.08)) / 0.92104
 
+const erf = (x) => {
+  const t = 1 / (1 + 0.3275911 * x)
+  return 1 - t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-x * x)
+}
+
+// Seconds until the centre pixel of a star of magnitude mag is full.
+export function starFillSeconds(key, { scale, focalMm, fRatio, wellE, seeingArcsec = 2, clipMag = CLIP_MAG }) {
+  const { band, qe } = OPTICS[key]
+  const rate = 1000 * 10 ** (-0.4 * clipMag) * Math.PI * (focalMm / fRatio / 20) ** 2 * band * qe
+  const fwhm = Math.hypot(seeingArcsec / scale, OPTICS_BLUR_PX)
+  return wellE / (rate * erf(Math.sqrt(Math.LN2) / fwhm) ** 2)
+}
+
+// The longest exposure allowed and why: the user's own figure if given,
+// otherwise star clipping if the sensor's well depth is known.
+function longestSub(key, optics) {
+  const own = Number(OPTICS[key].band > 100 ? optics.maxBroad : optics.maxNarrow)
+  if (own > 0) return { seconds: own, why: 'your limit' }
+  if (!optics.wellE) return null
+  const fill = starFillSeconds(key, optics)
+  const steps = [...SHORT_SUBS, ...SUB_SECONDS]
+  return { seconds: steps.filter((s) => s <= fill).pop() || steps[0], why: 'star clipping' }
+}
+
 // Seconds per sub-exposure for a sky of this brightness (nanolamberts).
-export function subLength(key, sky, { scale, focalMm, fRatio, readNoise, maxBroad, maxNarrow }) {
+export function subLength(key, sky, optics) {
+  const { scale, focalMm, fRatio, readNoise } = optics
   const { band, qe } = OPTICS[key]
   const areaCm2 = Math.PI * (focalMm / fRatio / 20) ** 2
   // A magnitude-0 source gives about 1000 photons per second per cm² per Å.
   const electrons = 1000 * 10 ** (-0.4 * skyMagnitude(sky)) * areaCm2 * band * scale ** 2 * qe
   const ideal = (SKY_OVER_READ * readNoise ** 2) / electrons
   const nearest = SUB_SECONDS.reduce((best, s) => (Math.abs(Math.log(s / ideal)) < Math.abs(Math.log(best / ideal)) ? s : best))
-  // Star clipping and guiding can set a shorter limit; the user knows theirs.
-  const longest = Number(band > 100 ? maxBroad : maxNarrow)
-  return longest > 0 ? Math.min(nearest, longest) : nearest
+  const longest = longestSub(key, optics)
+  return longest ? Math.min(nearest, longest.seconds) : nearest
+}
+
+// Why a filter's exposure was held back, or '' if the sky set it.
+export function limitedBy(key, seconds, optics) {
+  const longest = longestSub(key, optics)
+  return longest && seconds === longest.seconds ? longest.why : ''
 }
 
 // Shares of the night for the chosen filters. RGB means three separate filters.
@@ -81,7 +114,7 @@ export function imagingPlan({ kind, samples: all, filters, quality, optics, step
     const sky = mine.reduce((sum, s) => sum + s.sky, 0) / mine.length
     const seconds = subLength(p.key, sky, optics)
     const count = Math.floor((counts[i] * stepMin * 60 * EFFICIENCY) / seconds)
-    return count ? [{ key: p.key, label: LABELS[p.key], seconds, count, minutes: (count * seconds) / 60 }] : []
+    return count ? [{ key: p.key, label: LABELS[p.key], seconds, limit: limitedBy(p.key, seconds, optics), count, minutes: (count * seconds) / 60 }] : []
   })
 
   const blocks = []

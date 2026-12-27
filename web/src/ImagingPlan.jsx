@@ -26,7 +26,7 @@ export default function ImagingPlan({ plan, assumedOptics, title }) {
         <tbody>
           {plan.rows.map((r) => (
             <tr key={r.key}>
-              <td>{r.label}</td><td>{length(r.seconds)}</td><td>{r.count}</td><td>{(r.minutes / 60).toFixed(1)} h</td>
+              <td>{r.label}</td><td>{length(r.seconds)}{r.limit && <div className="muted">{r.limit}</div>}</td><td>{r.count}</td><td>{(r.minutes / 60).toFixed(1)} h</td>
             </tr>
           ))}
         </tbody>

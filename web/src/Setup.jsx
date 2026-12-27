@@ -3,7 +3,7 @@ import { getCameras } from './api'
 import ThemeToggle from './ThemeToggle'
 import { day, MAX_NIGHTS } from './nights'
 import { BORTLE_SQM, CAMERA_FILTERS, FILTERS } from './planner'
-import { frameFor, loadSettings, missing, saveSettings } from './settings'
+import { frameFor, loadSettings, missing, saveSettings, wellDepth } from './settings'
 
 export default function Setup() {
   const [form, setForm] = useState(loadSettings)
@@ -83,8 +83,11 @@ export default function Setup() {
           {input('Aperture (mm, optional)', setup.aperture_mm, (aperture_mm) => setCam({ aperture_mm }))}
           {input('Reducer / Barlow (×)', setup.reducer, (reducer) => setCam({ reducer }), { placeholder: 'none' })}
           {input('Camera read noise (e⁻)', sky.readNoise, (readNoise) => setSky({ readNoise }), { min: 0.5 })}
-          {input('Longest broadband exposure (s)', sky.maxBroad, (maxBroad) => setSky({ maxBroad }), { min: 1, placeholder: 'no limit' })}
-          {input('Longest narrowband exposure (s)', sky.maxNarrow, (maxNarrow) => setSky({ maxNarrow }), { min: 1, placeholder: 'no limit' })}
+          {input('Well depth at your gain (e⁻)', sky.wellE, (wellE) => setSky({ wellE }),
+            { min: 100, placeholder: wellDepth({}, setup, cameras) ? `${wellDepth({}, setup, cameras)} (from sensor)` : 'unknown' })}
+          {input('Stars may clip if brighter than mag', sky.clipMag, (clipMag) => setSky({ clipMag }), { min: 4, max: 18 })}
+          {input('Longest broadband exposure (s)', sky.maxBroad, (maxBroad) => setSky({ maxBroad }), { min: 1, placeholder: 'automatic' })}
+          {input('Longest narrowband exposure (s)', sky.maxNarrow, (maxNarrow) => setSky({ maxNarrow }), { min: 1, placeholder: 'automatic' })}
           <label className="field">Camera type
             <select value={sky.cameraType} onChange={(e) => setSky({ cameraType: e.target.value })}>
               <option value="osc">Colour (OSC)</option>
