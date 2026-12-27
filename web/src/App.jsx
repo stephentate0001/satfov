@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getCameras, getFov, getStatus, runSearch } from './api'
 import Results from './Results'
-import { DEFAULT_SETUP } from './settings'
+import { DEFAULT_SETUP, setupBody } from './settings'
 import TargetPicker from './TargetPicker'
 import ThemeToggle from './ThemeToggle'
 
@@ -39,23 +39,6 @@ function useStored(key, initial) {
   })
   useEffect(() => { localStorage.setItem(key, JSON.stringify(v)) }, [key, v])
   return [v, setV]
-}
-
-const num = (v) => (v === '' || v === null || v === undefined ? null : Number(v))
-
-function setupBody(setup) {
-  const custom = setup.camera === '__custom__'
-  return {
-    camera: custom ? null : setup.camera,
-    sensor_px: custom ? setup.sensor_px : null,
-    pixel_um: custom ? num(setup.pixel_um) : null,
-    focal_mm: num(setup.focal_mm),
-    aperture_mm: num(setup.aperture_mm),
-    reducer: setup.reducer ? String(setup.reducer) : null,
-    binning: Number(setup.binning) || 1,
-    angle_deg: Number(setup.angle_deg) || 0,
-    seeing_arcsec: Number(setup.seeing_arcsec) || 2,
-  }
 }
 
 // A card that opens and closes; when closed its header shows the current setting.

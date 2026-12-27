@@ -600,3 +600,6 @@ label.field { min-width: 0; }
   background: var(--surface-1); color: var(--text-primary); font-size: 16px; }
 .more { display: flex; gap: 16px; justify-content: center; margin-top: 8px; }
 .more button { background: none; border: 0; color: var(--accent); cursor: pointer; font-size: 13px; padding: 4px; }
+
+.trails { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.trails p { margin: 0; }

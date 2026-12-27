@@ -8,6 +8,24 @@ import { imagingField } from './staticSearch'
 export const DEFAULT_SETUP = { camera: 'ZWO ASI2600MC Pro', sensor_px: '', pixel_um: '', focal_mm: 250,
   aperture_mm: 51, reducer: '', binning: 1, angle_deg: 0, seeing_arcsec: 2 }
 
+const num = (v) => (v === '' || v === null || v === undefined ? null : Number(v))
+
+// The setup as the satellite search takes it.
+export function setupBody(setup) {
+  const custom = setup.camera === '__custom__'
+  return {
+    camera: custom ? null : setup.camera,
+    sensor_px: custom ? setup.sensor_px : null,
+    pixel_um: custom ? num(setup.pixel_um) : null,
+    focal_mm: num(setup.focal_mm),
+    aperture_mm: num(setup.aperture_mm),
+    reducer: setup.reducer ? String(setup.reducer) : null,
+    binning: Number(setup.binning) || 1,
+    angle_deg: Number(setup.angle_deg) || 0,
+    seeing_arcsec: Number(setup.seeing_arcsec) || 2,
+  }
+}
+
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)) || {} } catch { return {} } }
 const write = (key, value) => localStorage.setItem(key, JSON.stringify(value))
 

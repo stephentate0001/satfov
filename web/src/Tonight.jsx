@@ -6,6 +6,7 @@ import { lookupTarget } from './staticSearch'
 import { CATALOG } from './tonightCatalog'
 import { frameFor, loadSettings, missing, saveSettings, setTarget, skySqm, wellDepth } from './settings'
 import ThemeToggle from './ThemeToggle'
+import Trails from './Trails'
 import ImagingPlan, { ProjectPlan } from './ImagingPlan'
 import { CLEAR_ENOUGH, projectPlan } from './schedule'
 import { AltitudeChart, MoonPhase, ScoreGauge, SkyImage, skyImageUrl } from './TargetGraphics'
@@ -53,7 +54,7 @@ function GalleryTile({ r, active, onSelect }) {
   )
 }
 
-function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, sessionTitle, sessionClear, project, slot, onExtra }) {
+function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, sessionTitle, sessionClear, project, slot, onExtra, observer, setup }) {
   if (!r) return <div className="detail-empty"><p>Select a target from the gallery</p></div>
   return (
     <div className="detail-body" key={r.name}>
@@ -105,6 +106,7 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
         ))}
         {session?.plan ? <ImagingPlan plan={session.plan} title={sessionTitle} assumedOptics={!frame.f_ratio} />
           : <p className="muted">{sessionTitle}: this target isn't possible in your hours.</p>}
+        {session && <Trails key={`${r.name}|${session.start.getTime()}|${session.end.getTime()}`} r={session} observer={observer} setup={setup} minAlt={minAlt} />}
         <ProjectPlan project={project} slot={slot} dayName={dayName} />
       </div>
       <button className="sat-btn" onClick={() => openInSatfov(r, minAlt)}>Check satellite trails →</button>
@@ -295,7 +297,7 @@ export default function Tonight() {
             <Detail r={target} frame={frame} closeUp={closeUp} setCloseUp={setCloseUp}
               minAlt={Number(sky.minAlt) || 0} nightCount={chosen ? 1 : nights.length}
               session={session} sessionTitle={sessionTitle}
-              sessionClear={(shown && clear[nights.indexOf(shown)]) ?? null} project={project} slot={slot} onExtra={setExtra} />
+              sessionClear={(shown && clear[nights.indexOf(shown)]) ?? null} project={project} slot={slot} onExtra={setExtra} observer={observer} setup={setup} />
           </section>
         </div>
       )}
