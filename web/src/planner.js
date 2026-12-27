@@ -162,7 +162,12 @@ export function rankTargets({ samples, targets, sqm, cameraType, filters, frame,
     const score = Math.round(100 * (1 - Math.exp(-best.hours / 2.5)) * fit.factor * slow)
     if (score < 5) return []
 
-    const good = results.filter((r) => r.hours >= 0.6 * best.hours)
+    let good = results.filter((r) => r.hours >= 0.6 * best.hours)
+    // A narrowband picture wants every line the object emits, faint ones too.
+    // They go last, so a short session drops them first.
+    if (good.some((r) => FILTERS[r.key].lines)) {
+      good = [...good, ...results.filter((r) => FILTERS[r.key].lines && !good.includes(r))]
+    }
     // Filters that suffer while the Moon is up but are fine once it is down.
     const waits = results.filter((r) => {
       const mean = (up) => {

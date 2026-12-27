@@ -93,3 +93,10 @@ def test_project_plan_uses_clear_nights_only():
     for night in plan["nights"]:
         for row in night["rows"]:
             assert row["start"] < row["end"]
+
+
+def test_narrowband_plans_use_every_line_the_object_emits():
+    plan = _plan("2027-01-07")
+    # NGC1491 is weak in SII; NGC1514 has none.
+    assert "SII" in [r["key"] for r in _best(plan, "NGC1491")["plan"]["rows"]]
+    assert "SII" not in _best(plan, "NGC1514")["filters"]
