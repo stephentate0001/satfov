@@ -1,0 +1,41 @@
+"""Sanity checks on the browser target planner (web/src/planner.js)."""
+
+import json
+import subprocess
+
+import pytest
+
+from .test_static_parity import NODE, ROOT, _build_script, _usable_node
+
+pytestmark = pytest.mark.skipif(
+    not (_usable_node() and (ROOT / "web" / "node_modules" / "astronomy-engine").exists()),
+    reason="needs Node 18+ and web/node_modules")
+
+
+def _plan(date, sqm=21.5, camera_type="mono", filters=("L", "RGB", "Ha", "OIII", "SII")):
+    body = dict(targets=_build_script().target_rows(), observer=dict(lat=43.65, lon=-79.38),
+                date=date, sqm=sqm, cameraType=camera_type, filters=list(filters))
+    done = subprocess.run([NODE, str(ROOT / "tests" / "run_planner.mjs")],
+                          input=json.dumps(body), capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+def _best(plan, name):
+    return next(r for r in plan["ranked"] if r["name"] == name)
+
+
+def test_moon_and_light_pollution_lower_broadband_targets():
+    full = _plan("2026-12-24")   # full Moon
+    new = _plan("2027-01-07")    # new Moon
+    assert full["night"]["moonPercent"] > 95 and new["night"]["moonPercent"] < 5
+    assert _best(full, "M33")["score"] < _best(new, "M33")["score"]
+    assert _best(_plan("2027-01-07", sqm=18), "M33")["score"] < _best(new, "M33")["score"]
+    assert "H-alpha" in _best(full, "NGC1499")["filters"]
+
+
+def test_colour_camera_uses_only_its_filters():
+    plan = _plan("2027-01-07", camera_type="osc", filters=("colour", "HaOIII"))
+    used = {f for r in plan["ranked"] for f in r["filters"]}
+    assert used and used <= {"No filter", "Dual-band Ha+OIII"}
+    assert {r["tier"] for r in plan["ranked"]} == {"common", "less", "rare"}

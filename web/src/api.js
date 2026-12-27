@@ -31,6 +31,7 @@ export const getStatus = async () => {
 }
 
 export const getCameras = async () => getCamerasData()
+export const getTargets = async () => getTargetsData()
 
 // Type-ahead, as in satfov/targets.py: exact match, then designation prefixes
 // (Messier first), then common names containing the query.

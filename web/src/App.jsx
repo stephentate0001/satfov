@@ -166,6 +166,7 @@ export default function App() {
     <div className="app">
       <header className="top">
         <h1>Satellite FOV counter</h1>
+        <a href="#/">All apps</a>
         <span className="muted">
           {status ? `${status.objects.toLocaleString()} active satellites loaded` : 'Loading orbit data…'}
           {' · '}Times in your time zone ({tz})

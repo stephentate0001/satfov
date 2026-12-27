@@ -142,3 +142,8 @@ table.crossings td { font-variant-numeric: tabular-nums; }
 .panel[open] > summary::before { content: '▾'; }
 .panel > summary h2 { margin: 0; }
 .panel[open] > summary { margin-bottom: 12px; }
+.app-link { display: block; text-decoration: none; color: inherit; }
+.app-link:hover { border-color: var(--accent); }
+.picks { padding-left: 20px; margin: 0; }
+.picks li { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.picks h3 { margin: 0; }

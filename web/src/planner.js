@@ -1,0 +1,177 @@
+// Ranks imaging targets for one night. Sun and Moon come from astronomy-engine;
+// moonlight follows Krisciunas & Schaefer (1991). The filter factors and
+// weights below are rules of thumb, chosen to order targets sensibly.
+
+import { Body, Equator, Horizon, Illumination, Observer } from 'astronomy-engine'
+import { lookupTarget } from './staticSearch.js'
+import { CATALOG } from './tonightCatalog.js'
+
+const DEG = Math.PI / 180
+const STEP_MIN = 10
+export const DARK_SUN_DEG = -15
+export const NATURAL_SQM = 22.0
+const EXTINCTION = 0.172
+
+// Typical zenith brightness for each Bortle class, mag/arcsec².
+export const BORTLE_SQM = [21.9, 21.7, 21.5, 20.8, 20.0, 19.2, 18.5, 18.0, 17.5]
+
+// pass: share of moonlight and light pollution that gets through, compared with
+// no filter. moon: extra weight for moonlight, which is stronger in the blue.
+export const FILTERS = {
+  L: { label: 'L', pass: 1, moon: 1 },
+  RGB: { label: 'RGB', pass: 1, moon: 1 },
+  Ha: { label: 'H-alpha', pass: 0.04, moon: 1, lines: [0] },
+  OIII: { label: 'OIII', pass: 0.05, moon: 2, lines: [1] },
+  SII: { label: 'SII', pass: 0.04, moon: 1, lines: [2] },
+  colour: { label: 'No filter', pass: 1, moon: 1 },
+  HaOIII: { label: 'Dual-band Ha+OIII', pass: 0.09, moon: 1.4, lines: [0, 1] },
+  SIIOIII: { label: 'Dual-band SII+OIII', pass: 0.09, moon: 1.4, lines: [2, 1] },
+}
+export const CAMERA_FILTERS = { mono: ['L', 'RGB', 'Ha', 'OIII', 'SII'], osc: ['colour', 'HaOIII', 'SIIOIII'] }
+
+// faint: how much a bright sky hurts this kind of object (higher hurts more).
+// broad: how well it records without a narrowband filter.
+const KINDS = {
+  galaxy: { label: 'Galaxy', faint: 0.65, broad: 1 },
+  reflection: { label: 'Reflection nebula', faint: 0.75, broad: 1 },
+  dark: { label: 'Dark nebula', faint: 0.75, broad: 0.8 },
+  emission: { label: 'Emission nebula', faint: 0.6, broad: 0.65 },
+  remnant: { label: 'Supernova remnant', faint: 0.65, broad: 0.4 },
+  planetary: { label: 'Planetary nebula', faint: 0.3, broad: 0.7 },
+  open: { label: 'Open cluster', faint: 0.15, broad: 0.85 },
+  globular: { label: 'Globular cluster', faint: 0.2, broad: 0.9 },
+}
+
+const nanolambert = (mag) => 34.08 * Math.exp(20.7233 - 0.92104 * mag)
+const airmass = (altDeg) => (1 - 0.96 * Math.cos(altDeg * DEG) ** 2) ** -0.5
+
+// Moonlight scattered towards a point, in nanolamberts.
+export function moonlight(phaseAngle, moonAlt, alt, separation) {
+  if (moonAlt <= 0) return 0
+  const a = Math.abs(phaseAngle)
+  const lum = 10 ** (-0.4 * (3.84 + 0.026 * a + 4e-9 * a ** 4))
+  const rho = Math.max(separation, 5)
+  const scatter = 10 ** 5.36 * (1.06 + Math.cos(rho * DEG) ** 2) + 10 ** (6.15 - rho / 40)
+  return scatter * lum * 10 ** (-0.4 * EXTINCTION * airmass(moonAlt)) *
+    (1 - 10 ** (-0.4 * EXTINCTION * airmass(alt)))
+}
+
+function separationDeg(ra1, dec1, ra2, dec2) {
+  const c = Math.sin(dec1 * DEG) * Math.sin(dec2 * DEG) +
+    Math.cos(dec1 * DEG) * Math.cos(dec2 * DEG) * Math.cos((ra1 - ra2) * DEG)
+  return Math.acos(Math.max(-1, Math.min(1, c))) / DEG
+}
+
+// The Sun and Moon every few minutes, from noon on the chosen date to the next.
+export function nightSamples({ lat, lon, alt_m = 0 }, date) {
+  const observer = new Observer(lat, lon, alt_m)
+  const start = new Date(`${date}T12:00:00`)
+  return Array.from({ length: (24 * 60) / STEP_MIN + 1 }, (_, i) => {
+    const time = new Date(start.getTime() + i * STEP_MIN * 60000)
+    const look = (body) => {
+      const eq = Equator(body, time, observer, true, true)
+      return { eq, alt: Horizon(time, observer, eq.ra, eq.dec, 'normal').altitude }
+    }
+    const moonOfDate = look(Body.Moon)
+    const moon = Equator(Body.Moon, time, observer, false, true) // J2000, like the targets
+    return {
+      time, observer,
+      sunAlt: look(Body.Sun).alt,
+      moonAlt: moonOfDate.alt,
+      moonRa: moon.ra * 15,
+      moonDec: moon.dec,
+      phaseAngle: Illumination(Body.Moon, time).phase_angle,
+    }
+  })
+}
+
+export function summariseNight(samples) {
+  const dark = samples.filter((s) => s.sunAlt <= DARK_SUN_DEG)
+  const night = samples.filter((s) => s.sunAlt < 0)
+  const mid = dark[Math.floor(dark.length / 2)] || samples[samples.length / 2 | 0]
+  const change = (up) => night.find((s, i) => i && (night[i - 1].moonAlt > 0) !== up && (s.moonAlt > 0) === up)?.time
+  return {
+    darkStart: dark[0]?.time,
+    darkEnd: dark[dark.length - 1]?.time,
+    darkHours: (dark.length * STEP_MIN) / 60,
+    moonlessHours: (dark.filter((s) => s.moonAlt <= 0).length * STEP_MIN) / 60,
+    moonPercent: Math.round((100 * (1 + Math.cos(mid.phaseAngle * DEG))) / 2),
+    moonrise: change(true),
+    moonset: change(false),
+  }
+}
+
+// How well the object's size suits the frame.
+function framing(size, frame) {
+  if (!frame || !size) return { factor: 1, text: 'size unknown' }
+  const short = Math.min(frame.width_deg, frame.height_deg) * 60
+  const ratio = size / short
+  const pct = `${Math.round(ratio * 100)}% of the frame's short side`
+  if (ratio > 1) return { factor: Math.max(0.35, 1 / ratio), text: `needs a mosaic (${pct})` }
+  if (ratio < 0.1) return { factor: Math.max(0.25, ratio / 0.1), text: `very small in this frame (${pct})` }
+  return { factor: 1, text: `fills ${pct}` }
+}
+
+export function rankTargets({ samples, targets, sqm, cameraType, filters, frame, fRatio, minAlt }) {
+  const natural = nanolambert(NATURAL_SQM)
+  const pollution = Math.max(0, nanolambert(sqm) - natural)
+  const available = CAMERA_FILTERS[cameraType].filter((f) => filters.includes(f))
+  const dark = samples.filter((s) => s.sunAlt <= DARK_SUN_DEG)
+
+  return CATALOG.flatMap((entry) => {
+    const target = lookupTarget(entry.name, targets)
+    const kind = KINDS[entry.kind]
+    const usable = dark.map((s) => {
+      const alt = Horizon(s.time, s.observer, target.ra_deg / 15, target.dec_deg, 'normal').altitude
+      const separation = separationDeg(target.ra_deg, target.dec_deg, s.moonRa, s.moonDec)
+      return { s, alt, separation, moon: moonlight(s.phaseAngle, s.moonAlt, alt, separation) }
+    }).filter((p) => p.alt >= minAlt)
+    if (usable.length < 3) return [] // under half an hour
+
+    const results = available.flatMap((key) => {
+      const filter = FILTERS[key]
+      const signal = filter.lines ? Math.max(...filter.lines.map((i) => entry.lines[i])) / 3 : kind.broad
+      if (!signal) return []
+      let hours = 0
+      const quality = usable.map((p) => {
+        const excess = (filter.pass * (pollution + filter.moon * p.moon)) / natural
+        const q = (1 / (1 + excess)) ** kind.faint
+        hours += (STEP_MIN / 60) * q * signal * Math.sqrt(Math.sin(p.alt * DEG))
+        return q
+      })
+      return [{ key, label: filter.label, hours, quality }]
+    }).sort((a, b) => b.hours - a.hours)
+    if (!results.length) return []
+
+    const best = results[0]
+    const size = entry.size || target.major_axis_arcmin
+    const fit = framing(size, frame)
+    const slow = fRatio > 7 && kind.faint >= 0.5 ? 0.85 : 1
+    const score = Math.round(100 * (1 - Math.exp(-best.hours / 2.5)) * fit.factor * slow)
+    if (score < 5) return []
+
+    const good = results.filter((r) => r.hours >= 0.6 * best.hours)
+    // Filters that suffer while the Moon is up but are fine once it is down.
+    const waits = results.filter((r) => {
+      const mean = (up) => {
+        const q = r.quality.filter((_, i) => (usable[i].s.moonAlt > 0) === up)
+        return q.length >= 3 ? q.reduce((a, b) => a + b, 0) / q.length : null
+      }
+      const [lit, moonless] = [mean(true), mean(false)]
+      return lit !== null && moonless !== null && lit < 0.7 * moonless
+    })
+    const top = usable.reduce((a, b) => (b.alt > a.alt ? b : a))
+    const moonUp = usable.filter((p) => p.s.moonAlt > 0)
+    return [{
+      name: entry.name, label: target.label, tier: entry.tier, kind: kind.label, score,
+      filters: good.map((r) => r.label),
+      waitFor: waits.map((r) => r.label),
+      start: usable[0].s.time,
+      end: usable[usable.length - 1].s.time,
+      hours: (usable.length * STEP_MIN) / 60,
+      maxAlt: top.alt,
+      moonSeparation: moonUp.length ? Math.min(...moonUp.map((p) => p.separation)) : null,
+      framing: fit.text,
+    }]
+  }).sort((a, b) => b.score - a.score)
+}

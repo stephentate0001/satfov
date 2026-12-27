@@ -8,6 +8,15 @@ location, pointing direction, field of view and time window. See
 web app. Searches a circular field or a camera's rotated rectangular
 frame, from the command line or a React web site.
 
+## Tonight's Targets
+
+The web page opens on a menu with two apps: the satellite counter and
+Tonight's Targets, which ranks deep-sky imaging targets for a chosen night
+from the Moon, your sky brightness (Bortle or SQM, typed in), camera, focal
+length and filters. It runs only in the browser. Its object list and
+popularity tiers are in `web/src/tonightCatalog.js`, and the scoring, which
+uses rules of thumb, is in `web/src/planner.js`.
+
 ## Setup
 
 Needs [uv](https://docs.astral.sh/uv/) and, for the web site, Node.js/npm.
