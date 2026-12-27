@@ -178,18 +178,22 @@ export function rankTargets({ samples, targets, sqm, cameraType, filters, frame,
       alt: Horizon(s.time, s.observer, target.ra_deg / 15, target.dec_deg, 'normal').altitude,
       moon: s.moonAlt,
     }))
-    const plan = frame?.scale_arcsec_px ? imagingPlan({
+    const optics = frame?.scale_arcsec_px && { scale: frame.scale_arcsec_px, focalMm: frame.effective_focal_mm,
+      fRatio: fRatio || ASSUMED_F, readNoise }
+    const steps = usable.map((p) => ({ time: p.s.time, moonUp: p.s.moonAlt > 0, sky: natural + pollution + p.moon }))
+    const plan = optics ? imagingPlan({
       kind: entry.kind,
       stepMin: STEP_MIN,
       filters: good.map((r) => r.key),
       // Narrowband gives stars false colour, so add true-colour star frames.
       starFilter: good.every((r) => FILTERS[r.key].lines) ? ['RGB', 'colour'].find((k) => available.includes(k)) : null,
       quality: Object.fromEntries(good.map((r) => [r.key, r.quality.reduce((a, b) => a + b, 0) / r.quality.length])),
-      samples: usable.map((p) => ({ time: p.s.time, moonUp: p.s.moonAlt > 0, sky: natural + pollution + p.moon })),
-      optics: { scale: frame.scale_arcsec_px, focalMm: frame.effective_focal_mm, fRatio: fRatio || ASSUMED_F, readNoise },
+      samples: steps,
+      optics,
     }) : null
     return [{
       plan,
+      project: plan && { filters: good.map((r) => r.key), wantedHours: plan.wantedHours, steps, base: natural + pollution, optics },
       curve, size, ra: target.ra_deg, dec: target.dec_deg,
       name: entry.name, label: target.label, tier: entry.tier, kind: kind.label, score,
       filters: good.map((r) => r.label),

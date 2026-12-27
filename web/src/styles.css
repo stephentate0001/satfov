@@ -286,16 +286,26 @@ table.crossings td { font-variant-numeric: tabular-nums; }
 .gallery::-webkit-scrollbar { width: 5px; }
 .gallery::-webkit-scrollbar-track { background: transparent; }
 .gallery::-webkit-scrollbar-thumb { background: var(--axis); border-radius: 3px; }
-.gallery section { margin-bottom: 20px; }
+.gallery section { margin-bottom: 12px; }
 
 .tier-hd {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 6px 2px;
+  cursor: pointer;
+  text-align: left;
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--text-secondary);
-  margin: 0 0 8px 2px;
+  margin: 0 0 6px;
 }
+.tier-hd em { margin-left: auto; font-style: normal; }
 
 .tiles-g {
   display: grid;
@@ -408,9 +418,13 @@ table.crossings td { font-variant-numeric: tabular-nums; }
 }
 
 .detail-bar { display: flex; justify-content: flex-end; }
-.detail-hero { border-radius: 12px; overflow: hidden; max-height: 340px; }
-.detail-hero .sky-image { border-radius: 0; height: 100%; }
-.detail-hero .sky-image img { object-fit: cover; }
+.detail-top, .detail-info, .detail-plans { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.detail-hero { width: 100%; max-width: calc(55vh * var(--aspect)); margin: 0 auto; align-self: center; }
+.detail-hero .sky-image { border-radius: 12px; aspect-ratio: var(--aspect); }
+@media (min-width: 1300px) {
+  .detail-top { display: grid; grid-template-columns: minmax(0, 3fr) minmax(300px, 2fr); align-items: start; }
+}
+.detail .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
 
 .detail-head {
   display: flex;

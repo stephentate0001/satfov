@@ -64,3 +64,29 @@ def test_imaging_hours_limit_the_targets():
     short = _plan("2027-01-07", window={"start": "23:00", "end": "01:00"})
     assert len(short["ranked"]) < len(whole["ranked"])
     assert all(r["hours"] <= 2 for r in short["ranked"])
+
+
+def test_short_session_sticks_to_fewer_filters():
+    short = _plan("2027-01-07", window={"start": "23:00", "end": "01:00"})
+    for r in short["ranked"]:
+        groups = {row["key"].replace("-stars", "") for row in r["plan"]["rows"] if not row["key"].endswith("-stars")}
+        groups = {"RGB" if k in "RGB" else k for k in groups}
+        assert len(groups) <= 2
+
+
+def test_project_plan_uses_clear_nights_only():
+    nights = [_plan(f"2027-01-0{d}", window={"start": "23:00", "end": "01:00"}) for d in (7, 8, 9)]
+    entries = [dict(_best(p, "NGC1499")["project"], date=str(i), clear=c)
+               for i, (p, c) in enumerate(zip(nights, [0.9, 0.3, 0.7]))]
+    script = ("import { projectPlan } from './web/src/schedule.js';"
+              "const n = JSON.parse(require('fs').readFileSync(0));"
+              "n.forEach((x) => x.steps.forEach((s) => { s.time = new Date(s.time) }));"
+              "process.stdout.write(JSON.stringify(projectPlan(n, 10)))")
+    script = script.replace("require('fs').readFileSync(0)", "readFileSync(0, 'utf8')")
+    script = "import { readFileSync } from 'node:fs';" + script
+    done = subprocess.run([NODE, "--input-type=module", "-e", script], input=json.dumps(entries),
+                          capture_output=True, text=True, cwd=ROOT)
+    assert done.returncode == 0, done.stderr
+    plan = json.loads(done.stdout)
+    assert [n["date"] for n in plan["nights"]] == ["0", "2"]
+    assert 0 < plan["hours"] <= plan["wantedHours"] + 1

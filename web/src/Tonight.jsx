@@ -3,7 +3,8 @@ import { getCameras, getTargets } from './api'
 import { clearShare, combineNights, day, getCloud, nightDates, planNights } from './nights'
 import { FILTERS } from './planner'
 import { frameFor, loadSettings, missing, setTarget, skySqm } from './settings'
-import ImagingPlan from './ImagingPlan'
+import ImagingPlan, { ProjectPlan } from './ImagingPlan'
+import { CLEAR_ENOUGH, projectPlan } from './schedule'
 import { AltitudeChart, MoonPhase, ScoreGauge, SkyImage, skyImageUrl } from './TargetGraphics'
 
 const TIERS = [['common', 'Commonly imaged'], ['less', 'Less often imaged'], ['rare', 'Rarely imaged']]
@@ -11,7 +12,8 @@ const TIERS = [['common', 'Commonly imaged'], ['less', 'Less often imaged'], ['r
 const FCOLOUR = {
   L: '#8a909c', R: '#d9483b', G: '#3f9e58', B: '#3b74d9',
   Ha: '#b3261e', OIII: '#138f8a', SII: '#8c3a62', stars: '#c9a227',
-  colour: '#8a909c', HaOIII: '#b5562b', SIIOIII: '#6a4fb3', RGB: '#e0a030'
+  colour: '#8a909c', HaOIII: '#b5562b', SIIOIII: '#6a4fb3', RGB: '#a07820',
+  'H-alpha': '#b3261e', 'No filter': '#5f6675', 'Dual-band Ha+OIII': '#b5562b', 'Dual-band SII+OIII': '#6a4fb3'
 }
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -44,7 +46,7 @@ function GalleryTile({ r, active, onSelect }) {
   )
 }
 
-function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount }) {
+function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, sessionTitle, sessionClear, project, forecast }) {
   if (!r) return <div className="detail-empty"><p>Select a target from the gallery</p></div>
   return (
     <div className="detail-body" key={r.name}>
@@ -54,7 +56,11 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount }) {
           <button className={closeUp ? 'on' : ''} onClick={() => setCloseUp(true)}>Close-up</button>
         </div>
       </div>
-      <div className="detail-hero"><SkyImage r={r} frame={frame} closeUp={closeUp} /></div>
+      <div className="detail-top">
+      <div className="detail-hero" style={{ '--aspect': closeUp ? 1.5 : frame.width_deg / frame.height_deg }}>
+        <SkyImage r={r} frame={frame} closeUp={closeUp} pixels={1200} />
+      </div>
+      <div className="detail-info">
       <div className="detail-head">
         <div>
           <h2>{r.label}</h2>
@@ -78,7 +84,16 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount }) {
       </div>
       {r.waitFor.length > 0 && <div className="detail-wait">Wait for moonless sky: {r.waitFor.join(', ')}</div>}
       <div className="detail-alt"><AltitudeChart curve={r.curve} minAlt={minAlt} /></div>
-      {r.plan && <ImagingPlan plan={r.plan} assumedOptics={!frame.f_ratio} />}
+      </div>
+      </div>
+      <div className="detail-plans">
+        {sessionClear !== null && sessionClear < CLEAR_ENOUGH && (
+          <p className="warn">{sessionTitle} is forecast only {pct(sessionClear)} clear. See the multi-night plan below.</p>
+        )}
+        {session?.plan ? <ImagingPlan plan={session.plan} title={sessionTitle} assumedOptics={!frame.f_ratio} />
+          : <p className="muted">{sessionTitle}: this target isn't possible in your hours.</p>}
+        <ProjectPlan project={project} forecast={forecast} dayName={dayName} />
+      </div>
       <button className="sat-btn" onClick={() => openInSatfov(r, minAlt)}>Check satellite trails →</button>
     </div>
   )
@@ -93,6 +108,7 @@ export default function Tonight() {
   const [cloud, setCloud] = useState(null)
   const [cloudError, setCloudError] = useState('')
   const [sel, setSel] = useState(null)
+  const [open, setOpen] = useState({ common: true })
   const { observer, setup, sky } = settings
   const hours = useMemo(() => ({ start: sky.startTime, end: sky.endTime }), [sky])
 
@@ -128,10 +144,20 @@ export default function Tonight() {
 
   useEffect(() => {
     if (!ranked?.length) return
-    setSel((prev) => (prev && ranked.find((r) => r.name === prev) ? prev : ranked[0].name))
+    setSel((prev) => (prev && ranked.find((r) => r.name === prev) ? prev : (ranked.find((r) => r.tier === 'common') || ranked[0]).name))
   }, [ranked])
 
   const target = ranked?.find((r) => r.name === sel)
+  const session = shown?.ranked.find((r) => r.name === sel)
+  const sessionTitle = !shown ? '' : shown.date === day(new Date()) ? 'Tonight' : dayName(shown.date)
+  const project = useMemo(() => {
+    if (!nights || !sel) return null
+    const mine = nights.flatMap((n, i) => {
+      const r = n.ranked.find((x) => x.name === sel)
+      return r?.project ? [{ date: n.date, clear: clear[i], ...r.project }] : []
+    })
+    return projectPlan(mine, 10)
+  }, [nights, clear, sel])
 
   return (
     <div className="astro">
@@ -187,12 +213,14 @@ export default function Tonight() {
               if (!list.length) return null
               return (
                 <section key={tier}>
-                  <h3 className="tier-hd">{title}</h3>
-                  <div className="tiles-g">
+                  <button className="tier-hd" aria-expanded={!!open[tier]} onClick={() => setOpen((o) => ({ ...o, [tier]: !o[tier] }))}>
+                    <span>{open[tier] ? '▾' : '▸'}</span>{title}<em>{list.length}</em>
+                  </button>
+                  {open[tier] && <div className="tiles-g">
                     {list.map((r) => (
                       <GalleryTile key={r.name} r={r} active={sel === r.name} onSelect={() => setSel(r.name)} />
                     ))}
-                  </div>
+                  </div>}
                 </section>
               )
             })}
@@ -202,7 +230,9 @@ export default function Tonight() {
           </aside>
           <section className="detail">
             <Detail r={target} frame={frame} closeUp={closeUp} setCloseUp={setCloseUp}
-              minAlt={Number(sky.minAlt) || 0} nightCount={chosen ? 1 : nights.length} />
+              minAlt={Number(sky.minAlt) || 0} nightCount={chosen ? 1 : nights.length}
+              session={session} sessionTitle={sessionTitle}
+              sessionClear={(shown && clear[nights.indexOf(shown)]) ?? null} project={project} forecast={clear.some((c) => c !== null)} />
           </section>
         </div>
       )}

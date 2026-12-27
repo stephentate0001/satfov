@@ -16,6 +16,8 @@ const SKY_OVER_READ = 10 // read noise then adds about 5% to the total noise
 const STAR_SECONDS = 30 // short, so star colours do not clip
 const EFFICIENCY = 0.85 // dithering, download, refocus and meridian flip
 export const ASSUMED_F = 5
+const MIN_FILTER_HOURS = 1 // less than this on one filter is rarely worth it
+export const CLEAR_ENOUGH = 0.6
 
 const skyMagnitude = (nanolamberts) => (20.7233 - Math.log(nanolamberts / 34.08)) / 0.92104
 
@@ -51,7 +53,9 @@ export function imagingPlan({ kind, samples: all, filters, quality, optics, step
   // Half an hour of short star frames at the end, or less on a short night.
   const starSteps = starFilter ? Math.min(3, Math.floor(all.length / 6)) : 0
   const samples = all.slice(0, all.length - starSteps)
-  const parts = shares(filters)
+  // filters come best first; a short session sticks to the best ones.
+  const room = Math.max(1, Math.floor((samples.length * stepMin) / 60 / MIN_FILTER_HOURS))
+  const parts = shares(filters.slice(0, room))
   // Whole time steps per filter (largest remainder, so they add up).
   const counts = parts.map((p) => Math.floor(p.share * samples.length))
   parts.map((p, i) => [p.share * samples.length - counts[i], i]).sort((a, b) => b[0] - a[0])
@@ -97,5 +101,45 @@ export function imagingPlan({ kind, samples: all, filters, quality, optics, step
   const wantedHours = BASE_HOURS[kind] * (optics.fRatio / ASSUMED_F) ** 2 / Math.max(kept, 0.05)
   // Star frames do not count towards the nebula's total.
   const tonightHours = rows.reduce((sum, r) => sum + (r.key.endsWith('-stars') ? 0 : r.minutes), 0) / 60
-  return { rows, blocks, tonightHours, wantedHours, nights: tonightHours ? Math.ceil(wantedHours / tonightHours) : null }
+  return { rows, blocks, tonightHours, wantedHours, dropped: filters.slice(room).map((k) => LABELS[k] || k),
+    sessionHours: (all.length * stepMin) / 60, nights: tonightHours ? Math.ceil(wantedHours / tonightHours) : null }
+}
+
+// Shares out one target's total time over several nights. nights: in date
+// order, each {date, clear, filters, wantedHours, steps, base, optics}, where
+// base is the sky brightness with no Moon.
+export function projectPlan(nights, stepMin) {
+  const good = nights.filter((n) => n.clear !== null && n.clear >= CLEAR_ENOUGH)
+  if (!good.length) return null
+  // The filters and the goal come from the night that needs the least time.
+  const ref = good.reduce((a, b) => (b.wantedHours < a.wantedHours ? b : a))
+  const parts = shares(ref.filters)
+  const stepHours = (stepMin / 60) * EFFICIENCY
+  const need = Object.fromEntries(parts.map((p) => [p.key, p.share * ref.wantedHours]))
+  const bySensitivity = parts.map((p) => p.key).sort((a, b) => SENSITIVITY[b] - SENSITIVITY[a])
+
+  const planned = good.flatMap((night) => {
+    const got = {}
+    // Moonless steps first, so the sensitive filters claim them.
+    const order = [...night.steps].sort((a, b) => a.moonUp - b.moonUp || a.time - b.time)
+    for (const step of order) {
+      const washedOut = step.sky > 2 * night.base
+      const wanted = step.moonUp ? [...bySensitivity].reverse() : bySensitivity
+      const key = wanted.find((k) => need[k] > 0 && !(washedOut && SENSITIVITY[k] >= 6))
+      if (!key) continue
+      need[key] -= stepHours
+      got[key] = got[key] || { hours: 0, sky: 0, n: 0 }
+      got[key].hours += stepHours
+      got[key].sky += step.sky
+      got[key].n += 1
+    }
+    const rows = parts.filter((p) => got[p.key]).map((p) => {
+      const g = got[p.key]
+      const seconds = subLength(p.key, g.sky / g.n, night.optics)
+      const count = Math.floor((g.hours * 3600) / seconds)
+      return { key: p.key, label: LABELS[p.key], seconds, count, hours: (count * seconds) / 3600 }
+    })
+    return rows.length ? [{ date: night.date, clear: night.clear, rows, hours: rows.reduce((s, r) => s + r.hours, 0) }] : []
+  })
+  return { nights: planned, hours: planned.reduce((s, n) => s + n.hours, 0), wantedHours: ref.wantedHours }
 }

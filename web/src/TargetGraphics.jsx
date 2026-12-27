@@ -24,14 +24,12 @@ export function ScoreGauge({ score }) {
   )
 }
 
-export function SkyImage({ r, frame, closeUp }) {
+export function SkyImage({ r, frame, closeUp, pixels = PIXELS }) {
   const aspect = closeUp ? 1.5 : frame.width_deg / frame.height_deg
   const wide = closeUp ? Math.max(0.15, ((r.size || 10) * 1.5) / 60) : frame.width_deg
   // hips2fits takes the field along the longer side of the picture.
-  const [width, height] = aspect >= 1 ? [PIXELS, Math.round(PIXELS / aspect)] : [Math.round(PIXELS * aspect), PIXELS]
-  const query = new URLSearchParams({ hips: 'CDS/P/DSS2/color', ra: r.ra.toFixed(4), dec: r.dec.toFixed(4),
-    fov: wide.toFixed(3), width, height, projection: 'TAN', format: 'jpg' })
-  const src = `${CUTOUT}?${query}`
+  const [width, height] = aspect >= 1 ? [pixels, Math.round(pixels / aspect)] : [Math.round(pixels * aspect), pixels]
+  const src = skyImageUrl(r.ra, r.dec, wide, aspect, pixels)
   const [failed, setFailed] = useState('')
   return (
     <div className="sky-image">
