@@ -3,6 +3,7 @@ import { getCameras, getFov, getStatus, runSearch } from './api'
 import Results from './Results'
 import { DEFAULT_SETUP } from './settings'
 import TargetPicker from './TargetPicker'
+import ThemeToggle from './ThemeToggle'
 
 // ---- helpers ---------------------------------------------------------------
 
@@ -166,11 +167,12 @@ export default function App() {
     <div className="app">
       <header className="top">
         <h1>Satellite FOV counter</h1>
-        <a href="#/">Setup and apps</a>
-        <span className="muted">
+        <span className="muted sub">
           {status ? `${status.objects.toLocaleString()} active satellites loaded` : 'Loading orbit data…'}
           {' · '}Times in your time zone ({tz})
         </span>
+        <a href="#/">Setup</a>
+        <ThemeToggle />
       </header>
 
       <Panel title="Where you are" summary={locationSummary} startOpen={!hasLocation}>
@@ -266,6 +268,7 @@ export default function App() {
 
       <section className="card">
         <h2>Targets</h2>
+        <div className="targets-scroll">
         <table className="targets">
           <thead>
             <tr><th style={{ width: '28%' }}>Object</th><th>Start</th><th>End</th>
@@ -293,6 +296,7 @@ export default function App() {
             ))}
           </tbody>
         </table>
+        </div>
         <div className="row" style={{ marginTop: 10, justifyContent: 'space-between' }}>
           <div className="row">
             <button className="ghost" onClick={() => {

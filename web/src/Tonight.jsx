@@ -3,6 +3,7 @@ import { getCameras, getTargets } from './api'
 import { clearShare, combineNights, day, getCloud, nightDates, planNights } from './nights'
 import { FILTERS } from './planner'
 import { frameFor, loadSettings, missing, saveSettings, setTarget, skySqm } from './settings'
+import ThemeToggle from './ThemeToggle'
 import ImagingPlan, { ProjectPlan } from './ImagingPlan'
 import { CLEAR_ENOUGH, projectPlan } from './schedule'
 import { AltitudeChart, MoonPhase, ScoreGauge, SkyImage, skyImageUrl } from './TargetGraphics'
@@ -118,11 +119,6 @@ export default function Tonight() {
   const slot = `${clock(sky.startTime, 'dusk')} to ${clock(sky.endTime, 'dawn')}`
 
   useEffect(() => {
-    document.body.classList.add('astro-bg')
-    return () => document.body.classList.remove('astro-bg')
-  }, [])
-
-  useEffect(() => {
     Promise.all([getCameras(), getTargets()]).then(([cameras, targets]) => setData({ cameras, targets }))
       .catch((e) => setError(e.message))
   }, [])
@@ -173,6 +169,7 @@ export default function Tonight() {
           {setup.camera === '__custom__' ? 'Custom' : setup.camera} at {setup.focal_mm} mm
         </span>
         <a href="#/" className="astro-back">Setup</a>
+        <ThemeToggle />
       </header>
 
       <div className="session-bar">
@@ -238,7 +235,7 @@ export default function Tonight() {
               )
             })}
             <p className="muted" style={{ padding: '8px 2px 0' }}>
-              Charts: teal is the target, dashed line is the Moon. Scores are estimates; common vs. rare is a judgement call.
+              Charts: the solid line is the target, the dashed line the Moon. Scores are estimates; common vs. rare is a judgement call.
             </p>
           </aside>
           <section className="detail">

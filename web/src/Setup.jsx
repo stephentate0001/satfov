@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getCameras } from './api'
+import ThemeToggle from './ThemeToggle'
 import { day, MAX_NIGHTS } from './nights'
 import { BORTLE_SQM, CAMERA_FILTERS, FILTERS } from './planner'
 import { frameFor, loadSettings, missing, saveSettings } from './settings'
@@ -35,7 +36,7 @@ export default function Setup() {
 
   return (
     <div className="app">
-      <header className="top"><h1>Astrophotography tools</h1></header>
+      <header className="top"><h1>Astrophotography tools</h1><span className="sub" /><ThemeToggle /></header>
 
       <section className="card">
         <h2>1. Where you are</h2>
