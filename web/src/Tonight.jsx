@@ -4,46 +4,83 @@ import { clearShare, combineNights, day, getCloud, nightDates, planNights } from
 import { FILTERS } from './planner'
 import { frameFor, loadSettings, missing, setTarget, skySqm } from './settings'
 import ImagingPlan from './ImagingPlan'
-import { AltitudeChart, MoonPhase, SkyImage } from './TargetGraphics'
+import { AltitudeChart, MoonPhase, ScoreGauge, SkyImage, skyImageUrl } from './TargetGraphics'
 
 const TIERS = [['common', 'Commonly imaged'], ['less', 'Less often imaged'], ['rare', 'Rarely imaged']]
 
+const FCOLOUR = {
+  L: '#8a909c', R: '#d9483b', G: '#3f9e58', B: '#3b74d9',
+  Ha: '#b3261e', OIII: '#138f8a', SII: '#8c3a62', stars: '#c9a227',
+  colour: '#8a909c', HaOIII: '#b5562b', SIIOIII: '#6a4fb3', RGB: '#e0a030'
+}
+
 const pad = (n) => String(n).padStart(2, '0')
 const dayName = (date) => new Date(`${date}T12:00:00`).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })
-const percent = (share) => `${Math.round(share * 100)}% clear`
+const pct = (share) => `${Math.round(share * 100)}%`
 const time = (d) => (d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '–')
 const localInput = (d) => `${day(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 
-// Carries a target and its window over to the satellite search.
 function openInSatfov(r, minAlt) {
   const end = new Date(Math.min(r.end.getTime(), r.start.getTime() + 7 * 3600000))
   setTarget({ id: crypto.randomUUID(), name: r.name, start: localInput(r.start), end: localInput(end), angle: '', minEl: minAlt })
   window.location.hash = '#/satfov'
 }
 
-function TargetCard({ r, frame, closeUp, minAlt, nightCount }) {
+function GalleryTile({ r, active, onSelect }) {
+  const fov = Math.max(0.15, ((r.size || 10) * 1.5) / 60)
+  const src = skyImageUrl(r.ra, r.dec, fov, 1, 200)
+  const [bad, setBad] = useState('')
   return (
-    <article className="card pick">
-      <SkyImage r={r} frame={frame} closeUp={closeUp} />
-      <h3>{r.label}</h3>
-      <div className="muted">{r.kind}</div>
-      <div className="score" title="Estimated score out of 100">
-        <span style={{ width: `${r.score}%` }} /><b>{r.score}</b>
-      </div>
-      <div className="chips">{r.filters.map((f) => <span key={f} className="chip">{f}</span>)}</div>
-      {nightCount > 1 && r.date && (
-        <div className="best-night">
-          Best on <b>{dayName(r.date)}</b> · possible on {r.nightsUsable} of {nightCount} nights
-          · up to {r.totalHours.toFixed(0)} h if all are clear
+    <button className={`gtile${active ? ' active' : ''}`} onClick={onSelect}>
+      {bad === src
+        ? <span className="gtile-ph">{r.name}</span>
+        : <img key={src} src={src} alt={r.label} loading="lazy" onError={() => setBad(src)} />}
+      <span className="gtile-grad" />
+      <span className="gtile-info">
+        <span className="gtile-name">{r.label}</span>
+        <span className="gtile-score">{r.score}</span>
+      </span>
+    </button>
+  )
+}
+
+function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount }) {
+  if (!r) return <div className="detail-empty"><p>Select a target from the gallery</p></div>
+  return (
+    <div className="detail-body" key={r.name}>
+      <div className="detail-bar">
+        <div className="seg">
+          <button className={closeUp ? '' : 'on'} onClick={() => setCloseUp(false)}>In my frame</button>
+          <button className={closeUp ? 'on' : ''} onClick={() => setCloseUp(true)}>Close-up</button>
         </div>
-      )}
-      <AltitudeChart curve={r.curve} minAlt={minAlt} />
-      <div className="muted">{time(r.start)} – {time(r.end)} · up to {r.maxAlt.toFixed(0)}°</div>
-      <div className="muted">{r.moonSeparation === null ? 'Moon down' : `Moon ${r.moonSeparation.toFixed(0)}° away`} · {r.framing}</div>
-      {r.waitFor.length > 0 && <div className="muted">Wait for moonless sky: {r.waitFor.join(', ')}</div>}
+      </div>
+      <div className="detail-hero"><SkyImage r={r} frame={frame} closeUp={closeUp} /></div>
+      <div className="detail-head">
+        <div>
+          <h2>{r.label}</h2>
+          <span className="muted">{r.kind}</span>
+        </div>
+        <ScoreGauge score={r.score} />
+      </div>
+      <div className="detail-chips">
+        {r.filters.map((f) => <span key={f} className="fchip" style={{ background: FCOLOUR[f] || '#555' }}>{f}</span>)}
+      </div>
+      <div className="detail-stats">
+        <div className="dstat"><span className="dstat-l">Visible</span><span className="dstat-v">{time(r.start)} – {time(r.end)}</span></div>
+        <div className="dstat"><span className="dstat-l">Peak</span><span className="dstat-v">{r.maxAlt.toFixed(0)}°</span></div>
+        <div className="dstat"><span className="dstat-l">Moon</span><span className="dstat-v">{r.moonSeparation === null ? 'Below horizon' : `${r.moonSeparation.toFixed(0)}° away`}</span></div>
+        <div className="dstat"><span className="dstat-l">Framing</span><span className="dstat-v">{r.framing}</span></div>
+        {nightCount > 1 && r.date && (<>
+          <div className="dstat"><span className="dstat-l">Best night</span><span className="dstat-v">{dayName(r.date)}</span></div>
+          <div className="dstat"><span className="dstat-l">Usable</span><span className="dstat-v">{r.nightsUsable} of {nightCount} nights</span></div>
+          <div className="dstat"><span className="dstat-l">If clear</span><span className="dstat-v">up to {r.totalHours.toFixed(0)} h</span></div>
+        </>)}
+      </div>
+      {r.waitFor.length > 0 && <div className="detail-wait">Wait for moonless sky: {r.waitFor.join(', ')}</div>}
+      <div className="detail-alt"><AltitudeChart curve={r.curve} minAlt={minAlt} /></div>
       {r.plan && <ImagingPlan plan={r.plan} assumedOptics={!frame.f_ratio} />}
-      <button className="link" onClick={() => openInSatfov(r, minAlt)}>Check satellite trails</button>
-    </article>
+      <button className="sat-btn" onClick={() => openInSatfov(r, minAlt)}>Check satellite trails →</button>
+    </div>
   )
 }
 
@@ -52,11 +89,17 @@ export default function Tonight() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [closeUp, setCloseUp] = useState(false)
-  const [picked, setPicked] = useState('') // one night, or '' for the best of each
+  const [picked, setPicked] = useState('')
   const [cloud, setCloud] = useState(null)
   const [cloudError, setCloudError] = useState('')
+  const [sel, setSel] = useState(null)
   const { observer, setup, sky } = settings
   const hours = useMemo(() => ({ start: sky.startTime, end: sky.endTime }), [sky])
+
+  useEffect(() => {
+    document.body.classList.add('astro-bg')
+    return () => document.body.classList.remove('astro-bg')
+  }, [])
 
   useEffect(() => {
     Promise.all([getCameras(), getTargets()]).then(([cameras, targets]) => setData({ cameras, targets }))
@@ -64,7 +107,7 @@ export default function Tonight() {
   }, [])
   useEffect(() => {
     if (observer.lat === '' || observer.lon === '') return
-    getCloud(observer.lat, observer.lon).then(setCloud).catch(() => setCloudError('The cloud forecast is unavailable.'))
+    getCloud(observer.lat, observer.lon).then(setCloud).catch(() => setCloudError('Cloud forecast unavailable'))
   }, [observer])
 
   const frame = useMemo(() => data && frameFor(setup, data.cameras), [data, setup])
@@ -83,83 +126,92 @@ export default function Tonight() {
   const ranked = useMemo(() => nights && (chosen ? chosen.ranked : combineNights(nights, clear)), [nights, chosen, clear])
   const shown = chosen || nights?.[0]
 
+  useEffect(() => {
+    if (!ranked?.length) return
+    setSel((prev) => (prev && ranked.find((r) => r.name === prev) ? prev : ranked[0].name))
+  }, [ranked])
+
+  const target = ranked?.find((r) => r.name === sel)
+
   return (
-    <div className="app wide">
-      <header className="top">
+    <div className="astro">
+      <header className="astro-hd">
         <h1>Tonight's Targets</h1>
-        <a href="#/">Change setup</a>
+        <span className="astro-sum">
+          {observer.lat}°, {observer.lon}° · SQM {skySqm(sky)} ·{' '}
+          {setup.camera === '__custom__' ? 'Custom' : setup.camera} at {setup.focal_mm} mm ·{' '}
+          {sky.startTime || 'dusk'} – {sky.endTime || 'dawn'}
+        </span>
+        <a href="#/" className="astro-back">Setup</a>
       </header>
 
-      <section className="card">
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <span className="muted">
-            {observer.lat}°, {observer.lon}° · SQM {skySqm(sky)} · {setup.camera === '__custom__' ? 'Other camera' : setup.camera}
-            {' '}at {setup.focal_mm} mm · {sky.filters[sky.cameraType].map((f) => FILTERS[f].label).join(', ')}
-            {' · '}{sky.startTime || 'dusk'} to {sky.endTime || 'dawn'}
-          </span>
-          <div className="seg">
-            <button className={closeUp ? '' : 'on'} onClick={() => setCloseUp(false)}>In my frame</button>
-            <button className={closeUp ? 'on' : ''} onClick={() => setCloseUp(true)}>Close-up</button>
-          </div>
-        </div>
-        {nights && (
-          <div className="nights">
-            {nights.length > 1 && (
-              <button className={chosen ? '' : 'on'} onClick={() => setPicked('')}><b>All nights</b><span>best of each</span></button>
-            )}
-            {nights.map((n, i) => (
-              <button key={n.date} className={picked === n.date ? 'on' : ''} onClick={() => setPicked(n.date)}>
-                <b>{dayName(n.date)}</b>
-                <MoonPhase percent={n.summary.moonPercent}
-                  litRight={n.summary.moonWaxing === (Number(observer.lat) >= 0)} />
-                <span>{n.summary.moonPercent}% Moon</span>
-                <span>{n.summary.moonlessHours.toFixed(1)} h moonless</span>
-                <span className={clear[i] === null ? '' : clear[i] >= 0.6 ? 'good' : 'poor'}>
-                  {clear[i] === null ? 'no forecast' : percent(clear[i])}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-        {shown && (chosen || nights.length === 1) && (
-          <div className="facts night">
-            <span>Dark <b>{time(shown.summary.darkStart)} – {time(shown.summary.darkEnd)}</b></span>
-            <span>Moonrise <b>{time(shown.summary.moonrise)}</b></span>
-            <span>Moonset <b>{time(shown.summary.moonset)}</b></span>
-          </div>
-        )}
-        {cloudError && <p className="muted">{cloudError}</p>}
-        {ranked && !ranked.length && <p className="warn">Nothing is possible in these hours. Widen the times, add nights or lower the altitude limit.</p>}
-        {(error || problem) && <div className="error">{error || problem}</div>}
-        {!data && !error && <p className="muted">Loading…</p>}
-      </section>
+      {nights && (
+        <nav className="night-strip">
+          {nights.length > 1 && (
+            <button className={`ncard${chosen ? '' : ' on'}`} onClick={() => setPicked('')}>
+              <b>All</b><small>best of each</small>
+            </button>
+          )}
+          {nights.map((n, i) => (
+            <button key={n.date} className={`ncard${picked === n.date ? ' on' : ''}`} onClick={() => setPicked(n.date)}>
+              <b>{dayName(n.date)}</b>
+              <MoonPhase percent={n.summary.moonPercent} litRight={n.summary.moonWaxing === (Number(observer.lat) >= 0)} />
+              <small>{n.summary.moonPercent}% Moon</small>
+              <small>{n.summary.moonlessHours.toFixed(1)} h dark</small>
+              <small className={clear[i] === null ? '' : clear[i] >= 0.6 ? 'clr-ok' : 'clr-bad'}>
+                {clear[i] === null ? 'no forecast' : `${pct(clear[i])} clear`}
+              </small>
+            </button>
+          ))}
+        </nav>
+      )}
 
-      {ranked && (
-        <>
-          <div className="columns">
+      {shown && (chosen || nights.length === 1) && (
+        <div className="night-info">
+          <span>Dark <b>{time(shown.summary.darkStart)} – {time(shown.summary.darkEnd)}</b></span>
+          <span>Moonrise <b>{time(shown.summary.moonrise)}</b></span>
+          <span>Moonset <b>{time(shown.summary.moonset)}</b></span>
+        </div>
+      )}
+
+      {cloudError && <p className="muted">{cloudError}</p>}
+      {(error || problem) && <div className="error">{error || problem}</div>}
+      {!data && !error && <p className="muted">Loading…</p>}
+      {ranked && !ranked.length && <p className="warn">Nothing visible in these hours. Widen the times, add nights or lower the altitude limit.</p>}
+
+      {ranked && ranked.length > 0 && (
+        <div className="mission">
+          <aside className="gallery">
             {TIERS.map(([tier, title]) => {
               const list = ranked.filter((r) => r.tier === tier).slice(0, 10)
+              if (!list.length) return null
               return (
                 <section key={tier}>
-                  <h2>{title}</h2>
-                  {list.map((r) => <TargetCard key={r.name} r={r} frame={frame} closeUp={closeUp} minAlt={Number(sky.minAlt) || 0}
-                    nightCount={chosen ? 1 : nights.length} />)}
-                  {!list.length && <p className="muted">Nothing in this group.</p>}
+                  <h3 className="tier-hd">{title}</h3>
+                  <div className="tiles-g">
+                    {list.map((r) => (
+                      <GalleryTile key={r.name} r={r} active={sel === r.name} onSelect={() => setSel(r.name)} />
+                    ))}
+                  </div>
                 </section>
               )
             })}
-          </div>
-          <p className="muted">
-            Charts: blue is the target, dashed grey is the Moon. Scores are estimates, and which objects count as
-            common or rare is a judgement call.
-          </p>
-        </>
+            <p className="muted" style={{ padding: '8px 2px 0' }}>
+              Charts: teal is the target, dashed line is the Moon. Scores are estimates; common vs. rare is a judgement call.
+            </p>
+          </aside>
+          <section className="detail">
+            <Detail r={target} frame={frame} closeUp={closeUp} setCloseUp={setCloseUp}
+              minAlt={Number(sky.minAlt) || 0} nightCount={chosen ? 1 : nights.length} />
+          </section>
+        </div>
       )}
-      <footer className="muted">
+
+      <footer className="astro-ft">
         Images: <a href="https://alasky.cds.unistra.fr/hips-image-services/hips2fits">hips2fits</a> (CDS, Strasbourg),
-        from the Digitized Sky Survey (STScI), DSS2 colour composite by CDS. Survey pictures look different from your own.
-        Cloud forecast: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), up to 16 days ahead. Object data: <a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a> by Mattia Verga,{' '}
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+        from the Digitized Sky Survey (STScI), DSS2 colour composite by CDS. Survey pictures look different from your own.{' '}
+        Cloud forecast: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), up to 16 days ahead.{' '}
+        Object data: <a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a> by Mattia Verga, CC BY-SA 4.0.
       </footer>
     </div>
   )
