@@ -17,6 +17,7 @@ const FCOLOUR = {
   'H-alpha': '#b3261e', 'No filter': '#5f6675', 'Dual-band Ha+OIII': '#b5562b', 'Dual-band SII+OIII': '#6a4fb3'
 }
 
+const PHONE = '(max-width: 760px)' // the same width as in styles.css
 const pad = (n) => String(n).padStart(2, '0')
 const dayName = (date) => new Date(`${date}T12:00:00`).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })
 const pct = (share) => `${Math.round(share * 100)}%`
@@ -40,7 +41,7 @@ function GalleryTile({ r, active, onSelect }) {
         : <img key={src} src={src} alt={r.label} loading="lazy" onError={() => setBad(src)} />}
       <span className="gtile-grad" />
       <span className="gtile-info">
-        <span className="gtile-name">{r.label}</span>
+        <span className="gtile-name">{r.label.replace(/\((NGC|IC) \d+, /, '(')}</span>
         <span className="gtile-score">{r.score}</span>
       </span>
     </button>
@@ -110,6 +111,18 @@ export default function Tonight() {
   const [cloudError, setCloudError] = useState('')
   const [sel, setSel] = useState(null)
   const [open, setOpen] = useState({ common: true })
+  const [sheet, setSheet] = useState(false)
+  useEffect(() => {
+    if (!sheet) return
+    const close = () => setSheet(false)
+    window.addEventListener('popstate', close)
+    document.body.classList.add('sheet-open')
+    return () => { window.removeEventListener('popstate', close); document.body.classList.remove('sheet-open') }
+  }, [sheet])
+  function choose(name) {
+    setSel(name)
+    if (!sheet && window.matchMedia(PHONE).matches) { window.history.pushState({ sheet: true }, ''); setSheet(true) }
+  }
   const { observer, setup, sky } = settings
   const hours = useMemo(() => ({ start: sky.startTime, end: sky.endTime }), [sky])
 
@@ -228,7 +241,7 @@ export default function Tonight() {
                   </button>
                   {open[tier] && <div className="tiles-g">
                     {list.map((r) => (
-                      <GalleryTile key={r.name} r={r} active={sel === r.name} onSelect={() => setSel(r.name)} />
+                      <GalleryTile key={r.name} r={r} active={sel === r.name} onSelect={() => choose(r.name)} />
                     ))}
                   </div>}
                 </section>
@@ -238,7 +251,8 @@ export default function Tonight() {
               Charts: the solid line is the target, the dashed line the Moon. Scores are estimates; common vs. rare is a judgement call.
             </p>
           </aside>
-          <section className="detail">
+          <section className={`detail${sheet ? ' sheet' : ''}`}>
+            <button className="sheet-back" onClick={() => window.history.back()}>‹ Back to targets</button>
             <Detail r={target} frame={frame} closeUp={closeUp} setCloseUp={setCloseUp}
               minAlt={Number(sky.minAlt) || 0} nightCount={chosen ? 1 : nights.length}
               session={session} sessionTitle={sessionTitle}

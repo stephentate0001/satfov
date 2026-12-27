@@ -31,6 +31,7 @@ function CrossingsTable({ crossings: all, sunlitOnly }) {
     () => (sunlitOnly ? all.filter((c) => c.sunlit_fraction > 0) : all), [all, sunlitOnly])
   const [sort, setSort] = useState(['entry', 1])
   const [showAll, setShowAll] = useState(false)
+  const [openRow, setOpenRow] = useState('') // on a phone, the row showing every column
   const sorted = useMemo(() => {
     const [k, dir] = sort
     return [...crossings].sort((a, b) => (a[k] > b[k] ? dir : a[k] < b[k] ? -dir : 0))
@@ -39,6 +40,7 @@ function CrossingsTable({ crossings: all, sunlitOnly }) {
   if (!crossings.length) return sunlitOnly && all.length ? <p className="muted">No sunlit crossings.</p> : null
   return (
     <>
+      <p className="muted phone-only">Tap a satellite for more.</p>
       <div className="table-scroll">
         <table className="crossings">
           <thead>
@@ -51,11 +53,14 @@ function CrossingsTable({ crossings: all, sunlitOnly }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((c, i) => (
-              <tr key={`${c.norad_id}-${c.entry}-${i}`}>
-                {COLUMNS.map(([k, , f]) => <td key={k}>{f(c)}</td>)}
-              </tr>
-            ))}
+            {rows.map((c, i) => {
+              const id = `${c.norad_id}-${c.entry}-${i}`
+              return (
+                <tr key={id} className={openRow === id ? 'open' : ''} onClick={() => setOpenRow((o) => (o === id ? '' : id))}>
+                  {COLUMNS.map(([k, label, f]) => <td key={k} data-label={label}>{f(c)}</td>)}
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>

@@ -49,7 +49,7 @@ export function ProjectPlan({ project, slot, dayName }) {
     <details className="plan" open>
       <summary>Multi-night plan, {slot}: {project.hours.toFixed(1)} of {Math.round(project.wantedHours)} h over {count} night{count === 1 ? '' : 's'}</summary>
       {!project.forecastClear && <div className="warn">No night is forecast at least 60% clear. This is how to split the time if the sky clears.</div>}
-      <table>
+      <table className="project">
         <thead><tr><th>Night</th><th>Time</th><th>Filter</th><th>Exposures</th><th>Total</th></tr></thead>
         <tbody>
           {project.nights.flatMap((n) => n.rows.map((r, i) => (

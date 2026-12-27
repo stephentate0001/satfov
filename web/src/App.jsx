@@ -278,14 +278,14 @@ export default function App() {
           <tbody>
             {form.targets.map((t) => (
               <tr key={t.id}>
-                <td><TargetPicker value={t.name} onChange={(v) => setTarget(t.id, { name: v })} /></td>
-                <td><input type="datetime-local" value={t.start} onChange={(e) => setTarget(t.id, { start: e.target.value })} /></td>
-                <td><input type="datetime-local" value={t.end} onChange={(e) => setTarget(t.id, { end: e.target.value })} /></td>
+                <td data-label="Object"><TargetPicker value={t.name} onChange={(v) => setTarget(t.id, { name: v })} /></td>
+                <td data-label="Start"><input type="datetime-local" value={t.start} onChange={(e) => setTarget(t.id, { start: e.target.value })} /></td>
+                <td data-label="End"><input type="datetime-local" value={t.end} onChange={(e) => setTarget(t.id, { end: e.target.value })} /></td>
                 {form.fieldKind === 'camera' && (
-                  <td><input type="number" step="any" placeholder={String(s.angle_deg)} value={t.angle}
+                  <td data-label="Angle °"><input type="number" step="any" placeholder={String(s.angle_deg)} value={t.angle}
                     onChange={(e) => setTarget(t.id, { angle: e.target.value })} /></td>
                 )}
-                <td><input type="number" step="any" value={t.minEl} onChange={(e) => setTarget(t.id, { minEl: e.target.value })} /></td>
+                <td data-label="Min el °"><input type="number" step="any" value={t.minEl} onChange={(e) => setTarget(t.id, { minEl: e.target.value })} /></td>
                 <td>
                   {form.targets.length > 1 && (
                     <button className="ghost" aria-label="Remove target"
