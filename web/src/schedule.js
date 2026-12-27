@@ -65,6 +65,9 @@ export function subLength(key, sky, optics) {
   return longest ? Math.min(nearest, longest.seconds) : nearest
 }
 
+// The longest safe exposure, or null when there is nothing to go on.
+export const longestSafe = (key, optics) => longestSub(key, optics)?.seconds ?? null
+
 // Why a filter's exposure was held back, or '' if the sky set it.
 export function limitedBy(key, seconds, optics) {
   const longest = longestSub(key, optics)
@@ -114,7 +117,7 @@ export function imagingPlan({ kind, samples: all, filters, quality, optics, step
     const sky = mine.reduce((sum, s) => sum + s.sky, 0) / mine.length
     const seconds = subLength(p.key, sky, optics)
     const count = Math.floor((counts[i] * stepMin * 60 * EFFICIENCY) / seconds)
-    return count ? [{ key: p.key, label: LABELS[p.key], seconds, limit: limitedBy(p.key, seconds, optics), count, minutes: (count * seconds) / 60 }] : []
+    return count ? [{ key: p.key, label: LABELS[p.key], seconds, limit: limitedBy(p.key, seconds, optics), longest: longestSafe(p.key, optics), count, minutes: (count * seconds) / 60 }] : []
   })
 
   const blocks = []
@@ -182,7 +185,7 @@ export function projectPlan(nights, stepMin) {
     const rows = blocks.map((b) => {
       const seconds = subLength(b.key, b.sky / b.n, night.optics)
       const count = Math.floor((b.n * stepHours * 3600) / seconds)
-      return { key: b.key, label: LABELS[b.key], start: b.start, end: b.end, seconds, count, hours: (count * seconds) / 3600 }
+      return { key: b.key, label: LABELS[b.key], start: b.start, end: b.end, seconds, longest: longestSafe(b.key, night.optics), count, hours: (count * seconds) / 3600 }
     }).filter((r) => r.count)
     return rows.length ? [{ date: night.date, clear: night.clear, rows }] : []
   })

@@ -3,6 +3,9 @@ const COLOURS = { L: '#8a909c', R: '#d9483b', G: '#3f9e58', B: '#3b74d9', Ha: '#
   SII: '#8c3a62', stars: '#c9a227', colour: '#8a909c', HaOIII: '#b5562b', SIIOIII: '#6a4fb3' }
 const length = (s) => (s >= 60 && s % 60 === 0 ? `${s / 60} min` : `${s} s`)
 
+// The planned exposure, and how much longer it could safely be.
+const headroom = (r) => (r.longest > r.seconds ? <div className="muted">up to {length(r.longest)}</div> : null)
+
 export default function ImagingPlan({ plan, assumedOptics, title }) {
   const total = plan.blocks.reduce((sum, b) => sum + (b.end - b.start), 0)
   return (
@@ -26,7 +29,7 @@ export default function ImagingPlan({ plan, assumedOptics, title }) {
         <tbody>
           {plan.rows.map((r) => (
             <tr key={r.key}>
-              <td>{r.label}</td><td>{length(r.seconds)}{r.limit && <div className="muted">{r.limit}</div>}</td><td>{r.count}</td><td>{(r.minutes / 60).toFixed(1)} h</td>
+              <td>{r.label}</td><td>{length(r.seconds)}{r.limit ? <div className="muted">{r.limit}</div> : headroom(r)}</td><td>{r.count}</td><td>{(r.minutes / 60).toFixed(1)} h</td>
             </tr>
           ))}
         </tbody>
@@ -57,7 +60,7 @@ export function ProjectPlan({ project, slot, dayName }) {
               <td>{i === 0 ? `${dayName(n.date)} (${n.clear === null ? 'no forecast' : `${Math.round(n.clear * 100)}% clear`})` : ''}</td>
               <td>{time(r.start)} – {time(r.end)}</td>
               <td><i className="dot" style={{ background: COLOURS[r.key] }} />{r.label}</td>
-              <td>{r.count} × {length(r.seconds)}</td><td>{r.hours.toFixed(1)} h</td>
+              <td>{r.count} × {length(r.seconds)}{headroom(r)}</td><td>{r.hours.toFixed(1)} h</td>
             </tr>
           )))}
         </tbody>
