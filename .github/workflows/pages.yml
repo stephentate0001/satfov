@@ -36,7 +36,7 @@ jobs:
         working-directory: web
         run: |
           npm ci
-          GITHUB_PAGES=true npm run build
+          npm run build
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact
