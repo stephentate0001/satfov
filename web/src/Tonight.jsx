@@ -8,11 +8,12 @@ import { frameFor, loadSettings, missing, saveSettings, setTarget, skySqm, wellD
 import Trails, { isLit } from './Trails'
 import TrailOverlay from './TrailOverlay'
 import ScoreBreakdown from './ScoreBreakdown'
+import { Modal, TierBar } from './Gallery'
 import ImagingPlan, { ProjectPlan } from './ImagingPlan'
 import { CLEAR_ENOUGH, projectPlan } from './schedule'
 import { AltitudeChart, MoonPhase, ScoreGauge, SkyImage, skyImageUrl } from './TargetGraphics'
 
-const TIERS = [['common', 'Commonly imaged'], ['less', 'Less often imaged'], ['rare', 'Rarely imaged']]
+const TIERS = [['common', 'Common'], ['less', 'Less often'], ['rare', 'Rare']]
 
 const FCOLOUR = {
   L: '#8a909c', R: '#d9483b', G: '#3f9e58', B: '#3b74d9',
@@ -64,18 +65,18 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
   if (!r) return <div className="detail-empty"><p>Select a target from the gallery</p></div>
   return (
     <div className="detail-body" key={r.name}>
-      <div className="detail-bar">
-        <div className="seg">
-          <button className={closeUp ? '' : 'on'} onClick={() => setCloseUp(false)}>In my frame</button>
-          <button className={closeUp ? 'on' : ''} onClick={() => setCloseUp(true)}>Close-up</button>
-        </div>
-      </div>
       <div className="detail-top">
       <div className="detail-hero" style={{ '--aspect': closeUp ? 1.5 : frame.width_deg / frame.height_deg }}>
         <div className="sky-wrap">
           <SkyImage r={r} frame={frame} closeUp={closeUp} pixels={1200} />
           {counted && showTracks && !closeUp && <TrailOverlay crossings={counted.crossings} isLit={isLit} />}
         </div>
+        <div className="detail-bar">
+        <div className="seg">
+          <button className={closeUp ? '' : 'on'} onClick={() => setCloseUp(false)}>In my frame</button>
+          <button className={closeUp ? 'on' : ''} onClick={() => setCloseUp(true)}>Close-up</button>
+        </div>
+      </div>
       </div>
       <div className="detail-info">
       <div className="detail-head">
@@ -83,12 +84,16 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
           <h2>{r.label}</h2>
           <span className="muted">{r.kind}</span>
         </div>
-        <button className="score-btn" aria-expanded={explain} onClick={() => setExplain((v) => !v)}>
+        <button className="score-btn" aria-haspopup="dialog" onClick={() => setExplain(true)}>
           <ScoreGauge score={r.score} />
-          <span>{explain ? 'Hide' : 'Why?'}</span>
+          <span>Why?</span>
         </button>
       </div>
-      {explain && <ScoreBreakdown r={r} night={r.date ? dayName(r.date) : sessionTitle} ranked={ranked} />}
+      {explain && (
+        <Modal title={`Why ${r.score}? ${r.label}`} onClose={() => setExplain(false)}>
+          <ScoreBreakdown r={r} night={r.date ? dayName(r.date) : sessionTitle} ranked={ranked} />
+        </Modal>
+      )}
       <div className="detail-chips">
         {r.filters.map((f) => <span key={f} className="fchip" style={{ background: FCOLOUR[f] || '#555' }}>{f}</span>)}
       </div>
@@ -143,7 +148,7 @@ export default function Tonight() {
   const [cloud, setCloud] = useState(null)
   const [cloudError, setCloudError] = useState('')
   const [sel, setSel] = useState(null)
-  const [open, setOpen] = useState({ common: true })
+  const [tier, setTier] = useState('common')
   const [sheet, setSheet] = useState(false)
   const [shownCount, setShownCount] = useState({}) // per section, BATCH until more is asked for
   const [query, setQuery] = useState('')
@@ -209,6 +214,11 @@ export default function Tonight() {
   const impossible = wanted && ranked && !found.length
     ? CATALOG.map((c) => lookupTarget(c.name, data.targets)).filter((t) => squash(t.label).includes(wanted)) : []
   const tile = (r) => <GalleryTile key={r.name} r={r} active={sel === r.name} onSelect={() => choose(r.name)} />
+  const counts = {}
+  ranked?.forEach((r) => { counts[r.tier] = (counts[r.tier] || 0) + 1 })
+  const list = ranked?.filter((r) => r.tier === tier) || []
+  const count = shownCount[tier] || BATCH
+  const show = (n) => setShownCount((c) => ({ ...c, [tier]: n }))
   const session = shown?.ranked.find((r) => r.name === sel)
   const sessionTitle = !shown ? '' : `${shown.date === day(new Date()) ? 'Tonight' : dayName(shown.date)}, ${slot}`
   const project = useMemo(() => {
@@ -223,7 +233,7 @@ export default function Tonight() {
   return (
     <div className="astro">
       <header className="astro-hd">
-        <h1>Tonight's Targets</h1>
+        <h1>Imaging Targets</h1>
         <span className="astro-sum">
           {observer.lat}°, {observer.lon}° · SQM {skySqm(sky)} ·{' '}
           {setup.camera === '__custom__' ? 'Custom' : setup.camera} at {setup.focal_mm} mm
@@ -273,39 +283,28 @@ export default function Tonight() {
       {!data && !error && <p className="muted">Loading…</p>}
       {ranked && !ranked.length && <p className="warn">Nothing visible in these hours. Widen the times, add nights or lower the altitude limit.</p>}
 
-      {ranked && ranked.length > 0 && (
+      {ranked && ranked.length > 0 && (<>
+        <TierBar tiers={TIERS} counts={counts} tier={tier} setTier={setTier} query={query} setQuery={setQuery}
+          placeholder="Search targets, e.g. Rosette or 1491" />
         <div className="mission">
           <aside className="gallery">
-            <input id="target-search" className="search" type="search" value={query} placeholder="Search targets, e.g. Rosette or 1491"
-              aria-label="Search targets" onChange={(e) => setQuery(e.target.value)} />
-            {wanted && (
+            {wanted ? (
               <section>
                 <div className="tiles-g">{found.map(tile)}</div>
                 {!found.length && <p className="muted">{impossible.length
                   ? `${impossible.slice(0, 3).map((t) => t.label).join(', ')}: in the list, but not possible with your hours, filters and altitude limit${chosen ? ' on this night' : ''}.`
                   : 'Not in the target list.'}</p>}
               </section>
+            ) : (
+              <section>
+                <div className="tiles-g">{list.slice(0, count).map(tile)}</div>
+                {!list.length && <p className="muted">Nothing in this group is possible with your settings.</p>}
+                <div className="more">
+                  {count < list.length && <button onClick={() => show(count + BATCH)}>Show {Math.min(BATCH, list.length - count)} more</button>}
+                  {count > BATCH && <button onClick={() => show(BATCH)}>Show fewer</button>}
+                </div>
+              </section>
             )}
-            {!wanted && TIERS.map(([tier, title]) => {
-              const list = ranked.filter((r) => r.tier === tier)
-              if (!list.length) return null
-              const count = shownCount[tier] || BATCH
-              const show = (n) => setShownCount((c) => ({ ...c, [tier]: n }))
-              return (
-                <section key={tier}>
-                  <button className="tier-hd" aria-expanded={!!open[tier]} onClick={() => setOpen((o) => ({ ...o, [tier]: !o[tier] }))}>
-                    <span>{open[tier] ? '▾' : '▸'}</span>{title}<em>{list.length}</em>
-                  </button>
-                  {open[tier] && <>
-                    <div className="tiles-g">{list.slice(0, count).map(tile)}</div>
-                    <div className="more">
-                      {count < list.length && <button onClick={() => show(count + BATCH)}>Show {Math.min(BATCH, list.length - count)} more</button>}
-                      {count > BATCH && <button onClick={() => show(BATCH)}>Show fewer</button>}
-                    </div>
-                  </>}
-                </section>
-              )
-            })}
             <p className="muted" style={{ padding: '8px 2px 0' }}>
               Charts: the solid line is the target, the dashed line the Moon. Scores are estimates; common vs. rare is a judgement call.
             </p>
@@ -319,7 +318,7 @@ export default function Tonight() {
               ranked={!chosen && nights.length > 1} />
           </section>
         </div>
-      )}
+      </>)}
 
       <footer className="astro-ft">
         Images: <a href="https://alasky.cds.unistra.fr/hips-image-services/hips2fits">hips2fits</a> (CDS, Strasbourg),

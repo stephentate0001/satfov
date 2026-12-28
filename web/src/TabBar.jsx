@@ -1,6 +1,6 @@
 import ThemeToggle from './ThemeToggle'
 
-const TABS = [['#/', 'Setup'], ['#/map', 'Map'], ['#/tonight', 'Targets'], ['#/satfov', 'Satellites']]
+const TABS = [['#/', 'Setup'], ['#/map', 'Map'], ['#/tonight', 'Imaging Targets'], ['#/satfov', 'Satellites']]
 
 export default function TabBar({ hash }) {
   const active = TABS.some(([h]) => h === hash) ? hash : '#/'
