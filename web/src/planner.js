@@ -156,7 +156,7 @@ export function rankTargets({ samples, targets, sqm, cameraType, filters, frame,
       const quality = qualityOf(filter)
       const hours = usable.reduce((sum, p, i) =>
         sum + (STEP_MIN / 60) * quality[i] * signal * Math.sqrt(Math.sin(p.alt * DEG)), 0)
-      return [{ key, label: filter.label, hours, quality }]
+      return [{ key, label: filter.label, hours, quality, signal, filter }]
     }).sort((a, b) => b.hours - a.hours)
     if (!results.length) return []
 
@@ -215,8 +215,18 @@ export function rankTargets({ samples, targets, sqm, cameraType, filters, frame,
       samples: steps,
       optics,
     }) : null
+    // useful hours = time x light pollution x moonlight x altitude x signal
+    const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length
+    const moonless = usable.map((p) => (1 / (1 + (best.filter.pass * pollution) / natural)) ** kind.faint)
+    const time = (usable.length * STEP_MIN) / 60
+    const parts = {
+      filter: best.label, time, signal: best.signal,
+      pollution: mean(moonless), moon: mean(best.quality) / mean(moonless),
+      altitude: best.hours / (time * mean(best.quality) * best.signal),
+      hours: best.hours, aperture, grasp, points: 100 * (1 - Math.exp(-best.hours * grasp / 2.5)), framing: fit.factor,
+    }
     return [{
-      plan, weak,
+      plan, weak, parts,
       project: plan && { filters: good.map((r) => r.key), wantedHours: plan.wantedHours, steps, base: natural + pollution, optics },
       curve, size, ra: target.ra_deg, dec: target.dec_deg,
       name: entry.name, label: target.label, tier: entry.tier, kind: kind.label, score,

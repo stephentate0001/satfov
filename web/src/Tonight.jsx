@@ -6,7 +6,9 @@ import { lookupTarget } from './staticSearch'
 import { CATALOG } from './tonightCatalog'
 import { frameFor, loadSettings, missing, saveSettings, setTarget, skySqm, wellDepth } from './settings'
 import ThemeToggle from './ThemeToggle'
-import Trails from './Trails'
+import Trails, { isLit } from './Trails'
+import TrailOverlay from './TrailOverlay'
+import ScoreBreakdown from './ScoreBreakdown'
 import ImagingPlan, { ProjectPlan } from './ImagingPlan'
 import { CLEAR_ENOUGH, projectPlan } from './schedule'
 import { AltitudeChart, MoonPhase, ScoreGauge, SkyImage, skyImageUrl } from './TargetGraphics'
@@ -54,7 +56,12 @@ function GalleryTile({ r, active, onSelect }) {
   )
 }
 
-function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, sessionTitle, sessionClear, project, slot, onExtra, observer, setup }) {
+function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, sessionTitle, sessionClear, project, slot, onExtra, observer, setup, ranked }) {
+  const [explain, setExplain] = useState(false)
+  const [showTracks, setShowTracks] = useState(true)
+  const [trails, setTrails] = useState(null) // the last count, kept with what it was for
+  const trailKey = session && `${session.name}|${session.start.getTime()}|${session.end.getTime()}`
+  const counted = trails?.key === trailKey ? trails : null
   if (!r) return <div className="detail-empty"><p>Select a target from the gallery</p></div>
   return (
     <div className="detail-body" key={r.name}>
@@ -66,7 +73,10 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
       </div>
       <div className="detail-top">
       <div className="detail-hero" style={{ '--aspect': closeUp ? 1.5 : frame.width_deg / frame.height_deg }}>
-        <SkyImage r={r} frame={frame} closeUp={closeUp} pixels={1200} />
+        <div className="sky-wrap">
+          <SkyImage r={r} frame={frame} closeUp={closeUp} pixels={1200} />
+          {counted && showTracks && !closeUp && <TrailOverlay crossings={counted.crossings} isLit={isLit} />}
+        </div>
       </div>
       <div className="detail-info">
       <div className="detail-head">
@@ -74,8 +84,12 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
           <h2>{r.label}</h2>
           <span className="muted">{r.kind}</span>
         </div>
-        <ScoreGauge score={r.score} />
+        <button className="score-btn" aria-expanded={explain} onClick={() => setExplain((v) => !v)}>
+          <ScoreGauge score={r.score} />
+          <span>{explain ? 'Hide' : 'Why?'}</span>
+        </button>
       </div>
+      {explain && <ScoreBreakdown r={r} night={r.date ? dayName(r.date) : sessionTitle} ranked={ranked} />}
       <div className="detail-chips">
         {r.filters.map((f) => <span key={f} className="fchip" style={{ background: FCOLOUR[f] || '#555' }}>{f}</span>)}
       </div>
@@ -106,7 +120,14 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
         ))}
         {session?.plan ? <ImagingPlan plan={session.plan} title={sessionTitle} assumedOptics={!frame.f_ratio} />
           : <p className="muted">{sessionTitle}: this target isn't possible in your hours.</p>}
-        {session && <Trails key={`${r.name}|${session.start.getTime()}|${session.end.getTime()}`} r={session} observer={observer} setup={setup} minAlt={minAlt} />}
+        {session && <Trails key={trailKey} r={session} observer={observer} setup={setup} minAlt={minAlt} done={counted}
+          onDone={(result) => { setTrails({ ...result, key: trailKey }); setCloseUp(false); setShowTracks(true) }} />}
+        {counted && !closeUp && (
+          <label className="weak-line">
+            <input type="checkbox" checked={showTracks} onChange={(e) => setShowTracks(e.target.checked)} />
+            <span>Show the tracks on the picture</span>
+          </label>
+        )}
         <ProjectPlan project={project} slot={slot} dayName={dayName} />
       </div>
       <button className="sat-btn" onClick={() => openInSatfov(r, minAlt)}>Check satellite trails →</button>
@@ -297,7 +318,8 @@ export default function Tonight() {
             <Detail r={target} frame={frame} closeUp={closeUp} setCloseUp={setCloseUp}
               minAlt={Number(sky.minAlt) || 0} nightCount={chosen ? 1 : nights.length}
               session={session} sessionTitle={sessionTitle}
-              sessionClear={(shown && clear[nights.indexOf(shown)]) ?? null} project={project} slot={slot} onExtra={setExtra} observer={observer} setup={setup} />
+              sessionClear={(shown && clear[nights.indexOf(shown)]) ?? null} project={project} slot={slot} onExtra={setExtra} observer={observer} setup={setup}
+              ranked={!chosen && nights.length > 1} />
           </section>
         </div>
       )}

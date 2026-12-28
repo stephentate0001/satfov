@@ -136,3 +136,11 @@ def test_star_clipping_limits_the_larger_aperture_sooner():
     well, big, small = json.loads(done.stdout)
     assert 14000 < well < 18000
     assert big < small
+
+
+def test_score_parts_multiply_out_to_the_score():
+    for r in _plan("2026-12-28")["ranked"]:
+        p = r["parts"]
+        hours = p["time"] * p["pollution"] * p["moon"] * p["altitude"] * p["signal"]
+        assert hours == pytest.approx(p["hours"])
+        assert r["score"] == pytest.approx(p["points"] * p["framing"], abs=0.51)
