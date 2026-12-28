@@ -3,6 +3,7 @@ import App from './App'
 import Setup from './Setup'
 import TabBar from './TabBar'
 import Tonight from './Tonight'
+import Visual from './Visual'
 
 // The map library is only fetched when the tab is opened.
 const LightMap = lazy(() => import('./LightMap'))
@@ -19,6 +20,7 @@ export default function Root() {
     <>
       <TabBar hash={hash} />
       {hash === '#/tonight' ? <Tonight />
+        : hash === '#/visual' ? <Visual />
         : hash === '#/satfov' ? <App />
         : hash === '#/map' ? <Suspense fallback={<p className="app muted">Loading the map…</p>}><LightMap /></Suspense>
         : <Setup />}

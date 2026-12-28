@@ -1,0 +1,269 @@
+import { useEffect, useMemo, useState } from 'react'
+import { getTargets } from './api'
+import { dayName, GalleryTile, Modal, PLANET_COLOUR, SessionNights, TierBar, time } from './Gallery'
+import { clearShare, combineNights, day, getCloud, nightDates } from './nights'
+import { inWindow, nightSamples, summariseNight } from './planner'
+import { loadSettings, saveSettings, skySqm } from './settings'
+import { lookupTarget } from './staticSearch'
+import { AltitudeChart, ScoreGauge, SkyImage } from './TargetGraphics'
+import { CATALOG } from './tonightCatalog'
+import { missingVisual, rankVisual, telescope } from './visualPlanner'
+
+const TIERS = [['common', 'Common'], ['less', 'Less often'], ['rare', 'Rare']]
+const BATCH = 10
+const PHONE = '(max-width: 760px)' // the same width as in styles.css
+const squash = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
+function missing({ observer, sky, setup }) {
+  if (observer.lat === '' || observer.lon === '') return 'Enter your latitude and longitude on the Setup tab.'
+  const sqm = skySqm(sky)
+  if (!(sqm >= 16 && sqm <= 22)) return 'SQM should be between 16 and 22.'
+  return missingVisual(setup)
+}
+
+// A planet drawn to scale in the eyepiece's field: survey pictures can't show it.
+function PlanetView({ r, trueField }) {
+  const radius = Math.max(0.4, (r.size / 60 / trueField) * 100)
+  return (
+    <svg viewBox="-100 -100 200 200" role="img" aria-label={`${r.label} to scale in the field of view`}>
+      <circle r="100" fill="#05060a" />
+      <circle r={radius} fill={PLANET_COLOUR[r.name]} />
+      {r.name === 'Saturn' && <ellipse rx={radius * 2.2} ry={radius * 0.7} fill="none" stroke={PLANET_COLOUR.Saturn} strokeWidth={radius * 0.25} />}
+    </svg>
+  )
+}
+
+function Breakdown({ r, night }) {
+  const p = r.parts
+  if (!p) {
+    return (
+      <div className="breakdown">
+        <p>Planets and the Moon are bright enough to see from anywhere. Their score reflects how high they get, how much
+          detail your eyepieces can show, and how rewarding they are.</p>
+      </div>
+    )
+  }
+  const rows = [
+    ['Sky brightness behind it, with any moonlight', `${p.sky.toFixed(2)} mag/arcsec²`],
+    ['Object’s surface brightness', p.mu === undefined ? 'judged by its stars' : `${p.mu.toFixed(1)} mag/arcsec²${r.estimated ? ' (estimate)' : ''}`],
+    ['Height at the best time', `${p.altitude.toFixed(0)}°`],
+    ['Margin above what your eye can detect', `${p.margin.toFixed(1)} mag`],
+    ['Points for visibility', Math.round(100 * p.visibility)],
+    ['How rewarding it is', `× ${p.reward.toFixed(2)}`],
+    ['Height', `× ${p.height.toFixed(2)}`],
+    ['Fit in the eyepiece field', `× ${p.fit.toFixed(2)}`],
+    ['Score', r.score],
+  ]
+  return (
+    <div className="breakdown">
+      <table><tbody>{rows.map(([k, v]) => <tr key={k} className={k === 'Score' ? 'total' : ''}><td>{k}</td><td>{v}</td></tr>)}</tbody></table>
+      <p>For {night}. The detection threshold follows Crumey (2014). How rewarding an object is, and the brightness of
+        nebulae, are judgements and estimates. Your own observations are the real test.</p>
+    </div>
+  )
+}
+
+function Detail({ r, minAlt, closeUp, setCloseUp, nightCount, sessionTitle, session }) {
+  const [explain, setExplain] = useState(false)
+  if (!r) return <div className="detail-empty"><p>Select a target from the gallery</p></div>
+  const best = r.best
+  const close = closeUp && !r.planet
+  return (
+    <div className="detail-body" key={r.name}>
+      <div className="detail-top">
+        <div className="detail-hero" style={{ '--aspect': close ? 1.5 : 1 }}>
+          <div className={close ? 'sky-wrap' : 'sky-wrap eyepiece'}>
+            {r.planet ? <PlanetView r={r} trueField={best.trueField} />
+              : <SkyImage r={r} frame={{ width_deg: best.trueField, height_deg: best.trueField }} closeUp={close} pixels={1200}
+                  alt={close ? `${r.label}, close-up` : `${r.label} in the eyepiece field`} />}
+          </div>
+          {!r.planet && (
+            <div className="detail-bar">
+              <div className="seg">
+                <button className={close ? '' : 'on'} onClick={() => setCloseUp(false)}>Eyepiece field</button>
+                <button className={close ? 'on' : ''} onClick={() => setCloseUp(true)}>Close-up</button>
+              </div>
+            </div>
+          )}
+          <p className="muted hero-note">{r.planet ? 'Size to scale in the field of view.'
+            : 'The size of the view is right, but a photograph shows far more than your eye will.'}</p>
+        </div>
+        <div className="detail-info">
+          <div className="detail-head">
+            <div>
+              <h2>{r.label}</h2>
+              <span className="muted">{r.kind}</span>
+            </div>
+            <button className="score-btn" aria-haspopup="dialog" onClick={() => setExplain(true)}>
+              <ScoreGauge score={r.score} />
+              <span>Why?</span>
+            </button>
+          </div>
+          {explain && (
+            <Modal title={`Why ${r.score}? ${r.label}`} onClose={() => setExplain(false)}>
+              <Breakdown r={r} night={r.date ? dayName(r.date) : sessionTitle} />
+            </Modal>
+          )}
+          <div className="detail-chips">
+            <span className="fchip" style={{ background: '#3b6ea5' }}>{best.difficulty}</span>
+            <span className="fchip" style={{ background: '#5f6675' }}>{best.eyepiece.focal} mm · {best.power.toFixed(0)}×</span>
+            {best.filter && <span className="fchip" style={{ background: '#138f8a' }}>{best.filter}</span>}
+          </div>
+          <div className="detail-stats">
+            <div className="dstat"><span className="dstat-l">Visible</span><span className="dstat-v">{time(r.start)} – {time(r.end)}</span></div>
+            <div className="dstat"><span className="dstat-l">Best at</span><span className="dstat-v">{time(r.bestTime)}</span></div>
+            <div className="dstat"><span className="dstat-l">Peak</span><span className="dstat-v">{r.maxAlt.toFixed(0)}°</span></div>
+            <div className="dstat"><span className="dstat-l">Moon</span><span className="dstat-v">{r.moonSeparation === null ? (r.planet ? '–' : 'Below horizon') : `${r.moonSeparation.toFixed(0)}° away`}</span></div>
+            <div className="dstat"><span className="dstat-l">Size</span><span className="dstat-v">{r.sizeText || `${r.size.toFixed(r.size < 3 ? 1 : 0)}′`}</span></div>
+            {r.mag !== undefined && !r.planet && <div className="dstat"><span className="dstat-l">Magnitude</span><span className="dstat-v">{r.mag.toFixed(1)}</span></div>}
+            {nightCount > 1 && r.date && <div className="dstat"><span className="dstat-l">Best night</span><span className="dstat-v">{dayName(r.date)}</span></div>}
+          </div>
+          <div className="detail-alt"><AltitudeChart curve={r.curve} minAlt={minAlt} /></div>
+        </div>
+      </div>
+      <div className="detail-plans">
+        {r.note && <p className="look-for"><b>What to look for.</b> {r.note}</p>}
+        {session ? (
+          <table className="eyepieces">
+            <thead><tr><th>Eyepiece</th><th>Power</th><th>Field</th><th>Exit pupil</th><th>{sessionTitle}</th></tr></thead>
+            <tbody>
+              {session.views.map((v, i) => (
+                <tr key={i} className={v.eyepiece === session.best.eyepiece ? 'best' : ''}>
+                  <td>{v.eyepiece.focal} mm</td><td>{v.power.toFixed(0)}×</td><td>{v.trueField.toFixed(2)}°</td>
+                  <td>{v.exit.toFixed(1)} mm</td><td>{v.difficulty}{v.filter ? `, ${v.filter}` : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : <p className="muted">{sessionTitle}: not visible with your telescope in your hours.</p>}
+      </div>
+    </div>
+  )
+}
+
+export default function Visual() {
+  const [settings, setSettings] = useState(loadSettings)
+  const [targets, setTargets] = useState(null)
+  const [error, setError] = useState('')
+  const [cloud, setCloud] = useState(null)
+  const [picked, setPicked] = useState('')
+  const [closeUp, setCloseUp] = useState(false)
+  const [sel, setSel] = useState(null)
+  const [tier, setTier] = useState('common')
+  const [query, setQuery] = useState('')
+  const [shownCount, setShownCount] = useState({})
+  const [sheet, setSheet] = useState(false)
+  const { observer, setup, sky } = settings
+
+  useEffect(() => {
+    if (!sheet) return
+    const close = () => setSheet(false)
+    window.addEventListener('popstate', close)
+    document.body.classList.add('sheet-open')
+    return () => { window.removeEventListener('popstate', close); document.body.classList.remove('sheet-open') }
+  }, [sheet])
+  useEffect(() => { saveSettings(settings) }, [settings])
+  useEffect(() => { getTargets().then(setTargets).catch((e) => setError(e.message)) }, [])
+  useEffect(() => {
+    if (observer.lat === '' || observer.lon === '') return
+    getCloud(observer.lat, observer.lon).then(setCloud).catch(() => {})
+  }, [observer])
+
+  const setTimes = (change) => setSettings((s) => ({ ...s, sky: { ...s.sky, ...change } }))
+  const hours = useMemo(() => ({ start: sky.startTime, end: sky.endTime }), [sky])
+  const problem = missing(settings)
+  const nights = useMemo(() => {
+    if (!targets || problem) return null
+    const today = day(new Date())
+    const where = { lat: Number(observer.lat), lon: Number(observer.lon), alt_m: Number(observer.alt_m) || 0 }
+    return nightDates(sky.firstNight > today ? sky.firstNight : today, sky.nights).map((date) => {
+      const samples = nightSamples(where, date)
+      return { date, samples, summary: summariseNight(samples), ranked: rankVisual({ samples, targets, sqm: skySqm(sky),
+        setup, minAlt: Number(sky.minAlt) || 0, window: hours }) }
+    })
+  }, [targets, problem, observer, setup, sky, hours])
+  // Clouds matter for any hour you look, so this uses the same session times.
+  const clear = useMemo(() => nights?.map((n) => clearShare(cloud, n.samples.filter((s) => inWindow(s.time, hours)), hours)), [nights, cloud, hours])
+  const chosen = nights?.find((n) => n.date === picked)
+  const ranked = useMemo(() => nights && (chosen ? chosen.ranked : combineNights(nights, clear)), [nights, chosen, clear])
+  const shown = chosen || nights?.[0]
+  const current = ranked?.find((r) => r.name === sel) ? sel : (ranked?.find((r) => r.tier === 'common') || ranked?.[0])?.name
+  const target = ranked?.find((r) => r.name === current)
+  const session = shown?.ranked.find((r) => r.name === current)
+  const clock = (text, blank) => (text ? time(new Date(`2000-01-01T${text}`)) : blank)
+  const sessionTitle = !shown ? '' : `${shown.date === day(new Date()) ? 'Tonight' : dayName(shown.date)}, ${clock(sky.startTime, 'dusk')} to ${clock(sky.endTime, 'dawn')}`
+
+  function choose(name) {
+    setSel(name)
+    if (!sheet && window.matchMedia(PHONE).matches) { window.history.pushState({ sheet: true }, ''); setSheet(true) }
+  }
+
+  const wanted = squash(query)
+  const found = wanted && ranked ? ranked.filter((r) => squash(`${r.name} ${r.label}`).includes(wanted)) : []
+  const listed = wanted && ranked && !found.length
+    ? CATALOG.map((c) => lookupTarget(c.name, targets)).filter((t) => squash(t.label).includes(wanted)) : []
+  const counts = {}
+  ranked?.forEach((r) => { counts[r.tier] = (counts[r.tier] || 0) + 1 })
+  const list = ranked?.filter((r) => r.tier === tier) || []
+  const count = shownCount[tier] || BATCH
+  const show = (n) => setShownCount((c) => ({ ...c, [tier]: n }))
+  const tile = (r) => <GalleryTile key={r.name} r={r} active={current === r.name} onSelect={() => choose(r.name)} />
+  const scope = telescope(setup)
+
+  return (
+    <div className="astro">
+      <header className="astro-hd">
+        <h1>Visual Targets</h1>
+        <span className="astro-sum">
+          {observer.lat}°, {observer.lon}° · SQM {skySqm(sky)} · {scope.aperture || '?'} mm at {scope.focal || '?'} mm ·{' '}
+          {scope.eyepieces.map((e) => `${e.focal} mm`).join(', ')} · <a href="#/">change</a>
+        </span>
+      </header>
+
+      <SessionNights sky={sky} setTimes={setTimes} nights={nights} chosen={chosen} picked={picked} setPicked={setPicked}
+        clear={clear} lat={observer.lat} />
+
+      {(error || problem) && <div className="error">{error || problem}</div>}
+      {!targets && !error && <p className="muted">Loading…</p>}
+      {ranked && !ranked.length && <p className="warn">Nothing visible in these hours. Widen the times, add nights or lower the altitude limit.</p>}
+
+      {ranked && ranked.length > 0 && (<>
+        <TierBar tiers={TIERS} counts={counts} tier={tier} setTier={setTier} query={query} setQuery={setQuery}
+          placeholder="Search targets, e.g. Saturn or M13" />
+        <div className="mission">
+          <aside className="gallery">
+            {wanted ? (
+              <section>
+                <div className="tiles-g">{found.map(tile)}</div>
+                {!found.length && <p className="muted">{listed.length
+                  ? `${listed.slice(0, 3).map((t) => t.label).join(', ')}: not visible with your telescope, sky and hours.`
+                  : 'Not in the target list.'}</p>}
+              </section>
+            ) : (
+              <section>
+                <div className="tiles-g">{list.slice(0, count).map(tile)}</div>
+                {!list.length && <p className="muted">Nothing in this group is visible with your settings.</p>}
+                <div className="more">
+                  {count < list.length && <button onClick={() => show(count + BATCH)}>Show {Math.min(BATCH, list.length - count)} more</button>}
+                  {count > BATCH && <button onClick={() => show(BATCH)}>Show fewer</button>}
+                </div>
+              </section>
+            )}
+          </aside>
+          <section className={`detail${sheet ? ' sheet' : ''}`}>
+            <button className="sheet-back" onClick={() => window.history.back()}>‹ Back to targets</button>
+            <Detail r={target} minAlt={Number(sky.minAlt) || 0} closeUp={closeUp} setCloseUp={setCloseUp}
+              nightCount={chosen ? 1 : nights.length} sessionTitle={sessionTitle} session={session} />
+          </section>
+        </div>
+      </>)}
+
+      <footer className="astro-ft">
+        Images: <a href="https://alasky.cds.unistra.fr/hips-image-services/hips2fits">hips2fits</a> (CDS, Strasbourg),
+        from the Digitized Sky Survey (STScI), DSS2 colour composite by CDS.{' '}
+        Visibility model: <a href="https://arxiv.org/abs/1405.4209">Crumey 2014</a>.{' '}
+        Cloud forecast: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0).{' '}
+        Object data: <a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a> by Mattia Verga, CC BY-SA 4.0.
+      </footer>
+    </div>
+  )
+}

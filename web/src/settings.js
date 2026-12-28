@@ -4,6 +4,7 @@ import { BORTLE_SQM, CAMERA_FILTERS } from './planner'
 import { CLIP_MAG } from './schedule'
 import { usableWell } from './sensors'
 import { imagingField } from './staticSearch'
+import { VISUAL_DEFAULTS } from './visualPlanner'
 
 export const DEFAULT_SETUP = { camera: 'ZWO ASI2600MC Pro', sensor_px: '', pixel_um: '', focal_mm: 250,
   aperture_mm: 51, reducer: '', binning: 1, angle_deg: 0, seeing_arcsec: 2 }
@@ -34,7 +35,7 @@ export function loadSettings() {
   const own = read('tonight-form')
   return {
     observer: { lat: '', lon: '', alt_m: 0, ...shared.observer },
-    setup: { ...DEFAULT_SETUP, ...shared.setup },
+    setup: { ...DEFAULT_SETUP, ...VISUAL_DEFAULTS, ...shared.setup },
     sky: { cameraType: 'osc', skyKind: 'bortle', bortle: 5, sqm: 20, minAlt: 30, readNoise: 1.5, maxSub: '', wellE: '', clipMag: CLIP_MAG,
       startTime: '', endTime: '', firstNight: '', nights: 7, ...own,
       maxSub: own.maxSub ?? (own.maxBroad || own.maxNarrow || ''), // two boxes until Dec 2026

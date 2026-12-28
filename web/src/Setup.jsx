@@ -119,7 +119,36 @@ export default function Setup() {
       </section>
 
       <section className="card">
-        <h2>3. When you can image</h2>
+        <h2>3. Looking through the eyepiece (for visual targets)</h2>
+        <div className="grid">
+          {input('Telescope aperture (mm)', setup.visualAperture, (visualAperture) => setCam({ visualAperture }),
+            { placeholder: setup.aperture_mm ? `${setup.aperture_mm} (as above)` : 'needed' })}
+          {input('Telescope focal length (mm)', setup.visualFocal, (visualFocal) => setCam({ visualFocal }),
+            { placeholder: setup.focal_mm ? `${setup.focal_mm} (as above)` : 'needed' })}
+          <label className="field" style={{ gridColumn: 'span 2' }}>Eyepieces (focal mm / apparent field °)
+            <input value={setup.eyepieces} placeholder="25/52, 10/52" onChange={(e) => setCam({ eyepieces: e.target.value })} />
+          </label>
+          <label className="field">Nebula filter
+            <select value={setup.visualFilter} onChange={(e) => setCam({ visualFilter: e.target.value })}>
+              <option value="none">None</option>
+              <option value="UHC">UHC</option>
+              <option value="OIII">OIII</option>
+            </select>
+          </label>
+          <label className="field">Your experience
+            <select value={setup.experience} onChange={(e) => setCam({ experience: e.target.value })}>
+              <option value="beginner">Beginner</option>
+              <option value="some">Some</option>
+              <option value="experienced">Experienced</option>
+            </select>
+          </label>
+          {input('Your eye’s pupil (mm, about 7 young, 5 older)', setup.pupil, (pupil) => setCam({ pupil }), { min: 3, max: 8 })}
+        </div>
+        <a href="#/visual">Show visual targets →</a>
+      </section>
+
+      <section className="card">
+        <h2>4. When you can observe</h2>
         <div className="grid">
           <label className="field">First night
             <input type="date" value={sky.firstNight || day(new Date())} min={day(new Date())}

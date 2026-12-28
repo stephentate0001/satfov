@@ -655,3 +655,14 @@ label.field { min-width: 0; }
   .tier-tabs button { flex: 1; padding: 10px 4px; }
   .tier-bar .search { width: 100%; }
 }
+
+/* === Visual targets ================================================ */
+.eyepiece img, .eyepiece > svg { border-radius: 50% !important; }
+.eyepiece .sky-image { border-radius: 50%; background: #05060a; }
+.eyepiece > svg { display: block; width: 100%; height: auto; }
+.hero-note { text-align: center; margin: 6px 0 0; font-size: 12px; }
+.look-for { margin: 0; font-size: 14px; }
+table.eyepieces { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.eyepieces th, table.eyepieces td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--grid); }
+table.eyepieces tr.best td { font-weight: 700; color: var(--accent); }
+.gtile .disc { width: 38%; aspect-ratio: 1; border-radius: 50%; }

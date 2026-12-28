@@ -274,3 +274,11 @@ The Map tab uses the World Atlas of Artificial Night Sky Brightness (Falchi et a
 https://doi.org/10.5880/GFZ.1.4.2016.001, CC BY-NC 4.0), averaged to one arcminute by
 `scripts/build_atlas.py`. Because of that licence the site must stay non-commercial.
 Background map: OpenStreetMap. Place search and elevation: Open-Meteo.
+
+## Visual targets
+
+The Visual Targets tab ranks objects for looking through a telescope. The eye's
+detection threshold follows A. Crumey, "Human contrast threshold and
+astronomical visibility", MNRAS 442, 2600 (2014), arXiv:1405.4209. Nebula
+surface brightness, cluster star magnitudes, filter gains and how rewarding each
+object is are estimates (web/src/visualCatalog.js, web/src/visualPlanner.js).

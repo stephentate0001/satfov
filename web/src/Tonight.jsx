@@ -8,10 +8,10 @@ import { frameFor, loadSettings, missing, saveSettings, setTarget, skySqm, wellD
 import Trails, { isLit } from './Trails'
 import TrailOverlay from './TrailOverlay'
 import ScoreBreakdown from './ScoreBreakdown'
-import { Modal, TierBar } from './Gallery'
+import { dayName, GalleryTile, Modal, pct, SessionNights, TierBar, time } from './Gallery'
 import ImagingPlan, { ProjectPlan } from './ImagingPlan'
 import { CLEAR_ENOUGH, projectPlan } from './schedule'
-import { AltitudeChart, MoonPhase, ScoreGauge, SkyImage, skyImageUrl } from './TargetGraphics'
+import { AltitudeChart, ScoreGauge, SkyImage } from './TargetGraphics'
 
 const TIERS = [['common', 'Common'], ['less', 'Less often'], ['rare', 'Rare']]
 
@@ -27,33 +27,12 @@ const BATCH = 10
 const squash = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
 const PHONE = '(max-width: 760px)' // the same width as in styles.css
 const pad = (n) => String(n).padStart(2, '0')
-const dayName = (date) => new Date(`${date}T12:00:00`).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })
-const pct = (share) => `${Math.round(share * 100)}%`
-const time = (d) => (d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '–')
 const localInput = (d) => `${day(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 
 function openInSatfov(r, minAlt) {
   const end = new Date(Math.min(r.end.getTime(), r.start.getTime() + 7 * 3600000))
   setTarget({ id: crypto.randomUUID(), name: r.name, start: localInput(r.start), end: localInput(end), angle: '', minEl: minAlt })
   window.location.hash = '#/satfov'
-}
-
-function GalleryTile({ r, active, onSelect }) {
-  const fov = Math.max(0.15, ((r.size || 10) * 1.5) / 60)
-  const src = skyImageUrl(r.ra, r.dec, fov, 1, 200)
-  const [bad, setBad] = useState('')
-  return (
-    <button className={`gtile${active ? ' active' : ''}`} onClick={onSelect}>
-      {bad === src
-        ? <span className="gtile-ph">{r.name}</span>
-        : <img key={src} src={src} alt={r.label} loading="lazy" onError={() => setBad(src)} />}
-      <span className="gtile-grad" />
-      <span className="gtile-info">
-        <span className="gtile-name">{r.label.replace(/\((NGC|IC) \d+, /, '(')}</span>
-        <span className="gtile-score">{r.score}</span>
-      </span>
-    </button>
-  )
 }
 
 function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, sessionTitle, sessionClear, project, slot, onExtra, observer, setup, ranked }) {
@@ -240,43 +219,8 @@ export default function Tonight() {
         </span>
       </header>
 
-      <div className="session-bar">
-        <b>Your session</b>
-        <label>Start <input id="session-start" type="time" value={sky.startTime} onChange={(e) => setTimes({ startTime: e.target.value })} /></label>
-        <label>End <input id="session-end" type="time" value={sky.endTime} onChange={(e) => setTimes({ endTime: e.target.value })} /></label>
-        {sky.startTime || sky.endTime
-          ? <button onClick={() => setTimes({ startTime: '', endTime: '' })}>Use dusk to dawn</button>
-          : <span>Not set, so plans run from dusk to dawn.</span>}
-      </div>
-
-      {nights && (
-        <nav className="night-strip">
-          {nights.length > 1 && (
-            <button className={`ncard${chosen ? '' : ' on'}`} onClick={() => setPicked('')}>
-              <b>All</b><small>best of each</small>
-            </button>
-          )}
-          {nights.map((n, i) => (
-            <button key={n.date} className={`ncard${picked === n.date ? ' on' : ''}`} onClick={() => setPicked(n.date)}>
-              <b>{dayName(n.date)}</b>
-              <MoonPhase percent={n.summary.moonPercent} litRight={n.summary.moonWaxing === (Number(observer.lat) >= 0)} />
-              <small>{n.summary.moonPercent}% Moon</small>
-              <small>{n.summary.moonlessHours.toFixed(1)} h dark</small>
-              <small className={clear[i] === null ? '' : clear[i] >= 0.6 ? 'clr-ok' : 'clr-bad'}>
-                {clear[i] === null ? 'no forecast' : `${pct(clear[i])} clear`}
-              </small>
-            </button>
-          ))}
-        </nav>
-      )}
-
-      {shown && (chosen || nights.length === 1) && (
-        <div className="night-info">
-          <span>Dark <b>{time(shown.summary.darkStart)} – {time(shown.summary.darkEnd)}</b></span>
-          <span>Moonrise <b>{time(shown.summary.moonrise)}</b></span>
-          <span>Moonset <b>{time(shown.summary.moonset)}</b></span>
-        </div>
-      )}
+      <SessionNights sky={sky} setTimes={setTimes} nights={nights} chosen={chosen} picked={picked} setPicked={setPicked}
+        clear={clear} lat={observer.lat} />
 
       {cloudError && <p className="muted">{cloudError}</p>}
       {(error || problem) && <div className="error">{error || problem}</div>}

@@ -24,7 +24,7 @@ export function ScoreGauge({ score }) {
   )
 }
 
-export function SkyImage({ r, frame, closeUp, pixels = PIXELS }) {
+export function SkyImage({ r, frame, closeUp, pixels = PIXELS, alt }) {
   const aspect = closeUp ? 1.5 : frame.width_deg / frame.height_deg
   const wide = closeUp ? Math.max(0.15, ((r.size || 10) * 1.5) / 60) : frame.width_deg
   // hips2fits takes the field along the longer side of the picture.
@@ -35,7 +35,7 @@ export function SkyImage({ r, frame, closeUp, pixels = PIXELS }) {
     <div className="sky-image">
       {failed === src ? <span className="muted">Picture unavailable</span>
         : <img key={src} src={src} width={width} height={height} loading="lazy" onError={() => setFailed(src)}
-            alt={closeUp ? `${r.label}, close-up` : `${r.label} as framed by your camera`} />}
+            alt={alt || (closeUp ? `${r.label}, close-up` : `${r.label} as framed by your camera`)} />}
     </div>
   )
 }
