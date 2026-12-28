@@ -3,7 +3,6 @@ import { getCameras, getFov, getStatus, runSearch } from './api'
 import Results from './Results'
 import { DEFAULT_SETUP, setupBody } from './settings'
 import TargetPicker from './TargetPicker'
-import ThemeToggle from './ThemeToggle'
 
 // ---- helpers ---------------------------------------------------------------
 
@@ -154,8 +153,6 @@ export default function App() {
           {status ? `${status.objects.toLocaleString()} active satellites loaded` : 'Loading orbit data…'}
           {' · '}Times in your time zone ({tz})
         </span>
-        <a href="#/">Setup</a>
-        <ThemeToggle />
       </header>
 
       <Panel title="Where you are" summary={locationSummary} startOpen={!hasLocation}>

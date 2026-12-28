@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getCameras } from './api'
-import ThemeToggle from './ThemeToggle'
+import { skyAt } from './atlas'
 import { day, MAX_NIGHTS } from './nights'
 import { BORTLE_SQM, CAMERA_FILTERS, FILTERS } from './planner'
 import { frameFor, loadSettings, missing, saveSettings, wellDepth } from './settings'
@@ -28,6 +28,12 @@ export default function Setup() {
       (e) => setError(`Couldn't get your location: ${e.message}`))
   }
 
+  function lookUp() {
+    skyAt(Number(observer.lat), Number(observer.lon))
+      .then((s) => setSky({ skyKind: 'sqm', sqm: +Math.min(22, Math.max(16, s.sqm)).toFixed(2) }))
+      .catch((e) => setError(e.message))
+  }
+
   const input = (label, value, change, props = {}) => (
     <label className="field">{label}
       <input type="number" step="any" value={value} onChange={(e) => change(e.target.value)} {...props} />
@@ -36,7 +42,7 @@ export default function Setup() {
 
   return (
     <div className="app">
-      <header className="top"><h1>Astrophotography tools</h1><span className="sub" /><ThemeToggle /></header>
+      <header className="top"><h1>Astrophotography tools</h1></header>
 
       <section className="card">
         <h2>1. Where you are</h2>
@@ -61,6 +67,8 @@ export default function Setup() {
         </div>
         <div className="row" style={{ marginTop: 10 }}>
           <button className="ghost" onClick={useMyLocation}>Use my location</button>
+          <button className="ghost" onClick={lookUp} disabled={observer.lat === '' || observer.lon === ''}>Fill sky brightness from the map</button>
+          <a href="#/map">Choose on the map →</a>
         </div>
       </section>
 
@@ -127,16 +135,8 @@ export default function Setup() {
         </div>
       </section>
 
-      <h2>4. Choose a tool</h2>
-      <div className="apps">
-        <a className={`card app-link${problem ? ' off' : ''}`} href={problem ? undefined : '#/tonight'}>
-          <h2>Tonight's Targets →</h2>
-          <p className="muted">What to image, and on which night.</p>
-        </a>
-        <a className="card app-link" href="#/satfov">
-          <h2>Satellite FOV counter →</h2>
-          <p className="muted">Which satellites will cross your field.</p>
-        </a>
+      <div className="row" style={{ marginTop: 20 }}>
+        <a className={`primary-link${problem ? ' off' : ''}`} href={problem ? undefined : '#/tonight'}>Show my targets →</a>
       </div>
       {(error || problem) && <div className="error">{error || problem}</div>}
     </div>

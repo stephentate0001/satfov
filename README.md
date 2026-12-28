@@ -267,3 +267,10 @@ Deep-sky object data: OpenNGC by Mattia Verga, CC BY-SA 4.0
 Camera data: compiled from ZWO, QHYCCD and Player One's own published
 specifications, with a source link per row
 ([satfov/data/equipment/NOTICE.md](satfov/data/equipment/NOTICE.md)).
+
+## Light pollution map
+
+The Map tab uses the World Atlas of Artificial Night Sky Brightness (Falchi et al. 2016,
+https://doi.org/10.5880/GFZ.1.4.2016.001, CC BY-NC 4.0), averaged to one arcminute by
+`scripts/build_atlas.py`. Because of that licence the site must stay non-commercial.
+Background map: OpenStreetMap. Place search and elevation: Open-Meteo.

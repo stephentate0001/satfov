@@ -1,7 +1,11 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import App from './App'
 import Setup from './Setup'
+import TabBar from './TabBar'
 import Tonight from './Tonight'
+
+// The map library is only fetched when the tab is opened.
+const LightMap = lazy(() => import('./LightMap'))
 
 // GitHub Pages has no server routing, so the page is chosen by the URL hash.
 export default function Root() {
@@ -11,7 +15,13 @@ export default function Root() {
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
   }, [])
-  if (hash === '#/tonight') return <Tonight />
-  if (hash === '#/satfov') return <App />
-  return <Setup />
+  return (
+    <>
+      <TabBar hash={hash} />
+      {hash === '#/tonight' ? <Tonight />
+        : hash === '#/satfov' ? <App />
+        : hash === '#/map' ? <Suspense fallback={<p className="app muted">Loading the map…</p>}><LightMap /></Suspense>
+        : <Setup />}
+    </>
+  )
 }

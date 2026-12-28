@@ -7,3 +7,6 @@ node_modules/
 web/dist/
 web/public/*.json
 satfov/web_dist/*.json
+
+# Copied from web/public by the web build.
+satfov/web_dist/atlas/

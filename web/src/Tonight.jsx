@@ -5,7 +5,6 @@ import { FILTERS } from './planner'
 import { lookupTarget } from './staticSearch'
 import { CATALOG } from './tonightCatalog'
 import { frameFor, loadSettings, missing, saveSettings, setTarget, skySqm, wellDepth } from './settings'
-import ThemeToggle from './ThemeToggle'
 import Trails, { isLit } from './Trails'
 import TrailOverlay from './TrailOverlay'
 import ScoreBreakdown from './ScoreBreakdown'
@@ -229,8 +228,6 @@ export default function Tonight() {
           {observer.lat}°, {observer.lon}° · SQM {skySqm(sky)} ·{' '}
           {setup.camera === '__custom__' ? 'Custom' : setup.camera} at {setup.focal_mm} mm
         </span>
-        <a href="#/" className="astro-back">Setup</a>
-        <ThemeToggle />
       </header>
 
       <div className="session-bar">
