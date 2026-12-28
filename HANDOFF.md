@@ -230,9 +230,8 @@ iframe framing policy, an OpenNGC credit footer, and deployment docs.
 
 ## 11. Working conventions agreed with the owner
 
-- **Commit after every change**, in small descriptive commits. Commit
-  messages end with the `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`
-  trailer.
+- **Commit after every change**, in small descriptive commits. Do not add
+  co-author trailers to commit messages.
 - Don't use astronomy.tools or similar compiled databases as sources.
 - Verify against independent references (Skyfield, brute force) rather
   than trusting new code.
