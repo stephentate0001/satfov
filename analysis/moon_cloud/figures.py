@@ -99,3 +99,19 @@ ax.set_ylim(-14, 14)
 ax.text(.01, .96, "Above zero: cloudier near full moon", transform=ax.transAxes, fontsize=9, color=INK)
 ax.text(.01, .03, "Below zero: clearer near full moon", transform=ax.transAxes, fontsize=9, color=INK)
 save(fig, "3_by_year.png")
+
+# 4: mostly clear nights against the rest, by year (2016 has only a few nights, so it is left out)
+years = list(range(2017, 2027))
+clear = [sum(r[1] < 25 for r in rows if r[0].year == y) for y in years]
+rest = [sum(r[1] >= 25 for r in rows if r[0].year == y) for y in years]
+fig, ax = axes("Nights with under 25% cloud, by year", "Nights", width=11)
+x = [str(y) for y in years]
+low = ax.bar(x, clear, .6, color=BLUE, label="Under 25% cloud", edgecolor="white", linewidth=1)
+high = ax.bar(x, rest, .6, bottom=clear, color=ORANGE, label="25% cloud or more", edgecolor="white", linewidth=1)
+ax.bar_label(low, label_type="center", color="white", fontweight="bold")
+ax.bar_label(high, label_type="center", color="black")
+ax.set_ylim(0, 420)
+ax.legend(frameon=False, loc="upper left", ncols=2)
+save(fig, "4_clear_nights_by_year.png")
+for y, c, o in zip(years, clear, rest):
+    print(y, c, o, c + o, round(100 * c / (c + o), 1))
