@@ -75,7 +75,9 @@ export default function Drive() {
           </div>
           <p className="muted" style={{ marginBottom: 0 }}>
             Point at or tap the map for the figures. The black dot is home and the gold dot the best value. Distances are
-            straight lines with 30% added for roads, so places across water are closer on the map than by car.
+            straight lines with 30% added for roads, so places across water are closer on the map than by car. The sky is a 2015
+            light pollution model, and a spot may be a lake or private land, so zoom in before you go. “Worth at home” rests on
+            the planner’s rule of thumb. Moonlight, cloud and setup time are not counted.
           </p>
         </section>
       )}
@@ -86,22 +88,6 @@ export default function Drive() {
             ? `Best value: ${best.km.toFixed(0)} km ${best.direction}. ${session} h there is worth ${best.worth.toFixed(1)} h at home.`
             : 'Stay home: no drive here pays for itself.'}</h2>
           <p className="muted" style={{ margin: 0 }}>Home is {home.toFixed(2)} mag/arcsec² on the same map. “Net” is the hours at home it is worth, less the session and the drive both ways.</p>
-        </section>
-        <section className="card">
-          <div className="table-scroll"><table className="crossings">
-            <thead><tr><th>Distance</th><th>Direction</th><th>Sky</th><th>Drive both ways</th><th>Worth at home</th><th>Net</th><th>Where</th></tr></thead>
-            <tbody>{rows.map((r) => (
-              <tr key={`${r.lat},${r.lon}`} style={{ fontWeight: r === best ? 700 : 400 }}>
-                <td>{r.km.toFixed(0)} km</td><td>{r.direction}</td><td>{r.sqm.toFixed(2)}</td><td>{r.drive.toFixed(1)} h</td>
-                <td>{r.worth.toFixed(1)} h</td><td>{r.net > 0 ? '+' : ''}{r.net.toFixed(1)} h</td>
-                <td><a href={`https://www.openstreetmap.org/?mlat=${r.lat.toFixed(4)}&mlon=${r.lon.toFixed(4)}#map=13/${r.lat.toFixed(4)}/${r.lon.toFixed(4)}`} target="_blank" rel="noreferrer">map</a></td>
-              </tr>
-            ))}</tbody>
-          </table></div>
-          <p className="muted" style={{ marginBottom: 0 }}>
-            These are points on a 2015 light pollution model, not observing sites: one may be a lake, a field or private land,
-            so check the map. “Worth at home” rests on the planner’s rule of thumb for how much a bright sky hurts. Distances are straight lines, with 30% added for roads. Moonlight, cloud and setup time are not counted.
-          </p>
         </section>
       </>)}
     </div>
