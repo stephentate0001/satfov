@@ -115,3 +115,29 @@ ax.legend(frameon=False, loc="upper left", ncols=2)
 save(fig, "4_clear_nights_by_year.png")
 for y, c, o in zip(years, clear, rest):
     print(y, c, o, c + o, round(100 * c / (c + o), 1))
+
+# 5: mostly clear nights by month and year
+import calendar
+from matplotlib.colors import LinearSegmentedColormap
+grid = [[sum(r[1] < 25 for r in rows if (r[0].year, r[0].month) == (y, m)) for m in range(1, 13)] for y in years]
+grid.append([st.mean(row[m] for row in grid) for m in range(12)])
+top = max(map(max, grid))
+fig, ax = plt.subplots(figsize=(11, 6.5), dpi=150)
+ax.imshow(grid, cmap=LinearSegmentedColormap.from_list("blues", ["#eef5fd", "#2a78d6", "#0d366b"]), vmin=0, vmax=top, aspect="auto")
+for i, row in enumerate(grid):
+    for j, v in enumerate(row):
+        text = f"{v:.1f}" if i == len(years) else f"{v}"
+        if i == len(years) - 1 and j == 11:
+            text += "*"
+        ax.text(j, i, text, ha="center", va="center", color="white" if v > top * .45 else "black")
+ax.set_xticks(range(12), calendar.month_abbr[1:])
+ax.set_yticks(range(len(grid)), [str(y) for y in years] + ["Average"])
+ax.set_xticks([k - .5 for k in range(1, 12)], minor=True)
+ax.set_yticks([k - .5 for k in range(1, len(grid))], minor=True)
+ax.grid(which="minor", color="white", linewidth=2)
+ax.axhline(len(years) - .5, color="white", linewidth=8)
+ax.tick_params(which="both", length=0, labelcolor=INK)
+ax.spines[:].set_visible(False)
+ax.set_title("Nights with under 25% cloud, by month and year", loc="left", fontsize=13, pad=14)
+fig.text(.99, .01, "* December 2026 runs to the 23rd only", ha="right", fontsize=8, color=INK)
+save(fig, "5_clear_nights_by_month.png")
