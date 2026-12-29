@@ -62,26 +62,18 @@ with DATA.open() as f:
     rows = [(dt.date.fromisoformat(r["evening"]), float(r["cloud_percent"]), float(r["moon_age_days"]))
             for r in csv.DictReader(f)]
 
-# 1: share of nights in each sky class, +/-2 and +/-7 days
-fig, axs = plt.subplots(1, 2, figsize=(11, 5), dpi=150, sharey=True)
-for ax, days in zip(axs, (2, 7)):
-    for i, (group, color, label) in enumerate(zip(near(rows, days), (BLUE, ORANGE), ("Near full moon", "All other nights"))):
-        v = [r[1] for r in group]
-        shares = [100 * sum(x < 25 for x in v) / len(v), 100 * sum(25 <= x <= 75 for x in v) / len(v),
-                  100 * sum(x > 75 for x in v) / len(v)]
-        bars = ax.bar([k + (i - .5) * .38 for k in range(3)], shares, .36, color=color, label=label)
-        ax.bar_label(bars, fmt="%.1f%%", fontsize=9, color=INK, padding=2)
-    a, b = near(rows, days)
-    ax.set_title(f"Full moon ± {days} days ({len(a):,} vs {len(b):,} nights)", fontsize=11)
-    ax.set_xticks(range(3), ["Mostly clear\n(under 25%)", "In between", "Mostly cloudy\n(over 75%)"])
-    ax.spines[["top", "right", "left"]].set_visible(False)
-    ax.tick_params(length=0, labelcolor=INK)
-    ax.yaxis.grid(True, color=GRID)
-    ax.set_axisbelow(True)
-    ax.set_ylim(0, 60)
-axs[0].set_ylabel("Percent of nights in the group", color=INK)
-axs[0].legend(frameon=False, loc="upper left")
-fig.suptitle("Sky conditions near full moon look much like other nights", x=0.01, ha="left", fontsize=13)
+# 1: share of nights in each sky class, full moon +/- 2 days
+a, b = near(rows, 2)
+fig, ax = axes("Sky conditions: full moon ± 2 days against all other nights", "Percent of nights in the group")
+for i, (group, color, label) in enumerate(((a, BLUE, "Full moon ± 2 days"), (b, ORANGE, "All other nights"))):
+    v = [r[1] for r in group]
+    shares = [100 * sum(x < 25 for x in v) / len(v), 100 * sum(25 <= x <= 75 for x in v) / len(v),
+              100 * sum(x > 75 for x in v) / len(v)]
+    bars = ax.bar([k + (i - .5) * .38 for k in range(3)], shares, .36, color=color, label=f"{label} ({len(v):,} nights)")
+    ax.bar_label(bars, fmt="%.1f%%", color=INK, padding=2)
+ax.set_xticks(range(3), ["Mostly clear\n(under 25%)", "In between", "Mostly cloudy\n(over 75%)"])
+ax.set_ylim(0, 60)
+ax.legend(frameon=False, loc="upper left")
 save(fig, "1_sky_conditions.png")
 
 # 2: average cloud by phase
