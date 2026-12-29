@@ -6,6 +6,7 @@ import { lookupTarget } from './staticSearch'
 import { CATALOG } from './tonightCatalog'
 import { frameFor, loadSettings, missing, saveSettings, setTarget, skySqm, wellDepth } from './settings'
 import Trails, { isLit } from './Trails'
+import LogButton from './LogButton'
 import TrailOverlay from './TrailOverlay'
 import ScoreBreakdown from './ScoreBreakdown'
 import { dayName, GalleryTile, Modal, pct, SessionNights, TierBar, time } from './Gallery'
@@ -114,6 +115,7 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
         <ProjectPlan project={project} slot={slot} dayName={dayName} />
       </div>
       <button className="sat-btn" onClick={() => openInSatfov(r, minAlt)}>Check satellite trails →</button>
+      <LogButton label={r.label} when={r.start} />
     </div>
   )
 }

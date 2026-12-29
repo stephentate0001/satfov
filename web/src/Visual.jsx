@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getTargets } from './api'
+import LogButton from './LogButton'
 import { dayName, GalleryTile, Modal, PLANET_COLOUR, SessionNights, TierBar, time } from './Gallery'
 import { clearShare, combineNights, day, getCloud, nightDates } from './nights'
 import { inWindow, nightSamples, summariseNight } from './planner'
@@ -136,6 +137,7 @@ function Detail({ r, minAlt, closeUp, setCloseUp, nightCount, sessionTitle, sess
           </table>
         ) : <p className="muted">{sessionTitle}: not visible with your telescope in your hours.</p>}
       </div>
+      <LogButton label={r.label} when={r.start} />
     </div>
   )
 }
