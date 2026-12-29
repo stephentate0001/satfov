@@ -36,7 +36,7 @@ export const CAMERA_FILTERS = { mono: ['L', 'RGB', 'Ha', 'OIII', 'SII'], osc: ['
 
 // faint: how much a bright sky hurts this kind of object (higher hurts more).
 // broad: how well it records without a narrowband filter.
-const KINDS = {
+export const KINDS = {
   galaxy: { label: 'Galaxy', faint: 0.65, broad: 1 },
   reflection: { label: 'Reflection nebula', faint: 0.75, broad: 1 },
   dark: { label: 'Dark nebula', faint: 0.75, broad: 0.8 },
@@ -120,6 +120,33 @@ export function summariseNight(samples) {
   }
 }
 
+// OpenNGC types, for objects the list above does not have. Line strengths are
+// typical of the type, not measured for the object.
+const BY_TYPE = {
+  galaxy: ['galaxy'], 'galaxy pair': ['galaxy'], 'galaxy triplet': ['galaxy'], 'galaxy group': ['galaxy'],
+  'open cluster': ['open'], 'stellar association': ['open'], 'globular cluster': ['globular'],
+  'planetary nebula': ['planetary', [3, 3, 1]], 'supernova remnant': ['remnant', [3, 3, 2]],
+  'HII region': ['emission', [3, 1, 1]], 'emission nebula': ['emission', [3, 1, 1]],
+  'cluster + nebula': ['emission', [3, 1, 1]], nebula: ['emission', [2, 1, 1]],
+  'reflection nebula': ['reflection'], 'dark nebula': ['dark'],
+}
+
+// The planner's entry for a catalogue object: its own if listed, else one from
+// its type. Null for stars and other things with no imaging rule of thumb.
+export function entryFor(target, targets) {
+  const listed = CATALOG.find((e) => lookupTarget(e.name, targets).name === target.name)
+  if (listed) return { ...listed, guessed: false }
+  const [kind, lines = [0, 0, 0]] = BY_TYPE[target.type] || []
+  return kind ? { name: target.name, kind, lines, tier: 'rare', guessed: true } : null
+}
+
+// How many times longer the same picture takes under sky a than under sky b.
+export function speedup(sqmHome, sqmThere, kind, filter) {
+  const natural = nanolambert(NATURAL_SQM)
+  const kept = (sqm) => (1 / (1 + (FILTERS[filter].pass * Math.max(0, nanolambert(sqm) - natural)) / natural)) ** KINDS[kind].faint
+  return kept(sqmThere) / kept(sqmHome)
+}
+
 // How well the object's size suits the frame.
 function framing(size, frame) {
   if (!frame || !size) return { factor: 1, text: 'size unknown' }
@@ -131,13 +158,13 @@ function framing(size, frame) {
   return { factor: 1, text: `fills ${pct}` }
 }
 
-export function rankTargets({ samples, targets, sqm, cameraType, filters, frame, fRatio, minAlt, readNoise = 1.5, window, extraLines, maxSub, wellE, seeingArcsec, clipMag }) {
+export function rankTargets({ samples, targets, sqm, cameraType, filters, frame, fRatio, minAlt, readNoise = 1.5, window, extraLines, maxSub, wellE, seeingArcsec, clipMag, entries = CATALOG }) {
   const natural = nanolambert(NATURAL_SQM)
   const pollution = Math.max(0, nanolambert(sqm) - natural)
   const available = CAMERA_FILTERS[cameraType].filter((f) => filters.includes(f))
   const dark = samples.filter((s) => s.sunAlt <= DARK_SUN_DEG && inWindow(s.time, window))
 
-  return CATALOG.flatMap((entry) => {
+  return entries.flatMap((entry) => {
     const target = lookupTarget(entry.name, targets)
     const kind = KINDS[entry.kind]
     const usable = dark.map((s) => {

@@ -28,6 +28,16 @@ bias frame. It says whether the exposure was long enough to swamp read noise,
 and compares the measured sky with what the planner expects. The files stay in
 the browser. See `web/src/subStats.js`.
 
+## Planning tools
+
+- **Clear-night odds:** replays the coming year with each of the last ten
+  years' cloud (Open-Meteo archive) to say when a target would be finished.
+- **Target calendar:** how much of a target each month usually gets done.
+- **Worth the drive?:** darker spots near you from the light pollution map,
+  weighed against the drive.
+
+See `web/src/season.js` and `web/src/darkSpots.js`.
+
 ## Setup
 
 Needs [uv](https://docs.astral.sh/uv/) and, for the web site, Node.js/npm.

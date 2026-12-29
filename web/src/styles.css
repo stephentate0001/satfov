@@ -666,3 +666,10 @@ table.eyepieces { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.eyepieces th, table.eyepieces td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--grid); }
 table.eyepieces tr.best td { font-weight: 700; color: var(--accent); }
 .gtile .disc { width: 38%; aspect-ratio: 1; border-radius: 50%; }
+
+/* === Planning tools ================================================ */
+.tabs { flex-wrap: wrap; }
+.tabs a { white-space: nowrap; }
+@media (min-width: 761px) { .tabs a { padding-left: 10px; padding-right: 10px; } }
+.bars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 6px 10px; align-items: center; font-size: 13px; }
+.bars i { display: block; height: 14px; border-radius: 3px; background: var(--series-1); }
