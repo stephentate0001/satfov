@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { darkerSpots, ROAD_FACTOR } from './darkSpots'
+import DriveMap, { EVEN, GAIN, LOSS, rgb } from './DriveMap'
 import { CAMERA_FILTERS, FILTERS, KINDS, speedup } from './planner'
 import { loadSettings } from './settings'
 
@@ -26,12 +27,16 @@ export default function Drive() {
 
   // Map against map: mixing in your own reading for home would skew the rest.
   const home = found?.home
-  const rows = found && found.spots.map((s) => {
-    const { sqm } = s
-    const drive = (2 * s.km * ROAD_FACTOR) / speed
-    const worth = session * speedup(home, sqm, kind, filter) // hours at home it equals
-    return { ...s, sqm, drive, worth, net: worth - session - drive }
-  })
+  // What a session at this distance and sky is worth, in hours at home.
+  const valueOf = useCallback((km, sqm) => {
+    const drive = (2 * km * ROAD_FACTOR) / speed
+    const worth = session * speedup(home, sqm, kind, filter)
+    return { drive, worth, net: worth - session - drive }
+  }, [home, session, speed, kind, filter])
+  const rows = found && found.spots.map((s) => ({ ...s, ...valueOf(s.km, s.sqm) }))
+  // The ends of the colour scale: the farthest drive for nothing, and the
+  // darkest spot found.
+  const range = rows && [-(2 * radius * ROAD_FACTOR) / speed, Math.max(0.1, ...rows.map((r) => r.net))]
   const best = rows?.reduce((a, b) => (b.net > a.net ? b : a), { net: 0 })
 
   const select = (label, value, set, options) => (
@@ -59,6 +64,21 @@ export default function Drive() {
       {!known && <p className="error">Enter your location on the Setup page.</p>}
       {error && <p className="error">{error}</p>}
       {known && !found && !error && <p className="muted">Reading the light pollution map…</p>}
+      {found && (
+        <section className="card">
+          <h2>Net hours gained or lost by driving</h2>
+          <DriveMap home={{ lat: Number(observer.lat), lon: Number(observer.lon) }} radius={radius}
+            valueOf={valueOf} range={range} best={best.km ? best : null} />
+          <div className="net-scale" style={{ background: `linear-gradient(to right, ${rgb(LOSS)}, ${rgb(EVEN)} ${(100 * -range[0]) / (range[1] - range[0])}%, ${rgb(GAIN)})` }} />
+          <div className="row muted" style={{ justifyContent: 'space-between' }}>
+            <span>Lose {(-range[0]).toFixed(1)} h</span><span>Grey: break even</span><span>Gain {range[1].toFixed(1)} h</span>
+          </div>
+          <p className="muted" style={{ marginBottom: 0 }}>
+            Point at or tap the map for the figures. The black dot is home and the gold dot the best value. Distances are
+            straight lines with 30% added for roads, so places across water are closer on the map than by car.
+          </p>
+        </section>
+      )}
       {rows && !rows.length && <p>Nowhere within {radius} km is noticeably darker than home ({home.toFixed(2)} mag/arcsec²).</p>}
       {rows?.length > 0 && (<>
         <section className="card">
