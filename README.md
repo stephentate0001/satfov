@@ -21,6 +21,13 @@ browser. Its object list and
 popularity tiers are in `web/src/tonightCatalog.js`, and the scoring, which
 uses rules of thumb, is in `web/src/planner.js`.
 
+## Check my sub
+
+Drop in one raw sub (16-bit FITS or uncompressed XISF) and a matching dark or
+bias frame. It says whether the exposure was long enough to swamp read noise,
+and compares the measured sky with what the planner expects. The files stay in
+the browser. See `web/src/subStats.js`.
+
 ## Setup
 
 Needs [uv](https://docs.astral.sh/uv/) and, for the web site, Node.js/npm.

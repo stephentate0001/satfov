@@ -47,7 +47,7 @@ const KINDS = {
   globular: { label: 'Globular cluster', faint: 0.2, broad: 0.9 },
 }
 
-const nanolambert = (mag) => 34.08 * Math.exp(20.7233 - 0.92104 * mag)
+export const nanolambert = (mag) => 34.08 * Math.exp(20.7233 - 0.92104 * mag)
 const airmass = (altDeg) => (1 - 0.96 * Math.cos(altDeg * DEG) ** 2) ** -0.5
 
 // Moonlight scattered towards a point, in nanolamberts.
@@ -61,33 +61,36 @@ export function moonlight(phaseAngle, moonAlt, alt, separation) {
     (1 - 10 ** (-0.4 * EXTINCTION * airmass(alt)))
 }
 
-function separationDeg(ra1, dec1, ra2, dec2) {
+export function separationDeg(ra1, dec1, ra2, dec2) {
   const c = Math.sin(dec1 * DEG) * Math.sin(dec2 * DEG) +
     Math.cos(dec1 * DEG) * Math.cos(dec2 * DEG) * Math.cos((ra1 - ra2) * DEG)
   return Math.acos(Math.max(-1, Math.min(1, c))) / DEG
+}
+
+// The Sun and Moon at one moment.
+export function skySample(observer, time) {
+  const look = (body) => {
+    const eq = Equator(body, time, observer, true, true)
+    return { eq, alt: Horizon(time, observer, eq.ra, eq.dec, 'normal').altitude }
+  }
+  const moonOfDate = look(Body.Moon)
+  const moon = Equator(Body.Moon, time, observer, false, true) // J2000, like the targets
+  return {
+    time, observer,
+    sunAlt: look(Body.Sun).alt,
+    moonAlt: moonOfDate.alt,
+    moonRa: moon.ra * 15,
+    moonDec: moon.dec,
+    phaseAngle: Illumination(Body.Moon, time).phase_angle,
+  }
 }
 
 // The Sun and Moon every few minutes, from noon on the chosen date to the next.
 export function nightSamples({ lat, lon, alt_m = 0 }, date) {
   const observer = new Observer(lat, lon, alt_m)
   const start = new Date(`${date}T12:00:00`)
-  return Array.from({ length: (24 * 60) / STEP_MIN + 1 }, (_, i) => {
-    const time = new Date(start.getTime() + i * STEP_MIN * 60000)
-    const look = (body) => {
-      const eq = Equator(body, time, observer, true, true)
-      return { eq, alt: Horizon(time, observer, eq.ra, eq.dec, 'normal').altitude }
-    }
-    const moonOfDate = look(Body.Moon)
-    const moon = Equator(Body.Moon, time, observer, false, true) // J2000, like the targets
-    return {
-      time, observer,
-      sunAlt: look(Body.Sun).alt,
-      moonAlt: moonOfDate.alt,
-      moonRa: moon.ra * 15,
-      moonDec: moon.dec,
-      phaseAngle: Illumination(Body.Moon, time).phase_angle,
-    }
-  })
+  return Array.from({ length: (24 * 60) / STEP_MIN + 1 }, (_, i) =>
+    skySample(observer, new Date(start.getTime() + i * STEP_MIN * 60000)))
 }
 
 // Whether a time falls in the chosen imaging hours ("HH:MM", may pass

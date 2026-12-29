@@ -15,7 +15,7 @@ const SUB_SECONDS = [30, 45, 60, 90, 120, 180, 240, 300, 600]
 export const CLIP_MAG = 12 // stars brighter than this are allowed to clip
 const OPTICS_BLUR_PX = 1.5 // the smallest a star gets, from optics and guiding
 const SHORT_SUBS = [5, 10, 15, 20]
-const SKY_OVER_READ = 10 // read noise then adds about 5% to the total noise
+export const SKY_OVER_READ = 10 // read noise then adds about 5% to the total noise
 const STAR_SECONDS = 30 // short, so star colours do not clip
 const EFFICIENCY = 0.85 // dithering, download, refocus and meridian flip
 export const ASSUMED_F = 5
@@ -26,7 +26,7 @@ export const apertureMm = ({ focalMm, fRatio }) => focalMm / fRatio
 const MIN_FILTER_HOURS = 1 // less than this on one filter is rarely worth it
 export const CLEAR_ENOUGH = 0.6
 
-const skyMagnitude = (nanolamberts) => (20.7233 - Math.log(nanolamberts / 34.08)) / 0.92104
+export const skyMagnitude = (nanolamberts) => (20.7233 - Math.log(nanolamberts / 34.08)) / 0.92104
 
 const erf = (x) => {
   const t = 1 / (1 + 0.3275911 * x)
@@ -44,12 +44,17 @@ export function starFillSeconds(key, { scale, focalMm, fRatio, wellE, seeingArcs
 // Seconds per sub-exposure for a sky of this brightness (nanolamberts).
 // The best exposure: long enough to swamp read noise, but stopping before
 // stars clip where the sensor's well depth is known.
-export function idealSub(key, sky, optics) {
-  const { scale, focalMm, fRatio, readNoise, wellE } = optics
+// Electrons per second each pixel collects from a sky of this brightness.
+export function skyElectrons(key, sky, { scale, focalMm, fRatio }) {
   const { band, qe } = OPTICS[key]
   const areaCm2 = Math.PI * (focalMm / fRatio / 20) ** 2
   // A magnitude-0 source gives about 1000 photons per second per cm² per Å.
-  const electrons = 1000 * 10 ** (-0.4 * skyMagnitude(sky)) * areaCm2 * band * scale ** 2 * qe
+  return 1000 * 10 ** (-0.4 * skyMagnitude(sky)) * areaCm2 * band * scale ** 2 * qe
+}
+
+export function idealSub(key, sky, optics) {
+  const { readNoise, wellE } = optics
+  const electrons = skyElectrons(key, sky, optics)
   const ideal = (SKY_OVER_READ * readNoise ** 2) / electrons
   const nearest = SUB_SECONDS.reduce((best, s) => (Math.abs(Math.log(s / ideal)) < Math.abs(Math.log(best / ideal)) ? s : best))
   if (!wellE) return nearest

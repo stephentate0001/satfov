@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import App from './App'
 import Setup from './Setup'
+import SubCheck from './SubCheck'
 import TabBar from './TabBar'
 import Tonight from './Tonight'
 import Visual from './Visual'
@@ -22,6 +23,7 @@ export default function Root() {
       {hash === '#/tonight' ? <Tonight />
         : hash === '#/visual' ? <Visual />
         : hash === '#/satfov' ? <App />
+        : hash === '#/check' ? <SubCheck />
         : hash === '#/map' ? <Suspense fallback={<p className="app muted">Loading the map…</p>}><LightMap /></Suspense>
         : <Setup />}
     </>
