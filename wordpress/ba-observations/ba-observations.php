@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Observation Log
  * Description: Visitors record observations, with photos. Each waits for approval. Put [observations] on a page.
- * Version: 1.0.0
+ * Version: 1.0.1
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -278,7 +278,7 @@ function baobs_list() {
 
 add_shortcode( 'observations', function () {
 	$style = '<style>.baobs-form label{display:block;margin:0 0 12px}.baobs-form input,.baobs-form textarea{display:block;width:100%;box-sizing:border-box}' .
-		'.baobs-hp{position:absolute;left:-9999px}.baobs-note{padding:10px;border:1px solid currentColor}.baobs-list article{border-top:1px solid #8884;padding:16px 0}' .
+		'.baobs-hp{position:absolute;left:-9999px}.baobs-form button{background:#fff!important;color:#14233c!important;border:1px solid #14233c!important;padding:10px 22px;cursor:pointer}.baobs-note{padding:10px;border:1px solid currentColor}.baobs-list article{border-top:1px solid #8884;padding:16px 0}' .
 		'.baobs-by{opacity:.75}.baobs-photos{display:flex;flex-wrap:wrap;gap:8px}.baobs-photos img{max-width:240px;height:auto}</style>';
 	return $style . baobs_form() . '<h2>Recent observations</h2>' . baobs_list();
 } );
