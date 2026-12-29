@@ -142,34 +142,39 @@ ax.set_title("Nights with under 25% cloud, by month and year", loc="left", fonts
 fig.text(.99, .01, "* December 2026 runs to the 23rd only", ha="right", fontsize=8, color=INK)
 save(fig, "5_clear_nights_by_month.png")
 
-# 6: as figure 5, Friday and Saturday evenings only, with yearly totals
-wk = [r for r in rows if r[0].weekday() in (4, 5)]
-grid = [[sum(r[1] < 25 for r in wk if (r[0].year, r[0].month) == (y, m)) for m in range(1, 13)] for y in years]
-totals = [sum(row) for row in grid]
-nights = [sum(r[0].year == y for r in wk) for y in years]
-grid.append([st.mean(row[m] for row in grid) for m in range(12)])
-top = max(map(max, grid))
-fig, ax = plt.subplots(figsize=(13, 6.5), dpi=150)
-ax.imshow(grid, cmap=LinearSegmentedColormap.from_list("blues", ["#eef5fd", "#2a78d6", "#0d366b"]), vmin=0, vmax=top, aspect="auto")
-for i, row in enumerate(grid):
-    for j, v in enumerate(row):
-        text = f"{v:.1f}" if i == len(years) else f"{v}"
-        if i == len(years) - 1 and j == 11:
-            text += "*"
-        ax.text(j, i, text, ha="center", va="center", color="white" if v > top * .45 else "black")
-for i, (t, n) in enumerate(zip(totals, nights)):
-    ax.text(12.6, i, f"{t} of {n}", ha="center", va="center", fontweight="bold")
-ax.text(12.6, len(years), f"{st.mean(totals):.1f}", ha="center", va="center", fontweight="bold")
-ax.text(12.6, -.8, "Year total", ha="center", va="center", color=INK)
-ax.set_xlim(-.5, 13.3)
-ax.set_xticks(range(12), calendar.month_abbr[1:])
-ax.set_yticks(range(len(grid)), [str(y) for y in years] + ["Average"])
-ax.set_xticks([k - .5 for k in range(1, 13)], minor=True)
-ax.set_yticks([k - .5 for k in range(1, len(grid))], minor=True)
-ax.grid(which="minor", color="white", linewidth=2)
-ax.axhline(len(years) - .5, color="white", linewidth=8)
-ax.tick_params(which="both", length=0, labelcolor=INK)
-ax.spines[:].set_visible(False)
-ax.set_title("Friday and Saturday nights with under 25% cloud", loc="left", fontsize=13, pad=26)
-fig.text(.99, .01, "* December 2026 runs to the 23rd only", ha="right", fontsize=8, color=INK)
-save(fig, "6_weekend_clear_nights.png")
+# 6 and 7: as figure 5, for a chosen set of nights, with yearly totals
+def weekend_grid(wk, title, filename):
+    grid = [[sum(r[1] < 25 for r in wk if (r[0].year, r[0].month) == (y, m)) for m in range(1, 13)] for y in years]
+    totals = [sum(row) for row in grid]
+    nights = [sum(r[0].year == y for r in wk) for y in years]
+    grid.append([st.mean(row[m] for row in grid) for m in range(12)])
+    top = max(map(max, grid))
+    fig, ax = plt.subplots(figsize=(13, 6.5), dpi=150)
+    ax.imshow(grid, cmap=LinearSegmentedColormap.from_list("blues", ["#eef5fd", "#2a78d6", "#0d366b"]), vmin=0, vmax=top, aspect="auto")
+    for i, row in enumerate(grid):
+        for j, v in enumerate(row):
+            text = f"{v:.1f}" if i == len(years) else f"{v}"
+            if i == len(years) - 1 and j == 11:
+                text += "*"
+            ax.text(j, i, text, ha="center", va="center", color="white" if v > top * .45 else "black")
+    for i, (t, n) in enumerate(zip(totals, nights)):
+        ax.text(12.6, i, f"{t} of {n}", ha="center", va="center", fontweight="bold")
+    ax.text(12.6, len(years), f"{st.mean(totals):.1f}", ha="center", va="center", fontweight="bold")
+    ax.text(12.6, -.8, "Year total", ha="center", va="center", color=INK)
+    ax.set_xlim(-.5, 13.3)
+    ax.set_xticks(range(12), calendar.month_abbr[1:])
+    ax.set_yticks(range(len(grid)), [str(y) for y in years] + ["Average"])
+    ax.set_xticks([k - .5 for k in range(1, 13)], minor=True)
+    ax.set_yticks([k - .5 for k in range(1, len(grid))], minor=True)
+    ax.grid(which="minor", color="white", linewidth=2)
+    ax.axhline(len(years) - .5, color="white", linewidth=8)
+    ax.tick_params(which="both", length=0, labelcolor=INK)
+    ax.spines[:].set_visible(False)
+    ax.set_title(title, loc="left", fontsize=13, pad=26)
+    fig.text(.99, .01, "* December 2026 runs to the 23rd only", ha="right", fontsize=8, color=INK)
+    save(fig, filename)
+
+weekend = [r for r in rows if r[0].weekday() in (4, 5)]
+weekend_grid(weekend, "Friday and Saturday nights with under 25% cloud", "6_weekend_clear_nights.png")
+weekend_grid(near(weekend, 7)[1], "Friday and Saturday nights under 25% cloud, more than 7 days from full moon",
+             "7_weekend_dark_clear_nights.png")
