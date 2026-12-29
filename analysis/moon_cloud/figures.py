@@ -1,0 +1,109 @@
+"""Night cloud cover near Barrie against moon phase.
+
+Run: uv run --with matplotlib python analysis/moon_cloud/figures.py
+Cloud is Open-Meteo's ERA5 reconstruction, 9 pm to 4 am; moon age uses the
+mean lunar month, so phase dates can be out by several hours.
+"""
+import csv, datetime as dt, json, statistics as st, urllib.request
+from pathlib import Path
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+HERE = Path(__file__).parent
+DATA = HERE / "nightly_cloud.csv"
+MONTH = 29.530588853
+NEW_MOON = dt.datetime(2000, 1, 6, 18, 14)  # UTC
+BLUE, ORANGE, INK, GRID = "#2a78d6", "#eb6834", "#52514e", "#e4e3df"
+
+def download():
+    url = ("https://archive-api.open-meteo.com/v1/archive?latitude=44.39&longitude=-79.69"
+           "&timezone=America%2FToronto&start_date=2016-12-29&end_date=2026-12-24&hourly=cloud_cover")
+    h = json.load(urllib.request.urlopen(url, timeout=300))["hourly"]
+    nights = {}
+    for t, c in zip(h["time"], h["cloud_cover"]):
+        x = dt.datetime.fromisoformat(t)
+        if c is not None and (x.hour >= 21 or x.hour < 4):
+            nights.setdefault((x - dt.timedelta(hours=12)).date(), []).append(c)
+    with DATA.open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["evening", "cloud_percent", "moon_age_days"])
+        for d in sorted(nights):
+            if len(nights[d]) >= 6:
+                mid = dt.datetime.combine(d, dt.time()) + dt.timedelta(days=1, hours=5)  # UTC
+                age = (mid - NEW_MOON).total_seconds() / 86400 % MONTH
+                w.writerow([d, round(st.mean(nights[d]), 1), round(age, 2)])
+
+def near(rows, days):
+    a = [r for r in rows if abs(r[2] - MONTH / 2) <= days]
+    b = [r for r in rows if abs(r[2] - MONTH / 2) > days]
+    return a, b
+
+def axes(title, ylabel, width=9):
+    fig, ax = plt.subplots(figsize=(width, 5), dpi=150)
+    ax.set_title(title, loc="left", fontsize=13, pad=14)
+    ax.set_ylabel(ylabel, color=INK)
+    ax.spines[["top", "right", "left"]].set_visible(False)
+    ax.tick_params(length=0, labelcolor=INK)
+    ax.yaxis.grid(True, color=GRID)
+    ax.set_axisbelow(True)
+    return fig, ax
+
+def save(fig, name):
+    fig.text(0.01, 0.01, "Barrie area, Dec 2016 to Dec 2026, 9 pm to 4 am. ERA5 model estimate via Open-Meteo.",
+             fontsize=8, color=INK)
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    fig.savefig(HERE / name)
+    plt.close(fig)
+
+if not DATA.exists():
+    download()
+with DATA.open() as f:
+    rows = [(dt.date.fromisoformat(r["evening"]), float(r["cloud_percent"]), float(r["moon_age_days"]))
+            for r in csv.DictReader(f)]
+
+# 1: share of nights in each sky class, +/-2 and +/-7 days
+fig, axs = plt.subplots(1, 2, figsize=(11, 5), dpi=150, sharey=True)
+for ax, days in zip(axs, (2, 7)):
+    for i, (group, color, label) in enumerate(zip(near(rows, days), (BLUE, ORANGE), ("Near full moon", "All other nights"))):
+        v = [r[1] for r in group]
+        shares = [100 * sum(x < 25 for x in v) / len(v), 100 * sum(25 <= x <= 75 for x in v) / len(v),
+                  100 * sum(x > 75 for x in v) / len(v)]
+        bars = ax.bar([k + (i - .5) * .38 for k in range(3)], shares, .36, color=color, label=label)
+        ax.bar_label(bars, fmt="%.1f%%", fontsize=9, color=INK, padding=2)
+    a, b = near(rows, days)
+    ax.set_title(f"Full moon ± {days} days ({len(a):,} vs {len(b):,} nights)", fontsize=11)
+    ax.set_xticks(range(3), ["Mostly clear\n(under 25%)", "In between", "Mostly cloudy\n(over 75%)"])
+    ax.spines[["top", "right", "left"]].set_visible(False)
+    ax.tick_params(length=0, labelcolor=INK)
+    ax.yaxis.grid(True, color=GRID)
+    ax.set_axisbelow(True)
+    ax.set_ylim(0, 60)
+axs[0].set_ylabel("Percent of nights in the group", color=INK)
+axs[0].legend(frameon=False, loc="upper left")
+fig.suptitle("Sky conditions near full moon look much like other nights", x=0.01, ha="left", fontsize=13)
+save(fig, "1_sky_conditions.png")
+
+# 2: average cloud by phase
+names = ["New", "Waxing\ncrescent", "First\nquarter", "Waxing\ngibbous", "Full", "Waning\ngibbous", "Last\nquarter", "Waning\ncrescent"]
+means = [st.mean(r[1] for r in rows if int(r[2] / MONTH * 8 + .5) % 8 == p) for p in range(8)]
+fig, ax = axes("Average night cloud cover by moon phase", "Average sky covered (%)")
+bars = ax.bar(names, means, .6, color=BLUE)
+ax.bar_label(bars, fmt="%.0f%%", color=INK, padding=2)
+ax.set_ylim(0, 80)
+save(fig, "2_cloud_by_phase.png")
+
+# 3: difference by year, +/-2 days
+years, diffs = [], []
+for y in range(2017, 2027):
+    a, b = near([r for r in rows if r[0].year == y], 2)
+    years.append(str(y))
+    diffs.append(st.mean(r[1] for r in a) - st.mean(r[1] for r in b))
+fig, ax = axes("Full moon ± 2 days minus other nights, by year", "Difference in average cloud (points)")
+bars = ax.bar(years, diffs, .6, color=[BLUE if d < 0 else ORANGE for d in diffs])
+ax.bar_label(bars, fmt="%+.1f", color=INK, padding=2)
+ax.axhline(0, color=INK, linewidth=1)
+ax.set_ylim(-14, 14)
+ax.text(.01, .96, "Above zero: cloudier near full moon", transform=ax.transAxes, fontsize=9, color=INK)
+ax.text(.01, .03, "Below zero: clearer near full moon", transform=ax.transAxes, fontsize=9, color=INK)
+save(fig, "3_by_year.png")
