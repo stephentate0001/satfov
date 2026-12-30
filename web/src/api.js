@@ -1,4 +1,4 @@
-import { commonKey, normalizeName, setupFov } from './staticSearch'
+import { matchTargets, setupFov } from './staticSearch'
 
 let camerasPromise
 let targetsPromise
@@ -33,30 +33,7 @@ export const getStatus = async () => {
 export const getCameras = async () => getCamerasData()
 export const getTargets = async () => getTargetsData()
 
-// Type-ahead, as in satfov/targets.py: exact match, then designation prefixes
-// (Messier first), then common names containing the query.
-export const findTargets = async (q, limit = 8) => {
-  const targets = await getTargetsData()
-  const key = normalizeName(q)
-  const ck = commonKey(q)
-  if (!key) return []
-  const rank = (t) => {
-    if (t.keys.includes(key) || t.common_keys.includes(ck)) return [0, 0]
-    if (t.keys.some((k) => k.startsWith(key))) {
-      if (t.messier && key.startsWith('M')) return [1, t.messier]
-      const order = ['M', 'NGC', 'IC'].indexOf(t.name.match(/^[A-Za-z]*/)[0].toUpperCase())
-      return [2, (order < 0 ? 3 : order) * 100 + t.name.length]
-    }
-    if (ck.length >= 3 && t.common_keys.some((k) => k.includes(ck))) return [3, 0]
-    return null
-  }
-  return targets
-    .map((t) => [rank(t), t])
-    .filter(([r]) => r)
-    .sort(([a, x], [b, y]) => a[0] - b[0] || a[1] - b[1] || x.name.localeCompare(y.name))
-    .slice(0, limit)
-    .map(([, t]) => t)
-}
+export const findTargets = async (q, limit = 8) => matchTargets(q, await getTargetsData(), limit)
 
 export const getFov = async (setup) => setupFov(setup, await getCamerasData())
 

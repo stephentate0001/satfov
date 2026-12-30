@@ -61,7 +61,7 @@ const ZONES = { galaxy: [[1, 1], [0.5, 0.35]], globular: [[1, 1], [0.5, 0.3]] }
 function parts(entry, target) {
   const nebula = NEBULA[entry.name]
   if (nebula) return { list: [{ mu: nebula[0], area: ellipse(nebula[1], nebula[2]) }], size: Math.max(nebula[1], nebula[2]) }
-  const mag = MAGNITUDE[entry.name]
+  const mag = MAGNITUDE[entry.name] ?? (entry.searched ? target.v_mag ?? undefined : undefined)
   const major = entry.size || target.major_axis_arcmin || 5
   if (mag === undefined) return { list: [], size: major }
   const minor = major * Math.min(1, (target.minor_axis_arcmin || target.major_axis_arcmin || 1) / (target.major_axis_arcmin || 1))
@@ -180,10 +180,10 @@ function planets({ samples, scope, minAlt, window }) {
   })
 }
 
-export function rankVisual({ samples, targets, sqm, setup, minAlt, window }) {
+export function rankVisual({ samples, targets, sqm, setup, minAlt, window, entries }) {
   const scope = telescope(setup)
   const dark = samples.filter((s) => s.sunAlt <= DARK_SUN_DEG && inWindow(s.time, window))
-  const deep = CATALOG.flatMap((entry) => {
+  const deep = (entries || CATALOG).flatMap((entry) => {
     const target = lookupTarget(entry.name, targets)
     const position = (s) => ({ alt: Horizon(s.time, s.observer, target.ra_deg / 15, target.dec_deg, 'normal').altitude })
     const usable = dark.map((s) => {
@@ -200,13 +200,15 @@ export function rankVisual({ samples, targets, sqm, setup, minAlt, window }) {
     const best = usable.reduce((a, b) => (quality(b) > quality(a) ? b : a))
     const extinction = EXTINCTION * (airmass(best.alt) - 1)
     const object = parts(entry, target)
+    // Without a brightness figure there is nothing to judge a searched object by.
+    if (entry.searched && (entry.kind === 'open' || !object.list.length)) return []
     const reward = REWARD[entry.name] || 2
     const chosen = pick(views(entry, object, scope, best.sky, extinction), reward, best.alt)
-    if (chosen.best.score < 5) return []
+    if (chosen.best.score < 5 && !entry.searched) return []
     const resolves = entry.kind === 'globular' && chosen.views.some((v) => v.limit >= BRIGHTEST_STAR[entry.name] + 1)
     return [result(entry, {
       label: target.label, kind: KIND[entry.kind], ra: target.ra_deg, dec: target.dec_deg, size: object.size,
-      mag: MAGNITUDE[entry.name], estimated: Boolean(NEBULA[entry.name]),
+      mag: MAGNITUDE[entry.name] ?? target.v_mag, estimated: Boolean(NEBULA[entry.name]),
       note: [NOTES[entry.name], resolves && 'Your telescope should resolve some of its stars.'].filter(Boolean).join(' '),
       reward, score: chosen.best.score, ...chosen, bestTime: best.s.time,
       parts: { sky: best.sky, altitude: best.alt, mu: NEBULA[entry.name]?.[0] ?? object.list[0]?.mu,
@@ -214,7 +216,7 @@ export function rankVisual({ samples, targets, sqm, setup, minAlt, window }) {
         height: Math.sin(best.alt * DEG) ** 0.25, fit: chosen.best.fit },
     }, usable, samples, position)]
   })
-  return [...planets({ samples, scope, minAlt, window }), ...deep].sort((a, b) => b.score - a.score)
+  return [...(entries ? [] : planets({ samples, scope, minAlt, window })), ...deep].sort((a, b) => b.score - a.score)
 }
 
 const KIND = { galaxy: 'Galaxy', reflection: 'Reflection nebula', dark: 'Dark nebula', emission: 'Emission nebula',

@@ -1,6 +1,6 @@
 import ThemeToggle from './ThemeToggle'
 
-const TABS = [['#/', 'Setup'], ['#/map', 'Map'], ['#/tonight', 'Imaging Targets'], ['#/visual', 'Visual Targets'], ['#/odds', 'Clear-night odds'], ['#/calendar', 'Target calendar'], ['#/drive', 'Worth the drive?'],
+const TABS = [['#/', 'Setup'], ['#/map', 'Map'], ['#/tonight', 'Imaging Targets'], ['#/visual', 'Visual Targets'], ['#/calendar', 'Target calendar'], ['#/drive', 'Worth the drive?'],
   ['#/check', 'Check my sub'], ['#/satfov', 'Satellites']]
 
 export default function TabBar({ hash }) {

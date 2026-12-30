@@ -4,7 +4,7 @@
 
 import { Body, Equator, Horizon, Illumination, MoonPhase, Observer } from 'astronomy-engine'
 import { apertureMm, ASSUMED_F, imagingPlan, REF_APERTURE_MM } from './schedule.js'
-import { lookupTarget } from './staticSearch.js'
+import { lookupTarget, matchTargets } from './staticSearch.js'
 import { CATALOG } from './tonightCatalog.js'
 
 const DEG = Math.PI / 180
@@ -140,6 +140,24 @@ export function entryFor(target, targets) {
   return kind ? { name: target.name, kind, lines, tier: 'rare', guessed: true } : null
 }
 
+// Objects beyond the planner's list that a search names, plus the one chosen.
+// unsupported: matches, such as stars, that there is no rule of thumb for.
+export function searchEntries(query, selected, targets) {
+  const text = query.trim()
+  // A bare number is taken as an NGC or IC number.
+  const found = text.length < 2 ? [] : /^\d+$/.test(text)
+    ? ['NGC', 'IC'].flatMap((p) => matchTargets(p + text, targets, 4))
+    : matchTargets(text, targets, 8)
+  if (selected) found.push(...targets.filter((t) => t.name === selected))
+  const entries = new Map(), unsupported = []
+  for (const target of found) {
+    const entry = entryFor(target, targets)
+    if (!entry) unsupported.push(target)
+    else if (entry.guessed) entries.set(entry.name, { ...entry, tier: 'search', searched: true })
+  }
+  return { entries: [...entries.values()], unsupported }
+}
+
 // How many times longer the same picture takes under sky a than under sky b.
 export function speedup(sqmHome, sqmThere, kind, filter) {
   const natural = nanolambert(NATURAL_SQM)
@@ -199,7 +217,7 @@ export function rankTargets({ samples, targets, sqm, cameraType, filters, frame,
       ? apertureMm({ focalMm: frame.effective_focal_mm, fRatio: fRatio || ASSUMED_F }) : REF_APERTURE_MM
     const grasp = Math.max(0.5, Math.min(3, aperture / REF_APERTURE_MM))
     const score = Math.round(100 * (1 - Math.exp(-best.hours * grasp / 2.5)) * fit.factor)
-    if (score < 5) return []
+    if (score < 5 && !entry.searched) return [] // a searched object is shown however poor
 
     let good = results.filter((r) => r.hours >= 0.6 * best.hours)
     // A narrowband picture wants every line worth having. Faint ones go last,

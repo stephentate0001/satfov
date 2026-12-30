@@ -30,9 +30,8 @@ the browser. See `web/src/subStats.js`.
 
 ## Planning tools
 
-- **Clear-night odds:** replays the coming year with each of the last ten
-  years' cloud (Open-Meteo archive) to say when a target would be finished.
-- **Target calendar:** how much of a target each month usually gets done.
+- **Target calendar:** how much of a target each month usually gets done,
+  allowing for past cloud (Open-Meteo archive).
 - **Worth the drive?:** darker spots near you from the light pollution map,
   weighed against the drive.
 

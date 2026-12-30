@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getTargets } from './api'
 import LogButton from './LogButton'
+import { explainMiss } from './searchMiss'
 import { dayName, GalleryTile, Modal, PLANET_COLOUR, SessionNights, TierBar, time } from './Gallery'
 import { clearShare, combineNights, day, getCloud, nightDates } from './nights'
-import { inWindow, nightSamples, summariseNight } from './planner'
+import { inWindow, nightSamples, searchEntries, summariseNight } from './planner'
 import { loadSettings, saveSettings, skySqm } from './settings'
-import { lookupTarget } from './staticSearch'
 import { AltitudeChart, ScoreGauge, SkyImage } from './TargetGraphics'
-import { CATALOG } from './tonightCatalog'
 import { missingVisual, rankVisual, telescope } from './visualPlanner'
 
 const TIERS = [['common', 'Common'], ['less', 'Less often'], ['rare', 'Rare']]
@@ -173,7 +172,7 @@ export default function Visual() {
   const setTimes = (change) => setSettings((s) => ({ ...s, sky: { ...s.sky, ...change } }))
   const hours = useMemo(() => ({ start: sky.startTime, end: sky.endTime }), [sky])
   const problem = missing(settings)
-  const nights = useMemo(() => {
+  const listedNights = useMemo(() => {
     if (!targets || problem) return null
     const today = day(new Date())
     const where = { lat: Number(observer.lat), lon: Number(observer.lon), alt_m: Number(observer.alt_m) || 0 }
@@ -183,6 +182,12 @@ export default function Visual() {
         setup, minAlt: Number(sky.minAlt) || 0, window: hours }) }
     })
   }, [targets, problem, observer, setup, sky, hours])
+  // Searched objects outside the list are judged on top, for the same nights.
+  const extra = useMemo(() => targets && searchEntries(query, sel, targets), [targets, query, sel])
+  const extraKey = extra?.entries.map((e) => e.name).join()
+  const nights = useMemo(() => listedNights && (!extraKey ? listedNights : listedNights.map((n) => ({ ...n,
+    ranked: [...n.ranked, ...rankVisual({ samples: n.samples, targets, sqm: skySqm(sky), setup,
+      minAlt: Number(sky.minAlt) || 0, window: hours, entries: extra.entries })] }))), [listedNights, extraKey])
   // Clouds matter for any hour you look, so this uses the same session times.
   const clear = useMemo(() => nights?.map((n) => clearShare(cloud, n.samples.filter((s) => inWindow(s.time, hours)), hours)), [nights, cloud, hours])
   const chosen = nights?.find((n) => n.date === picked)
@@ -200,9 +205,10 @@ export default function Visual() {
   }
 
   const wanted = squash(query)
-  const found = wanted && ranked ? ranked.filter((r) => squash(`${r.name} ${r.label}`).includes(wanted)) : []
-  const listed = wanted && ranked && !found.length
-    ? CATALOG.map((c) => lookupTarget(c.name, targets)).filter((t) => squash(t.label).includes(wanted)) : []
+  const matched = new Set(wanted ? extra?.entries.map((e) => e.name) : [])
+  const found = wanted && ranked ? ranked.filter((r) => matched.has(r.name) || squash(`${r.name} ${r.label}`).includes(wanted)) : []
+  const missed = wanted && ranked && !found.length ? explainMiss(query, extra, targets,
+    'not visible with your telescope, sky and hours, or there is no brightness figure to judge it by') : ''
   const counts = {}
   ranked?.forEach((r) => { counts[r.tier] = (counts[r.tier] || 0) + 1 })
   const list = ranked?.filter((r) => r.tier === tier) || []
@@ -236,9 +242,7 @@ export default function Visual() {
             {wanted ? (
               <section>
                 <div className="tiles-g">{found.map(tile)}</div>
-                {!found.length && <p className="muted">{listed.length
-                  ? `${listed.slice(0, 3).map((t) => t.label).join(', ')}: not visible with your telescope, sky and hours.`
-                  : 'Not in the target list.'}</p>}
+                {missed && <p className="muted">{missed}</p>}
               </section>
             ) : (
               <section>

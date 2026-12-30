@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import App from './App'
 import Calendar from './Calendar'
 import Drive from './Drive'
-import Odds from './Odds'
 import Setup from './Setup'
 import SubCheck from './SubCheck'
 import TabBar from './TabBar'
@@ -27,7 +26,6 @@ export default function Root() {
         : hash === '#/visual' ? <Visual />
         : hash === '#/satfov' ? <App />
         : hash === '#/check' ? <SubCheck />
-        : hash === '#/odds' ? <Odds />
         : hash === '#/calendar' ? <Calendar />
         : hash === '#/drive' ? <Drive />
         : hash === '#/map' ? <Suspense fallback={<p className="app muted">Loading the map…</p>}><LightMap /></Suspense>

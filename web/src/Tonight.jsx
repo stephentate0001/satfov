@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getCameras, getTargets } from './api'
 import { clearShare, combineNights, day, getCloud, nightDates, planNights } from './nights'
-import { FILTERS } from './planner'
-import { lookupTarget } from './staticSearch'
-import { CATALOG } from './tonightCatalog'
+import { FILTERS, rankTargets, searchEntries } from './planner'
 import { frameFor, loadSettings, missing, saveSettings, setTarget, skySqm, wellDepth } from './settings'
 import Trails, { isLit } from './Trails'
 import LogButton from './LogButton'
+import { explainMiss } from './searchMiss'
 import TrailOverlay from './TrailOverlay'
 import ScoreBreakdown from './ScoreBreakdown'
 import { dayName, GalleryTile, Modal, pct, SessionNights, TierBar, time } from './Gallery'
@@ -167,17 +166,21 @@ export default function Tonight() {
 
   const frame = useMemo(() => data && frameFor(setup, data.cameras), [data, setup])
   const problem = data ? missing(settings, frame) : ''
-  const nights = useMemo(() => {
-    if (!data || problem) return null
+  const options = useMemo(() => (!data || problem ? null : { targets: data.targets, sqm: skySqm(sky), cameraType: sky.cameraType,
+    filters: sky.filters[sky.cameraType], frame, fRatio: frame.f_ratio, minAlt: Number(sky.minAlt) || 0,
+    readNoise: Number(sky.readNoise) || 1.5, window: hours, extraLines: sky.extraLines, maxSub: sky.maxSub, clipMag: sky.clipMag,
+    wellE: wellDepth(sky, setup, data.cameras), seeingArcsec: Number(setup.seeing_arcsec) || 2 }), [data, problem, frame, sky, setup, hours])
+  const listedNights = useMemo(() => {
+    if (!options) return null
     const today = day(new Date())
     return planNights(nightDates(sky.firstNight > today ? sky.firstNight : today, sky.nights),
-      { lat: Number(observer.lat), lon: Number(observer.lon), alt_m: Number(observer.alt_m) || 0 },
-      { targets: data.targets, sqm: skySqm(sky), cameraType: sky.cameraType, filters: sky.filters[sky.cameraType],
-        frame, fRatio: frame.f_ratio, minAlt: Number(sky.minAlt) || 0, readNoise: Number(sky.readNoise) || 1.5,
-        window: hours, extraLines: sky.extraLines,
-        maxSub: sky.maxSub, clipMag: sky.clipMag,
-        wellE: wellDepth(sky, setup, data.cameras), seeingArcsec: Number(setup.seeing_arcsec) || 2 })
-  }, [data, problem, frame, observer, sky, hours])
+      { lat: Number(observer.lat), lon: Number(observer.lon), alt_m: Number(observer.alt_m) || 0 }, options)
+  }, [options, observer])
+  // Searched objects outside the list are planned on top, for the same nights.
+  const extra = useMemo(() => data && searchEntries(query, sel, data.targets), [data, query, sel])
+  const extraKey = extra?.entries.map((e) => e.name).join()
+  const nights = useMemo(() => listedNights && (!extraKey ? listedNights : listedNights.map((n) => ({ ...n,
+    ranked: [...n.ranked, ...rankTargets({ ...options, samples: n.samples, entries: extra.entries })] }))), [listedNights, extraKey])
   const clear = useMemo(() => nights?.map((n) => clearShare(cloud, n.samples, hours)), [nights, cloud, hours])
   const chosen = nights?.find((n) => n.date === picked)
   const ranked = useMemo(() => nights && (chosen ? chosen.ranked : combineNights(nights, clear)), [nights, chosen, clear])
@@ -190,10 +193,11 @@ export default function Tonight() {
 
   const target = ranked?.find((r) => r.name === sel)
   const wanted = squash(query)
-  const found = wanted && ranked ? ranked.filter((r) => squash(`${r.name} ${r.label}`).includes(wanted)) : []
-  // A listed object that didn't rank is one that can't be done as things stand.
-  const impossible = wanted && ranked && !found.length
-    ? CATALOG.map((c) => lookupTarget(c.name, data.targets)).filter((t) => squash(t.label).includes(wanted)) : []
+  const matched = new Set(wanted ? extra?.entries.map((e) => e.name) : [])
+  const found = wanted && ranked ? ranked.filter((r) => matched.has(r.name) || squash(`${r.name} ${r.label}`).includes(wanted)) : []
+  // Why a search shows nothing.
+  const missed = wanted && ranked && !found.length ? explainMiss(query, extra, data.targets,
+    `not possible with your hours, filters and altitude limit${chosen ? ' on this night' : ''}`) : ''
   const tile = (r) => <GalleryTile key={r.name} r={r} active={sel === r.name} onSelect={() => choose(r.name)} />
   const counts = {}
   ranked?.forEach((r) => { counts[r.tier] = (counts[r.tier] || 0) + 1 })
@@ -237,9 +241,7 @@ export default function Tonight() {
             {wanted ? (
               <section>
                 <div className="tiles-g">{found.map(tile)}</div>
-                {!found.length && <p className="muted">{impossible.length
-                  ? `${impossible.slice(0, 3).map((t) => t.label).join(', ')}: in the list, but not possible with your hours, filters and altitude limit${chosen ? ' on this night' : ''}.`
-                  : 'Not in the target list.'}</p>}
+                {missed && <p className="muted">{missed}</p>}
               </section>
             ) : (
               <section>

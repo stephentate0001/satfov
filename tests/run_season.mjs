@@ -1,5 +1,5 @@
-// Replays a made-up project against made-up weather and prints the result.
-import { clearChances, quantile, replay } from '../web/src/season.js'
+// Runs the planning arithmetic against made-up weather and prints the result.
+import { clearChances } from '../web/src/season.js'
 import { entryFor, speedup } from '../web/src/planner.js'
 import { readFileSync } from 'node:fs'
 
@@ -18,9 +18,6 @@ const history = { first: 2025, last: 2026, cloud }
 const find = (name) => targets.find((t) => t.name === name)
 process.stdout.write(JSON.stringify({
   chances: clearChances(nights, history),
-  trials: replay(nights, history, {}),
-  deep: replay(nights, history, { goal: 2 }),
-  median: quantile([5, 1, 9, 3], 0.5),
   galaxy: speedup(19, 21.5, 'galaxy', 'L'), narrow: speedup(19, 21.5, 'emission', 'Ha'),
   entries: ['NGC0224', 'NGC7814'].map((n) => entryFor(find(n), targets)),
 }))
