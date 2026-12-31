@@ -6,6 +6,8 @@ __pycache__/
 node_modules/
 web/dist/
 web/public/*.json
+# Downloads and per-frame records from the weather tests; never commit them.
+weather/cache/
 satfov/web_dist/*.json
 
 # Copied from web/public by the web build.

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getCameras, getTargets } from './api'
-import { clearShare, combineNights, day, getCloud, nightDates, planNights } from './nights'
+import { combineNights, day, getCloud, nightDates, nightOutlook, planNights } from './nights'
 import { FILTERS, rankTargets, searchEntries } from './planner'
 import { frameFor, loadSettings, missing, saveSettings, setTarget, skySqm, wellDepth } from './settings'
 import Trails, { isLit } from './Trails'
@@ -181,7 +181,8 @@ export default function Tonight() {
   const extraKey = extra?.entries.map((e) => e.name).join()
   const nights = useMemo(() => listedNights && (!extraKey ? listedNights : listedNights.map((n) => ({ ...n,
     ranked: [...n.ranked, ...rankTargets({ ...options, samples: n.samples, entries: extra.entries })] }))), [listedNights, extraKey])
-  const clear = useMemo(() => nights?.map((n) => clearShare(cloud, n.samples, hours)), [nights, cloud, hours])
+  const outlooks = useMemo(() => nights?.map((n) => nightOutlook(cloud, n.date, n.samples, hours)), [nights, cloud, hours])
+  const clear = useMemo(() => outlooks?.map((o) => o?.clear ?? null), [outlooks])
   const chosen = nights?.find((n) => n.date === picked)
   const ranked = useMemo(() => nights && (chosen ? chosen.ranked : combineNights(nights, clear)), [nights, chosen, clear])
   const shown = chosen || nights?.[0]
@@ -226,7 +227,7 @@ export default function Tonight() {
       </header>
 
       <SessionNights sky={sky} setTimes={setTimes} nights={nights} chosen={chosen} picked={picked} setPicked={setPicked}
-        clear={clear} lat={observer.lat} />
+        outlooks={outlooks} lat={observer.lat} />
 
       {cloudError && <p className="muted">{cloudError}</p>}
       {(error || problem) && <div className="error">{error || problem}</div>}
@@ -271,7 +272,8 @@ export default function Tonight() {
       <footer className="astro-ft">
         Images: <a href="https://alasky.cds.unistra.fr/hips-image-services/hips2fits">hips2fits</a> (CDS, Strasbourg),
         from the Digitized Sky Survey (STScI), DSS2 colour composite by CDS. Survey pictures look different from your own.{' '}
-        Cloud forecast: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), up to 16 days ahead.{' '}
+        Cloud forecast: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), up to 16 days ahead. Within 200 km of
+        Barrie the next seven nights use a sky score, a blend of weather models fitted to satellite records.{' '}
         Object data: <a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a> by Mattia Verga, CC BY-SA 4.0.
       </footer>
     </div>

@@ -3,7 +3,7 @@ import { getTargets } from './api'
 import LogButton from './LogButton'
 import { explainMiss } from './searchMiss'
 import { dayName, GalleryTile, Modal, PLANET_COLOUR, SessionNights, TierBar, time } from './Gallery'
-import { clearShare, combineNights, day, getCloud, nightDates } from './nights'
+import { combineNights, day, getCloud, nightDates, nightOutlook } from './nights'
 import { inWindow, nightSamples, searchEntries, summariseNight } from './planner'
 import { loadSettings, saveSettings, skySqm } from './settings'
 import { AltitudeChart, ScoreGauge, SkyImage } from './TargetGraphics'
@@ -189,7 +189,8 @@ export default function Visual() {
     ranked: [...n.ranked, ...rankVisual({ samples: n.samples, targets, sqm: skySqm(sky), setup,
       minAlt: Number(sky.minAlt) || 0, window: hours, entries: extra.entries })] }))), [listedNights, extraKey])
   // Clouds matter for any hour you look, so this uses the same session times.
-  const clear = useMemo(() => nights?.map((n) => clearShare(cloud, n.samples.filter((s) => inWindow(s.time, hours)), hours)), [nights, cloud, hours])
+  const outlooks = useMemo(() => nights?.map((n) => nightOutlook(cloud, n.date, n.samples.filter((s) => inWindow(s.time, hours)), hours)), [nights, cloud, hours])
+  const clear = useMemo(() => outlooks?.map((o) => o?.clear ?? null), [outlooks])
   const chosen = nights?.find((n) => n.date === picked)
   const ranked = useMemo(() => nights && (chosen ? chosen.ranked : combineNights(nights, clear)), [nights, chosen, clear])
   const shown = chosen || nights?.[0]
@@ -228,7 +229,7 @@ export default function Visual() {
       </header>
 
       <SessionNights sky={sky} setTimes={setTimes} nights={nights} chosen={chosen} picked={picked} setPicked={setPicked}
-        clear={clear} lat={observer.lat} />
+        outlooks={outlooks} lat={observer.lat} />
 
       {(error || problem) && <div className="error">{error || problem}</div>}
       {!targets && !error && <p className="muted">Loading…</p>}
@@ -267,7 +268,8 @@ export default function Visual() {
         Images: <a href="https://alasky.cds.unistra.fr/hips-image-services/hips2fits">hips2fits</a> (CDS, Strasbourg),
         from the Digitized Sky Survey (STScI), DSS2 colour composite by CDS.{' '}
         Visibility model: <a href="https://arxiv.org/abs/1405.4209">Crumey 2014</a>.{' '}
-        Cloud forecast: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0).{' '}
+        Cloud forecast: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Within 200 km of Barrie the next seven
+        nights use a sky score, a blend of weather models fitted to satellite records.{' '}
         Object data: <a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a> by Mattia Verga, CC BY-SA 4.0.
       </footer>
     </div>

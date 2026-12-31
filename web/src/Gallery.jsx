@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { day } from './nights'
 import { MoonPhase, skyImageUrl } from './TargetGraphics'
 
 export const PLANET_COLOUR = { Moon: '#cfcabc', Jupiter: '#d8b58a', Saturn: '#d9c58b', Mars: '#c96a45', Venus: '#eee6c8',
@@ -64,9 +65,28 @@ export function GalleryTile({ r, active, onSelect }) {
   )
 }
 
+// The score for one night, where the sky score covers it.
+function SkyScore({ date, outlook, session }) {
+  const score = Math.round(outlook.clear * 100)
+  const go = score >= 60
+  const verdict = outlook.rough ? (go ? 'may be worth it' : 'probably not') : (go ? 'worth going out' : 'not worth it')
+  return (
+    <div className="sky-score">
+      <b className={go ? 'clr-ok' : 'clr-bad'}>{score}</b>
+      <div>
+        <strong>{date === day(new Date()) ? 'Tonight' : dayName(date)}: {verdict}</strong>
+        <span>Sky score: the share of {session ? 'your session' : 'the dark hours'} expected to be clear. 0 means do not go, 100 no cloud at all.</span>
+        {outlook.range && <span>The weather models on their own say {pct(outlook.range[0])} to {pct(outlook.range[1])} clear.
+          {outlook.rough && ' This far ahead the score has not been tested.'}</span>}
+      </div>
+    </div>
+  )
+}
+
 // The session times, the nights to choose from, and the chosen night's facts.
-export function SessionNights({ sky, setTimes, nights, chosen, picked, setPicked, clear, lat }) {
+export function SessionNights({ sky, setTimes, nights, chosen, picked, setPicked, outlooks, lat }) {
   const shown = chosen || nights?.[0]
+  const outlook = shown && outlooks?.[nights.indexOf(shown)]
   return (
     <>
       <div className="session-bar">
@@ -91,13 +111,16 @@ export function SessionNights({ sky, setTimes, nights, chosen, picked, setPicked
               <MoonPhase percent={n.summary.moonPercent} litRight={n.summary.moonWaxing === (Number(lat) >= 0)} />
               <small>{n.summary.moonPercent}% Moon</small>
               <small>{n.summary.moonlessHours.toFixed(1)} h dark</small>
-              <small className={clear[i] === null ? '' : clear[i] >= 0.6 ? 'clr-ok' : 'clr-bad'}>
-                {clear[i] === null ? 'no forecast' : `${pct(clear[i])} clear`}
+              <small className={!outlooks[i] ? '' : Math.round(outlooks[i].clear * 100) >= 60 ? 'clr-ok' : 'clr-bad'}>
+                {!outlooks[i] ? 'no forecast' : `${pct(outlooks[i].clear)} clear`}
               </small>
+              {outlooks[i]?.rough && <small>rough outlook</small>}
             </button>
           ))}
         </nav>
       )}
+
+      {outlook?.scored && <SkyScore date={shown.date} outlook={outlook} session={Boolean(sky.startTime || sky.endTime)} />}
 
       {shown && (chosen || nights.length === 1) && (
         <div className="night-info">

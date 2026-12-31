@@ -1,5 +1,7 @@
 // Planning over a run of nights, and the cloud forecast for them.
 import { DARK_SUN_DEG, inWindow, nightSamples, rankTargets, summariseNight } from './planner.js'
+import blend from './blend.json'
+import { blendNight, NEAR_NIGHTS, nearBarrie, recipeModels, SCORE_NIGHTS, TESTED_NIGHTS } from './skyScore.js'
 
 export const MAX_NIGHTS = 14
 const pad = (n) => String(n).padStart(2, '0')
@@ -15,22 +17,53 @@ export function nightDates(first, count) {
 }
 
 // Hourly cloud cover from Open-Meteo. The position is rounded to about 1 km.
-export async function getCloud(lat, lon) {
+async function openMeteo(lat, lon, models) {
   const query = new URLSearchParams({ latitude: Number(lat).toFixed(2), longitude: Number(lon).toFixed(2),
-    hourly: 'cloud_cover', forecast_days: 16, timeformat: 'unixtime' })
+    hourly: 'cloud_cover', forecast_days: 16, timeformat: 'unixtime', ...(models && { models: models.join(',') }) })
   const res = await fetch(`https://api.open-meteo.com/v1/forecast?${query}`)
   if (!res.ok) throw new Error('The cloud forecast is unavailable.')
-  const { hourly } = await res.json()
-  return new Map(hourly.time.map((t, i) => [t, hourly.cloud_cover[i]]))
+  return (await res.json()).hourly
 }
+
+const byHour = (hourly, key) => new Map(hourly.time.map((t, i) => [t, hourly[key][i]]))
+
+// {standard: Map(unix hour, cloud %), models: the same for each model in the
+// sky score, or null where the score is not used}
+export async function getCloud(lat, lon) {
+  if (nearBarrie(lat, lon)) {
+    const names = recipeModels(blend)
+    try {
+      const hourly = await openMeteo(lat, lon, ['best_match', ...names])
+      return { standard: byHour(hourly, 'cloud_cover_best_match'),
+        models: Object.fromEntries(names.map((m) => [m, byHour(hourly, `cloud_cover_${m}`)])) }
+    } catch { /* one model missing fails the whole request, so ask for the standard forecast alone */ }
+  }
+  return { standard: byHour(await openMeteo(lat, lon), 'cloud_cover'), models: null }
+}
+
+const imagingSteps = (samples, window) => samples.filter((s) => s.sunAlt <= DARK_SUN_DEG && inWindow(s.time, window))
+const hourOf = (time) => Math.floor(time.getTime() / 3600000) * 3600
 
 // Share of clear sky (0-1) over the night's imaging hours; null if not forecast.
 export function clearShare(cloud, samples, window) {
   if (!cloud) return null
-  const values = samples.filter((s) => s.sunAlt <= DARK_SUN_DEG && inWindow(s.time, window))
-    .map((s) => cloud.get(Math.floor(s.time.getTime() / 3600000) * 3600))
+  const values = imagingSteps(samples, window).map((s) => cloud.get(hourOf(s.time)))
   if (!values.length || values.some((v) => v === undefined || v === null)) return null
   return 1 - values.reduce((a, b) => a + b, 0) / values.length / 100
+}
+
+// The forecast for one night: {clear, range, scored, rough}. scored: it is the
+// sky score. rough: too far ahead to have been tested.
+export function nightOutlook(forecast, date, samples, window) {
+  if (!forecast) return null
+  const ahead = Math.round((new Date(`${date}T12:00:00`) - new Date(`${day(new Date())}T12:00:00`)) / 86400000)
+  if (forecast.models && ahead < SCORE_NIGHTS) {
+    const found = blendNight(forecast.models, imagingSteps(samples, window).map((s) => hourOf(s.time)),
+      ahead < NEAR_NIGHTS ? blend.near : blend.far)
+    if (found) return { ...found, scored: true, rough: ahead >= TESTED_NIGHTS }
+  }
+  const clear = clearShare(forecast.standard, samples, window)
+  return clear === null ? null : { clear, range: null, scored: false, rough: Boolean(forecast.models) && ahead >= TESTED_NIGHTS }
 }
 
 export function planNights(dates, observer, options) {

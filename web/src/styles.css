@@ -263,6 +263,20 @@ input[type=checkbox] { accent-color: var(--accent); }
 .clr-ok { color: var(--good) !important; font-weight: 600; }
 .clr-bad { color: var(--critical) !important; }
 
+.sky-score {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 16px;
+  margin-bottom: 8px;
+}
+.sky-score > b { font-size: 34px; min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
+.sky-score div { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.sky-score span { color: var(--text-secondary); }
+
 .night-info {
   display: flex;
   flex-wrap: wrap;
