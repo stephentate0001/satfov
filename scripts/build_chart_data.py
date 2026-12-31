@@ -29,7 +29,7 @@ OUT = Path(__file__).resolve().parents[1] / "web" / "public" / "stars"
 LIMIT = 11.0       # faintest star kept
 NAMED = 6.5        # faintest star whose names are kept
 BAND = 10          # degrees of Dec in a row of tiles
-MAG_ZERO, MAG_STEP = -2.0, 0.05
+MAG_ZERO, MAG_STEP = -1.5, 0.05   # a byte covers Sirius (-1.44) to 11.25
 
 # Columns in each row, so that tiles stay roughly square towards the poles.
 COLUMNS = [max(1, round(360 * math.cos(math.radians(-90 + (row + 0.5) * BAND)) / BAND))
