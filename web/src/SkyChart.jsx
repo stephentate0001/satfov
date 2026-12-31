@@ -133,7 +133,10 @@ export default function SkyChart({ target, targets, stars, names, constellations
   }
 
   const goal = place(target, 1.6)
-  const goalReach = Math.min(goal.a, 30) * (goal.shape === 'planetary' ? 1.7 : 1)
+  // How far the symbol reaches sideways and up, so the marker's ticks sit just outside it.
+  const turned = (goal.angle * Math.PI) / 180
+  const extent = (c, s) => Math.min(30, Math.hypot(goal.a * c, goal.b * s)) * (goal.shape === 'planetary' ? 1.7 : 1)
+  const reachX = extent(Math.cos(turned), Math.sin(turned)), reachY = extent(Math.sin(turned), Math.cos(turned))
   const others = deepSky(targets, centre, target).map((t) => ({ t, ...place(t, 1.2) })).filter((o) => inBox([o.x, o.y]))
   const dots = unblended(stars.map((s) => ({ ...s, at: project(s.ra, s.dec), r: starRadius(s.mag, limit) })).filter((s) => inBox(s.at, 2)))
 
@@ -164,7 +167,7 @@ export default function SkyChart({ target, targets, stars, names, constellations
 
   const compass = [BOX[0], BOX[1], BOX[0] + 17, BOX[1] + 17]
   const ruler = [BOX[0], BOX[3] - 9, BOX[0] + scale + 8, BOX[3]]
-  const taken = [compass, ruler, around(goal.x, goal.y, goalReach + 4),
+  const taken = [compass, ruler, [goal.x - reachX - 4, goal.y - reachY - 4, goal.x + reachX + 4, goal.y + reachY + 4],
     ...others.map((o) => around(o.x, o.y, Math.min(o.a, 6))),
     ...dots.filter((s) => s.r >= 0.8).map((s) => around(...s.at, s.r))]
 
@@ -177,7 +180,7 @@ export default function SkyChart({ target, targets, stars, names, constellations
       priority: (proper && mag <= 3.5 ? 1 : bayer ? 3 : 4) + mag / 100 }] : []
   })
   const labels = placeLabels([
-    { x: goal.x, y: goal.y, gap: goalReach + 4.5, text: shortName(target), size: 4.2, priority: 0, bold: true },
+    { x: goal.x, y: goal.y, gap: reachX + 4.5, text: shortName(target), size: 4.2, priority: 0, bold: true },
     ...starLabels,
     ...others.map((o) => ({ x: o.x, y: o.y, gap: Math.min(o.a, 8) + 0.8, text: shortName(o.t), size: 2.6,
       priority: o.t.messier ? 2 : 2.5 + (o.t.v_mag ?? o.t.b_mag ?? 12) / 100, colour: o.stroke })),
@@ -219,7 +222,7 @@ export default function SkyChart({ target, targets, stars, names, constellations
           <circle cx={goal.x} cy={goal.y} r={(finderField / 2) * scale} strokeWidth="0.5" />
         </g>
         <path stroke={INK} strokeWidth="0.8" d={[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) =>
-          `M${goal.x + dx * (goalReach + 1)},${goal.y + dy * (goalReach + 1)}l${dx * 3},${dy * 3}`).join('')} />
+          `M${goal.x + dx * (reachX + 1)},${goal.y + dy * (reachY + 1)}l${dx * 3},${dy * 3}`).join('')} />
         {labels.map((l, i) => (
           <text key={i} x={l.tx} y={l.ty} fontSize={l.size} textAnchor={l.anchor} fontWeight={l.bold ? 700 : 400}
             fill={l.colour || INK} stroke="#fff" strokeWidth="0.7" paintOrder="stroke">{l.text}</text>
