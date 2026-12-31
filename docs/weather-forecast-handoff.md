@@ -1,6 +1,6 @@
 # Sky score: handoff
 
-Written 31 December 2026, early afternoon, for whoever picks this up next (a person or an AI agent) with no memory of the work.
+Written 31 December 2026, last updated about 2 pm, for whoever picks this up next (a person or an AI agent) with no memory of the work.
 
 ## What this is
 
@@ -8,23 +8,22 @@ A single 0 to 100 "sky score" for a night at Barrie: the share of the dark hours
 
 It is **live** on the Imaging Targets and Visual Targets pages of [the site](https://tool.barrieastronomy.ca/). "How we created the score" opens [the report](weather-forecast-report.md), which is the full account. Read that first.
 
-## State when this was written
+## State at the last update
 
-- Live from `main` at `89e0589`.
-- The report was corrected after Copilot's review. Copilot then added a second round at the end of [helpmegetbetter.md](../helpmegetbetter.md), which **has not been answered**.
-- **One test fails on `main`** (104 pass). All 122 pass on `feature/weather-score`, which is the figure the report quotes.
-- The forecast logger has run once, started by hand. Its first scheduled run (31 December, 3:23 pm) had not happened yet.
+- Live from `main` at `6df6d68`.
+- The report was corrected after Copilot's review. Copilot's second round is answered at the end of [helpmegetbetter.md](../helpmegetbetter.md); Copilot has not seen that answer.
+- All tests pass: 105 on `main`, 122 on `feature/weather-score`.
+- The test rule for 2027 is frozen in [its own file](weather-forecast-2027-rule.md).
+- The forecast logger has run once, started by hand. Its first scheduled run (31 December, 3:23 pm) was not yet due.
 
 ## Open items, most urgent first
 
 | When | What | Detail |
 | --- | --- | --- |
-| Before 2027 begins | Decide whether candidate C in the 2027 rule needs a minimum coverage | Copilot's point: otherwise a good result could come from which nights C happens to have. A suggestion: C counts only if the ensemble mean has a value on at least 80% of the nights the current recipe can score. From 1 January, any change is after the fact. |
-| Any time | Fix the failing test on `main` | In `web/src/nights.js`, write `import blend from './blend.json' with { type: 'json' }`. Tried on a copy: all 105 tests pass and the site builds. Not checked in a browser. The live site is not affected. |
-| Any time | Fix one sentence in report 4.10 | It says the checks "reuse 2026", but the two year tests use 2024 and 2025. Copilot also asks for the number of "go" calls behind each false-go figure; they are in [the checks file](weather-forecast-checks.txt). |
 | Soon | Check that the logger runs | `gh run list --workflow weather-log.yml`. Expect one file a day on the `weather-log` branch. |
 | After 60 logged nights (March 2027 at the soonest) | Measure the forecast a user sees in the afternoon | The largest untested assumption. No script yet. It passes if its error is below `best_match` and its mean lean is within 8 points; otherwise refit on short-lead data. |
-| After 2027 ends | Run the 2027 rule | See below. |
+| After 2027 ends | Run the 2027 rule | See below. Do not edit the rule from 1 January 2027. |
+| Optional | Have someone else read the corrected report | Copilot has checked section 4.10 and the live labels, not the other corrections. |
 
 ## Where things are
 
@@ -34,7 +33,7 @@ It is **live** on the Imaging Targets and Visual Targets pages of [the site](htt
 | `feature/weather-score` | Everything that builds and tests the score: `weather/`, `tests/test_weather_*.py`, `docs/weather-forecast-*`, `analysis/cloud_blend/`, `helpmegetbetter.md`. Stays open until the user asks for a merge |
 | `weather-log` | Logged forecasts only |
 
-Documents in `docs/`, all starting `weather-forecast-`: `report` (public), `plan`, `results`, `tables` (generated), `checks.txt` (generated), `independent-review` (Copilot's first review).
+Documents in `docs/`, all starting `weather-forecast-`: `report` (public), `plan`, `results`, `tables` (generated), `checks.txt` (generated), `independent-review` (Copilot's first review), `2027-rule` (frozen).
 
 Not in the repository: `weather/cache/` (about 12 MB of downloads, on the original machine only) and the imaging sub-exposures. **The repository is public:** never commit per-frame results (`weather/cache/subs/frames.csv`), observing locations or personal details.
 
@@ -81,11 +80,12 @@ uv run --group weather --with matplotlib python -m weather.figures
 
 ## Running the 2027 test
 
-The candidates and the decision rule are in [helpmegetbetter.md](../helpmegetbetter.md), under "The 2027 rule". There is no script for it yet. Before writing one:
+The candidates and the decision rule are in [the 2027 rule](weather-forecast-2027-rule.md). There is no script for it yet. Before writing one:
 
+- The night of 31 December 2027 runs into 1 January 2028, so both downloads must reach that day.
 - `weather/forecasts.py` stops at 29 December 2026. Move `END`, then delete `weather/cache/forecasts/*.json.gz` (keep `parts/`): a model whose file exists is never downloaded again. `era5()` has its own end date.
 - `weather/goes.py` stops at 30 December 2026. Move `END`. Months already in `weather/cache/goes/` are skipped, so delete any month saved part-way. Without that folder it reads the whole record again.
-- After moving those dates, do not rerun `weather.benchmark` casually: it tests on everything from 2026 on and overwrites `blend.json` and the tables.
+- After moving those dates, do not rerun `weather.benchmark` casually: it tests on everything from 2026 on and overwrites `blend.json` and the tables. The rule pins the current recipe to commit `a6d8322`.
 - `weather/checks.py` is fixed to 2026.
 
 ## Traps
@@ -94,7 +94,8 @@ The candidates and the decision rule are in [helpmegetbetter.md](../helpmegetbet
 - The live forecast service returned no cloud values for the ECMWF ensemble mean on 31 December. Averaging its 51 members from the ensemble service works; candidate C would need that to go live.
 - GitHub can switch off scheduled workflows after 60 days without repository activity. After a long gap, check `gh workflow list --all`. This also affects the site's three-hourly rebuild.
 - The Astrospheric API and Clear Sky Chart are not available to this project.
-- Copilot works in the same folder. Switching branches while it runs tests changes what it sees; use `git worktree` to test `main`.
+- Copilot and other sessions work in the same folder and push to the same repository. The checked-out branch can change under you, and switching it can upset their test runs. Use `git worktree add --detach` and `git push origin HEAD:BRANCH`, and fetch before pushing.
+- A fresh worktree lacks the files git ignores. For a test build of the site, copy `cameras.json`, `targets.json` and `catalog.json` from `web/public/` or the page comes up empty, and link `web/node_modules`.
 
 ## How the user likes to work
 
