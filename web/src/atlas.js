@@ -1,5 +1,6 @@
 // Sky brightness from the World Atlas of Artificial Night Sky Brightness
 // (Falchi et al. 2016, CC BY-NC 4.0), as prepared by scripts/build_atlas.py.
+import { gunzip } from './gunzip.js'
 import { BORTLE_SQM } from './planner'
 
 const LOW = -3
@@ -8,15 +9,7 @@ const NATURAL_MCD = 0.171168465
 const base = `${import.meta.env.BASE_URL}atlas/`
 const cache = new Map()
 
-const unzip = async (name) => {
-  const res = await fetch(base + name)
-  if (!res.ok) throw new Error('The light pollution data could not be loaded.')
-  const bytes = new Uint8Array(await res.arrayBuffer())
-  // Some servers unzip it for us.
-  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
-  return new Uint8Array(await new Response(stream).arrayBuffer())
-}
+const unzip = (name) => gunzip(base + name, 'The light pollution data could not be loaded.')
 
 const cached = (name, load) => {
   if (!cache.has(name)) cache.set(name, load().catch((e) => { cache.delete(name); throw e }))

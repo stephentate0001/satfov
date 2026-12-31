@@ -136,6 +136,7 @@ function Detail({ r, minAlt, closeUp, setCloseUp, nightCount, sessionTitle, sess
           </table>
         ) : <p className="muted">{sessionTitle}: not visible with your telescope in your hours.</p>}
       </div>
+      {!r.planet && <a className="sat-btn log-btn" href={`#/charts/${encodeURIComponent(r.name)}`} target="_blank" rel="noreferrer">Star chart →</a>}
       <LogButton label={r.label} when={r.start} />
     </div>
   )
