@@ -1,0 +1,42 @@
+name: Log weather forecasts
+
+# GitHub runs schedules only from main, so this one file lives here. The code it
+# runs is on feature/weather-score and what it collects goes to weather-log.
+# When the feature is merged, change the first checkout to main.
+on:
+  schedule:
+    - cron: "23 20 * * *"  # 3:23 pm in Barrie in winter, 4:23 pm in summer
+    - cron: "53 21 * * *"  # fetches only what the first run missed
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weather-log
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/weather-score
+          path: code
+      - uses: actions/checkout@v4
+        with:
+          ref: weather-log
+          path: data
+      - name: Fetch forecasts
+        run: python3 code/weather/log_forecasts.py data
+      - name: Save
+        if: success() || failure()
+        working-directory: data
+        run: |
+          mkdir -p log
+          git add log
+          git diff --cached --quiet && exit 0
+          git -c user.name="weather-log" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -qm "Forecasts logged $(date -u '+%F %H:%M') UTC"
+          git push -q
