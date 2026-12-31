@@ -1,6 +1,6 @@
 # Star charts: implementation plan
 
-Written 31 December 2026. Phases 1 and 2 are built on the `feature/star-charts` branch. Phase 2 still needs one check only you can make: whether the finder and eyepiece charts match the view through your telescope.
+Written 31 December 2026. Phases 1 and 2 are built and accepted after a check at the telescope. Phase 3 is dropped. Phase 4 is being built on the `feature/star-charts` branch.
 
 ## In short
 
@@ -58,6 +58,7 @@ The Star charts page shows one object at a time, with a tab for each chart: **Wh
 - Page 1 also gives the type, position, magnitude and size.
 - Page 3 also gives the eyepiece, power, filter, what to look for, a "Seen" box and room for notes.
 - "Print" makes all three pages, and you can leave any chart out.
+- Charts are made for one object at a time.
 
 | Chart | Width | Stars to magnitude | Which way up | Also shows |
 | --- | --- | --- | --- | --- |
@@ -78,10 +79,6 @@ A mirrored view cannot be fixed by turning the paper, so the chart itself is mir
 **How faint the eyepiece chart goes.** The lower of 11 and what the existing eye model ([contrast.js](../web/src/contrast.js)) says your telescope shows, so a small telescope's chart is not full of stars you cannot see. Each page prints the limit used.
 
 **Planets** are plotted where they are at the chart time. **The Moon** gets no chart.
-
-**Session sheet.** For several objects, a first page lists them in observing order (the first to set comes first), with time, height, direction, eyepiece and a tick box, beside a whole-sky chart with the objects numbered. Ten objects make 31 pages with this sheet, so the print choice also works across the whole set (finders only, say).
-
-**Choosing objects.** The pages show one selected object at a time today. Add an "Add to charts" button to the detail panel on both pages, a tick on chosen tiles, and a "Star charts (3)" link to a new page. A "Chart" button opens the charts for that one object. Searched objects work too.
 
 ## Data
 
@@ -172,7 +169,7 @@ Work on a `feature/star-charts` branch and merge to `main` when you say, since `
 | --- | --- | --- | --- |
 | 1 | Star data and one finder chart with labels | You have printed it on Letter and like the look | Medium |
 | 2 | All three charts in tabs, deep-sky symbols, legend, orientation settings | The checks pass and a chart matches the view through your telescope | Large |
-| 3 | Chart list on both pages, session sheet, whole-sky chart | A night's set prints from either page | Medium |
+| ~~3~~ | ~~Chart list on both pages, session sheet, whole-sky chart~~ | Dropped on 31 December 2026 | |
 | 4 | Extras, each on its own: star-hop hints, Milky Way, variable and double stars, one-click PDF | As wanted | Varies |
 
 ## How we check it
