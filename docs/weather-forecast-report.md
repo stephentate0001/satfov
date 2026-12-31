@@ -2,7 +2,7 @@
 
 **A test of free weather models against satellite measurements, 2024 to 2026**
 
-31 December 2026. Barrie Astronomy club astrophotography tools. Nothing described here is on the live site yet.
+31 December 2026. Barrie Astronomy club astrophotography tools. The score was put on the live site's target pages later the same day; see [Conclusions](#7-conclusions-and-next-steps).
 
 ## Abstract
 
@@ -404,7 +404,7 @@ This is the most important open doubt. It does not reverse the result for the fi
 Next, in order:
 
 1. Refit with the ECMWF ensemble mean and AIFS, and test nights 4 to 7.
-2. Show the score and the longest clear spell on the Tonight page.
+2. **Done, 31 December:** the score is on the Imaging Targets and Visual Targets pages of the live site (main branch), used within 200 km of Barrie for the next 7 nights. The longest clear spell is not shown, since it has not been tested. The site holds a copy of `weather/data/blend.json` as `web/src/blend.json`, so a refit must be copied there.
 3. Test whether high cloud matters less than low (experiment 5 of the plan).
 4. Test whether disagreement between models warns of a bad forecast (experiment 6).
 5. After some weeks of logging, measure how good the same-afternoon forecast is.

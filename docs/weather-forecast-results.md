@@ -1,6 +1,6 @@
 # Weather forecast: results of the first experiments
 
-31 December 2026. A summary; the [full report](weather-forecast-report.md) has the methods, figures and checks. Covers the logger and experiments 1 to 4 of the [plan](weather-forecast-plan.md). Full tables: [weather-forecast-tables.md](weather-forecast-tables.md). Nothing on the live site has changed.
+31 December 2026. A summary; the [full report](weather-forecast-report.md) has the methods, figures and checks. Covers the logger and experiments 1 to 4 of the [plan](weather-forecast-plan.md). Full tables: [weather-forecast-tables.md](weather-forecast-tables.md). The score is now on the live site's target pages.
 
 ## In short
 
@@ -111,6 +111,6 @@ Data: NOAA GOES-16 and GOES-19; Open-Meteo (CC BY 4.0) and the weather services 
 
 ## Next
 
-1. Put the score on the site's Tonight page, with the longest clear spell.
+1. Done: the score is on the site's target pages. The longest clear spell is not shown, being untested.
 2. Experiment 5 (thin and high cloud), 6 (when to doubt the score), then smoke, transparency and seeing.
 3. Refit with the two ECMWF models added.
