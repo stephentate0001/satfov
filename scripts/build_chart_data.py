@@ -131,7 +131,7 @@ def main(athyg, d3):
     stars = list(read_stars(athyg))
     tiles = write_tiles(stars)
     write_cells("bright", [(mag_byte(mag), round(ra / 360 * 65535), round((dec + 90) / 180 * 65535))
-                           for ra, dec, mag, _ in stars if mag <= BRIGHT])
+                           for ra, dec, mag, _ in stars if mag_byte(mag) <= mag_byte(BRIGHT)])
     write_json("names.json", names(stars))
     write_json("constellations.json", constellations(Path(d3)))
     write_json("meta.json", {"band": BAND, "columns": COLUMNS, "tiles": tiles,
