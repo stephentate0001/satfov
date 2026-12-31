@@ -114,7 +114,7 @@ function Detail({ r, minAlt, closeUp, setCloseUp, nightCount, sessionTitle, sess
             <div className="dstat"><span className="dstat-l">Peak</span><span className="dstat-v">{r.maxAlt.toFixed(0)}°</span></div>
             <div className="dstat"><span className="dstat-l">Moon</span><span className="dstat-v">{r.moonSeparation === null ? (r.planet ? '–' : 'Below horizon') : `${r.moonSeparation.toFixed(0)}° away`}</span></div>
             <div className="dstat"><span className="dstat-l">Size</span><span className="dstat-v">{r.sizeText || `${r.size.toFixed(r.size < 3 ? 1 : 0)}′`}</span></div>
-            {r.mag !== undefined && !r.planet && <div className="dstat"><span className="dstat-l">Magnitude</span><span className="dstat-v">{r.mag.toFixed(1)}</span></div>}
+            {r.mag != null && !r.planet &&<div className="dstat"><span className="dstat-l">Magnitude</span><span className="dstat-v">{r.mag.toFixed(1)}</span></div>}
             {nightCount > 1 && r.date && <div className="dstat"><span className="dstat-l">Best night</span><span className="dstat-v">{dayName(r.date)}</span></div>}
           </div>
           <div className="detail-alt"><AltitudeChart curve={r.curve} minAlt={minAlt} /></div>
