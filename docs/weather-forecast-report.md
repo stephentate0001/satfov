@@ -2,7 +2,11 @@
 
 **A test of free weather models against satellite measurements, 2024 to 2026**
 
-31 December 2026. Barrie Astronomy club astrophotography tools. The score was put on the live site's target pages later the same day; see [Conclusions](#7-conclusions-and-next-steps).
+31 December 2026. Barrie Astronomy club astrophotography tools.
+
+**Who did the work:** Claude, an AI model made by Anthropic, carried out the analysis and wrote this report. Section 5 is a check by a second Claude session. This is not a peer-reviewed paper.
+
+**Since it was written:** the score went on the site's target pages later the same day. Where this report says "the site today" or "the current method", it means the single-model forecast those pages used before that. See [Conclusions](#7-conclusions-and-next-steps).
 
 ## Abstract
 
