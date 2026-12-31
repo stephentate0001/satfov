@@ -1,13 +1,21 @@
-"""Turn AT-HYG and the d3-celestial constellation files into star chart data.
+"""Turn star catalogues and the d3-celestial sky files into star chart data.
 
 Sources (run once, when they change):
   AT-HYG v3.2, data/subsets/athyg_32_reduced_m11.csv.gz from
   https://github.com/astronexus/ATHYG-Database (CC BY-SA 4.0)
   constellations.json, constellations.lines.json, constellations.borders.json,
-  constellations.bounds.json and LICENSE from
+  constellations.bounds.json, mw.json and LICENSE from
   https://github.com/ofrohn/d3-celestial (BSD-3)
+  wdsweb_summ2.txt, the Washington Double Star Catalog summary, from
+  https://www.astro.gsu.edu/wds/Webtextfiles/
+  The General Catalogue of Variable Stars as a VOTable, from NASA HEASARC:
+  https://heasarc.gsfc.nasa.gov/xamin/vo/tap/sync?REQUEST=doQuery&LANG=ADQL
+  &MAXREC=50000&QUERY=SELECT name, ra, dec, variability_type, max_mag_limit,
+  max_mag, min_mag_limit, min_mag, period FROM gcvs
+  WHERE max_mag <= 8.5 AND max_mag > -2
 
-    python3 scripts/build_chart_data.py athyg_32_reduced_m11.csv.gz d3-celestial/
+    python3 scripts/build_chart_data.py athyg_32_reduced_m11.csv.gz d3-celestial/ \
+        wdsweb_summ2.txt gcvs.xml
 
 Writes web/public/stars. Each tile is gzipped and holds, for its n stars sorted
 brightest first: n x-positions and n y-positions (uint16, across the tile) and
@@ -17,12 +25,15 @@ the whole sky at once.
 Needs only the standard library.
 """
 
+import base64
 import csv
 import gzip
 import json
 import math
+import re
 import struct
 import sys
+import xml.etree.ElementTree as ElementTree
 from collections import defaultdict
 from pathlib import Path
 
@@ -101,6 +112,98 @@ def constellations(folder):
     }
 
 
+def apart(a, b):
+    """Degrees between two (RA, Dec) points."""
+    (ra1, dec1), (ra2, dec2) = [(math.radians(x), math.radians(y)) for x, y in (a, b)]
+    h = math.sin((dec2 - dec1) / 2) ** 2 + math.cos(dec1) * math.cos(dec2) * math.sin((ra2 - ra1) / 2) ** 2
+    return math.degrees(2 * math.asin(math.sqrt(min(1, h))))
+
+
+def milky_way(folder):
+    """Five brightness levels, faintest first, each a list of closed outlines."""
+    levels = []
+    for f in json.loads((folder / "mw.json").read_text("utf-8"))["features"]:
+        rings = []
+        for polygon in f["geometry"]["coordinates"]:
+            for ring in polygon:
+                thin = ring[:1]
+                for point in ring[1:]:
+                    if apart(thin[-1], point) >= 0.3:
+                        thin.append(point)
+                if len(thin) >= 8:  # drop specks
+                    rings.append([[round(lon % 360, 2), round(lat, 2)] for lon, lat in thin])
+        levels.append(rings)
+    return levels
+
+
+def doubles(path):
+    """[ra, dec, brighter mag, fainter mag, separation in arcsec, position angle]:
+    one pair for each system that a small telescope can show."""
+    best = {}
+    with open(path, encoding="latin-1") as fh:
+        for line in fh:
+            precise = line[112:130]
+            if not re.match(r"\d{6}\.\d\d[+-]\d{6}", precise):
+                continue
+            try:
+                seen, angle, sep = int(line[33:37]), int(line[42:45]), float(line[52:57])
+                bright, faint = sorted((float(line[58:63]), float(line[64:69])))
+            except ValueError:
+                continue
+            # Notes X and I mark doubtful pairs.
+            if bright > 8 or faint > 10 or not 1.5 <= sep <= 240 or seen < 20 or set(line[107:111]) & {"X", "I"}:
+                continue
+            ra = 15 * (int(precise[0:2]) + int(precise[2:4]) / 60 + float(precise[4:9]) / 3600)
+            dec = int(precise[10:12]) + int(precise[12:14]) / 60 + float(precise[14:18]) / 3600
+            pair = [round(ra, 4), round(-dec if precise[9] == "-" else dec, 4), bright, faint, sep, angle]
+            system = line[:10]
+            if system not in best or pair[2:4] < best[system][2:4]:
+                best[system] = pair
+    return sorted(best.values())
+
+
+def votable(path):
+    """The rows of a VOTable in its binary form, holding text and doubles."""
+    ns = "{http://www.ivoa.net/xml/VOTable/v1.3}"
+    root = ElementTree.parse(path).getroot()
+    fields = [(f.get("name"), f.get("datatype")) for f in root.iter(ns + "FIELD")]
+    data = base64.b64decode(next(root.iter(ns + "STREAM")).text)
+    at = 0
+    while at < len(data):
+        row = {}
+        for name, kind in fields:
+            if kind == "char":
+                n = struct.unpack_from(">i", data, at)[0]
+                row[name] = data[at + 4:at + 4 + n].decode("utf-8").strip()
+                at += 4 + n
+            elif kind == "double":
+                value = struct.unpack_from(">d", data, at)[0]
+                row[name] = None if math.isnan(value) else value
+                at += 8
+            else:
+                raise ValueError(f"unexpected column type {kind}")
+        yield row
+
+
+def variables(path):
+    """[ra, dec, brightest mag, faintest mag, letters] for stars that change
+    enough to notice. letters: R, RR, V0640 and so on, or '' for a Greek letter."""
+    found = []
+    for r in votable(path):
+        high, low = r["max_mag"], r["min_mag"]
+        # Novae and supernovae flared once: nothing to watch.
+        if high is None or low is None or r["ra"] is None or r["variability_type"].startswith(("N", "SN")):
+            continue
+        if r["min_mag_limit"] == "(":  # the column holds the amplitude
+            low += high
+        if high > 8 or low - high < 0.4:
+            continue
+        first = r["name"].split()[0]
+        found.append([round(r["ra"], 4), round(r["dec"], 4), round(high, 1), round(low, 1),
+                      first if re.match(r"[A-Z]", first) else ""])
+    return sorted(found)
+
+
 NOTICE = """# Star chart data
 
 Made by `scripts/build_chart_data.py`.
@@ -114,9 +217,22 @@ stars to magnitude 11 only, positions and magnitudes (and, to magnitude 6.5,
 names) repacked. These files are shared under the same licence. AT-HYG draws on
 Tycho-2, Hipparcos (Credit: ESA), Gaia DR3 (Credit: ESA/Gaia/DPAC) and others.
 
-## Constellations (`constellations.json`)
+## Constellations and Milky Way (`constellations.json`, `milkyway.json`)
 
-From **d3-celestial**, <https://github.com/ofrohn/d3-celestial>, repacked.
+From **d3-celestial**, <https://github.com/ofrohn/d3-celestial>, repacked; the
+Milky Way outlines are thinned.
+
+## Double stars (`doubles.json`)
+
+From the **Washington Double Star Catalog** maintained at the U.S. Naval
+Observatory, copy at <https://www.astro.gsu.edu/wds/>. One pair per system,
+brighter star to magnitude 8, companion to magnitude 10.
+
+## Variable stars (`variables.json`)
+
+From the **General Catalogue of Variable Stars** (Samus et al. 2017, Astronomy
+Reports 61, 80), copy at NASA's HEASARC, <https://heasarc.gsfc.nasa.gov/>.
+Stars to magnitude 8 at their brightest that vary by 0.4 magnitude or more.
 
 """
 
@@ -126,7 +242,7 @@ def write_json(name, data):
                             encoding="utf-8")
 
 
-def main(athyg, d3):
+def main(athyg, d3, wds, gcvs):
     OUT.mkdir(parents=True, exist_ok=True)
     stars = list(read_stars(athyg))
     tiles = write_tiles(stars)
@@ -134,6 +250,9 @@ def main(athyg, d3):
                            for ra, dec, mag, _ in stars if mag_byte(mag) <= mag_byte(BRIGHT)])
     write_json("names.json", names(stars))
     write_json("constellations.json", constellations(Path(d3)))
+    write_json("milkyway.json", milky_way(Path(d3)))
+    write_json("doubles.json", doubles(wds))
+    write_json("variables.json", variables(gcvs))
     write_json("meta.json", {"band": BAND, "columns": COLUMNS, "tiles": tiles,
                              "magZero": MAG_ZERO, "magStep": MAG_STEP,
                              "limit": LIMIT, "bright": BRIGHT, "stars": len(stars)})

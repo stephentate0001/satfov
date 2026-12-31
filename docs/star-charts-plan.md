@@ -152,8 +152,8 @@ We write our own SVG drawing in JavaScript. The d3-celestial library draws to a 
 
 | Part | Change |
 | --- | --- |
-| Imaging Targets | "Add to charts" and "Chart" buttons |
-| Visual Targets | Same buttons. The chart uses the recommended eyepiece |
+| Imaging Targets | A "Star charts" button |
+| Visual Targets | The same button. The chart uses the recommended eyepiece |
 | Setup | Finder type and field, telescope view, paper size |
 | Tabs | New "Star charts" page |
 | Catalogue build | [targets.py](../satfov/targets.py) and [build_static_data.py](../scripts/build_static_data.py) pass on position angle and B magnitude. The satellite search ignores them |

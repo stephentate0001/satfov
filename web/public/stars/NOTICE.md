@@ -11,9 +11,22 @@ stars to magnitude 11 only, positions and magnitudes (and, to magnitude 6.5,
 names) repacked. These files are shared under the same licence. AT-HYG draws on
 Tycho-2, Hipparcos (Credit: ESA), Gaia DR3 (Credit: ESA/Gaia/DPAC) and others.
 
-## Constellations (`constellations.json`)
+## Constellations and Milky Way (`constellations.json`, `milkyway.json`)
 
-From **d3-celestial**, <https://github.com/ofrohn/d3-celestial>, repacked.
+From **d3-celestial**, <https://github.com/ofrohn/d3-celestial>, repacked; the
+Milky Way outlines are thinned.
+
+## Double stars (`doubles.json`)
+
+From the **Washington Double Star Catalog** maintained at the U.S. Naval
+Observatory, copy at <https://www.astro.gsu.edu/wds/>. One pair per system,
+brighter star to magnitude 8, companion to magnitude 10.
+
+## Variable stars (`variables.json`)
+
+From the **General Catalogue of Variable Stars** (Samus et al. 2017, Astronomy
+Reports 61, 80), copy at NASA's HEASARC, <https://heasarc.gsfc.nasa.gov/>.
+Stars to magnitude 8 at their brightest that vary by 0.4 magnitude or more.
 
 ```
 Copyright (c) 2015, Olaf Frohn
