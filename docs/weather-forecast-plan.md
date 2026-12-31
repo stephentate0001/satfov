@@ -1,6 +1,6 @@
 # Weather forecast: plan of experiments
 
-30 December 2026. Nothing here is built yet.
+Written 30 December 2026. The logger and experiments 1 to 4 are done: see [the results](weather-forecast-results.md).
 
 ## In short
 

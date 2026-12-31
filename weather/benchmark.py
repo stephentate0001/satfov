@@ -42,7 +42,8 @@ def read_hours():
     """Dark hours with a satellite reading: (times, nights, truth)."""
     rows = [r for r in airports.read_truth()
             if r["site"] == "barrie" and float(r["sun_alt"]) <= DARK
-            and r["cloud7"] != "" and int(r["good"]) >= 25]
+            and r["cloud7"] != "" and int(r["good"]) >= 25
+            and (r["when"].astimezone(LOCAL) - timedelta(hours=12)).date() >= forecasts.START]
     rows.sort(key=lambda r: r["when"])
     times = np.array([int(r["when"].timestamp()) for r in rows])
     nights = np.array([(r["when"].astimezone(LOCAL) - timedelta(hours=12)).date() for r in rows])
@@ -100,14 +101,13 @@ def line_catching(said, seen, at_least):
     return 0.01
 
 
-def interval(record, mask, difference, draws=2000, block=7):
-    """90% range of a mean night difference, resampling week-long blocks."""
+def interval(nights, statistic, draws=2000, block=7):
+    """90% range of statistic(night indices), resampling week-long blocks."""
     rng = np.random.default_rng(1)
-    values = difference[mask]
-    blocks = [values[i:i + block] for i in range(0, len(values), block)]
-    means = [np.concatenate([blocks[k] for k in rng.integers(0, len(blocks), len(blocks))]).mean()
+    blocks = [nights[i:i + block] for i in range(0, len(nights), block)]
+    found = [statistic(np.concatenate([blocks[k] for k in rng.integers(0, len(blocks), len(blocks))]))
              for _ in range(draws)]
-    return float(np.percentile(means, 5)), float(np.percentile(means, 95))
+    return float(np.nanpercentile(found, 5)), float(np.nanpercentile(found, 95))
 
 
 def table(header, rows):
@@ -116,9 +116,13 @@ def table(header, rows):
     return "\n".join(lines) + "\n"
 
 
+def percent(share):
+    return "-" if np.isnan(share) else f"{share:.0%}"
+
+
 def row(name, m, n=True):
     cells = [name, f"{m['rmse']:.1f}", f"{m['mae']:.1f}", f"{m['bias']:+.1f}",
-             f"{m['false_go']:.0%}", f"{m['caught']:.0%}"]
+             percent(m["false_go"]), percent(m["caught"])]
     return cells + ([m["n"]] if n else [])
 
 
@@ -180,12 +184,13 @@ def apply(recipe, cloud):
 def cross_validated(record, cloud, pool):
     """Each blend's error on training quarters it was not fitted to."""
     quarter = np.array([(d.year, (d.month - 1) // 3) for d in record.dates])
+    shared = ~np.isnan(record.clear_share(sum(cloud[m] for m in pool)))
     errors = {}
     for q in sorted({tuple(x) for x in quarter[~record.test]}):
         held = np.all(quarter == q, axis=1) & ~record.test
         for name, recipe in recipes(record, cloud, pool, ~record.test & ~held).items():
             share = record.clear_share(apply(recipe, cloud))
-            use = held & ~np.isnan(share)
+            use = held & shared
             errors.setdefault(name, []).extend((share[use] - record.seen[use]) ** 2)
     return {name: 100 * float(np.sqrt(np.mean(e))) for name, e in errors.items()}
 
@@ -230,38 +235,80 @@ def lead_report(record, lead, out):
     return cloud, shares, fitted, chosen
 
 
+def hedge(today, usual, seen, fit):
+    """How much of today's forecast to keep, the rest being the usual for the month."""
+    keep = np.linspace(0, 1, 101)
+    errors = [np.mean((k * today[fit] + (1 - k) * usual[fit] - seen[fit]) ** 2) for k in keep]
+    return float(keep[int(np.argmin(errors))])
+
+
 def verdict(record, cloud, shares, recipe, out):
-    """Judge the chosen blend on 2026 against what the site does today."""
+    """Judge the chosen blend on 2026 against today's method and two controls."""
     mine = record.clear_share(apply(recipe, cloud))
     today = shares[CURRENT]
     train, test = ~record.test, record.test
     both = ~np.isnan(mine) & ~np.isnan(today)
     fit, judge = train & both, test & both
+    seen = record.seen
 
     # Baselines that need no forecast.
     month = np.array([d.month for d in record.dates])
-    usual = np.array([record.seen[train & (month == d.month)].mean() for d in record.dates])
+    usual = np.array([seen[train & (month == d.month)].mean() for d in record.dates])
     last = np.full(len(record.dates), np.nan)
     for i in range(1, len(record.dates)):
         if record.dates[i] - record.dates[i - 1] == timedelta(days=1):
-            last[i] = record.seen[i - 1]
+            last[i] = seen[i - 1]
     judge = judge & ~np.isnan(last)
 
-    # The go line for the blend is set on 2024-25: catch as many good nights as today does.
-    caught = measures(today[fit], record.seen[fit])["caught"]
-    line = line_catching(mine[fit], record.seen[fit], caught)
+    # Controls: what calibrating, or hedging, today's forecast would do by itself.
+    hours = fit[record.index] & ~np.isnan(cloud[CURRENT])
+    curve = blend.isotonic(cloud[CURRENT][hours], record.truth[hours])
+    calibrated = record.clear_share(apply({"weights": {CURRENT: 1}, "curve": curve}, cloud))
+    keep = hedge(today, usual, seen, fit)
+    hedged = keep * today + (1 - keep) * usual
+
+    # Each forecast's go line is set on 2024-25 to catch as many good nights as today's does.
+    caught = measures(today[fit], seen[fit])["caught"]
+    systems = {"**The blend**": mine, "Site today": today,
+               "Control: site today, calibrated the same way": calibrated,
+               f"Control: {keep:.0%} site today, {1 - keep:.0%} usual for the month": hedged,
+               "Usual for the month": usual, "Same as last night": last}
+    lines = {name: line_catching(said[fit], seen[fit], caught) if name != "Site today" else GO
+             for name, said in systems.items() if name not in ("Usual for the month", "Same as last night")}
 
     out.append(f"\n### 2026, the year the fitting never saw ({judge.sum()} nights)\n")
-    rows = [row("**The blend**, go at 60", measures(mine[judge], record.seen[judge]), n=False),
-            row(f"**The blend**, go at {line * 100:.0f}", measures(mine[judge], record.seen[judge], line), n=False),
-            row("Site today, go at 60", measures(today[judge], record.seen[judge]), n=False),
-            row("Usual for the month", measures(usual[judge], record.seen[judge]), n=False),
-            row("Same as last night", measures(last[judge], record.seen[judge]), n=False)]
-    out.append(table(HEAD[:-1], rows))
-    gain = np.abs(mine - record.seen) ** 2 - np.abs(today - record.seen) ** 2
-    low, high = interval(record, judge, np.nan_to_num(gain) * 1e4)
-    out.append(f"\nMean squared error, blend minus site today: {np.mean(gain[judge]) * 1e4:+.0f} "
-               f"points squared (90% range {low:+.0f} to {high:+.0f}; below zero favours the blend).\n")
+    rows = []
+    for name, said in systems.items():
+        plain = measures(said[judge], seen[judge])
+        cells = [name, f"{plain['rmse']:.1f}", f"{plain['mae']:.1f}", f"{plain['bias']:+.1f}",
+                 percent(plain["false_go"]), percent(plain["caught"])]
+        if name in lines:
+            matched = measures(said[judge], seen[judge], lines[name])
+            cells += [f"{lines[name] * 100:.0f}", f"{matched['false_go']:.0%}", f"{matched['caught']:.0%}"]
+        else:
+            cells += ["-", "-", "-"]
+        rows.append(cells)
+    out.append(table(["Source", "Error (rms)", "Error (mean)", "Lean", "False go at 60",
+                      "Caught at 60", "Matched go line", "False go there", "Caught there"], rows))
+
+    nights = np.nonzero(judge)[0]
+    for name in list(systems)[1:4]:
+        said, line, mine_line = systems[name], lines[name], lines["**The blend**"]
+
+        def error(i):
+            return 1e4 * np.mean((mine[i] - seen[i]) ** 2 - (said[i] - seen[i]) ** 2)
+
+        def false_go(i):
+            return 100 * (np.mean(seen[i][mine[i] >= mine_line] < GO)
+                          - np.mean(seen[i][said[i] >= line] < GO))
+
+        out.append(f"\n- Blend minus *{name.lower()}*: squared error {error(nights):+.0f} "
+                   f"(90% range {interval(nights, error)[0]:+.0f} to {interval(nights, error)[1]:+.0f}); "
+                   f"false go at the matched lines {false_go(nights):+.1f} points "
+                   f"(90% range {interval(nights, false_go)[0]:+.1f} to {interval(nights, false_go)[1]:+.1f}). "
+                   "Below zero favours the blend.")
+    out.append("")
+    line = lines["**The blend**"]
 
     for label, months in (("Lake-effect months (November to February)", (11, 12, 1, 2)),
                           ("March to October", tuple(range(3, 11)))):
@@ -297,7 +344,9 @@ def main():
     for lead, key in ((1, "near"), (3, "far")):
         cloud, shares, fitted, chosen = lead_report(record, lead, out)
         line = verdict(record, cloud, shares, fitted[chosen], out)
-        recipe[key] = dict(fitted[chosen], kind=chosen, go_at=round(line * 100))
+        # go_at is the site's usual 60; strict_go_at catches no more good nights than today does.
+        recipe[key] = dict(fitted[chosen], kind=chosen, go_at=round(GO * 100),
+                           strict_go_at=round(line * 100))
     TABLES.write_text("\n".join(out) + "\n")
     RECIPE.write_text(json.dumps(recipe, indent=1) + "\n")
     print(f"wrote {TABLES.relative_to(ROOT)} and {RECIPE.relative_to(ROOT)}")
