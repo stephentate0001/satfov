@@ -1,6 +1,6 @@
 # Star charts: implementation plan
 
-Written 31 December 2026. Nothing is built yet.
+Written 31 December 2026. Phase 1 is built on the `feature/star-charts` branch and waits for your verdict on a printed chart. The deep-sky symbols and a small legend came forward from phase 2, so the look can be judged.
 
 ## In short
 
@@ -90,7 +90,7 @@ A mirrored view cannot be fixed by turning the paper, so the chart itself is mir
 | Star positions and magnitudes | [AT-HYG](https://codeberg.org/astronexus/athyg) (built on Tycho-2, Hipparcos and others) | about 4.5 MB | CC BY-SA 4.0 | No |
 | Star names, Bayer and Flamsteed | AT-HYG | under 100 KB (estimate) | CC BY-SA 4.0 | No |
 | Constellation lines, boundaries, names | [d3-celestial](https://github.com/ofrohn/d3-celestial) data files | about 120 KB | BSD-3 (see below) | No |
-| Deep-sky objects | OpenNGC, adding position angle and B magnitude | about 0.3 MB more | CC BY-SA 4.0 | Mostly |
+| Deep-sky objects | OpenNGC, adding position angle and B magnitude | 0.4 MB more (measured) | CC BY-SA 4.0 | Mostly |
 | Milky Way | none yet | 0.5 MB from d3-celestial | Source terms unclear | Not at first |
 
 ### Star numbers and size
@@ -160,7 +160,7 @@ We write our own SVG drawing in JavaScript. The d3-celestial library draws to a 
 | Setup | Finder type and field, telescope view, paper size |
 | Tabs | New "Star charts" page |
 | Catalogue build | [targets.py](../satfov/targets.py) and [build_static_data.py](../scripts/build_static_data.py) pass on position angle and B magnitude. The satellite search ignores them |
-| Repository and deploy | About 5 MB of data added (the light map is 16 MB). Add `satfov/web_dist/stars/` to `.gitignore`. Deploy workflow unchanged |
+| Repository and deploy | About 4.5 MB of data added (the light map is 16 MB). Add `satfov/web_dist/stars/` to `.gitignore`. Deploy workflow unchanged |
 | README | How to use it, and credits |
 | Satellites, Check my sub, Target calendar, Worth the drive?, Map, sky score, command line, WordPress plugin | None |
 

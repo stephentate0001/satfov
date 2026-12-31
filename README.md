@@ -37,6 +37,17 @@ the browser. See `web/src/subStats.js`.
 
 See `web/src/season.js` and `web/src/darkSpots.js`.
 
+## Star charts
+
+A printable finder chart for any object, to find it by hand. Press **Star chart**
+on either target page, or search on the Star charts tab. The chart is 12° across
+with stars to magnitude 8.5, Telrad rings and a 6° finder circle, and prints on
+one Letter page. North is up and east is left. This is the first of the three
+charts in [docs/star-charts-plan.md](docs/star-charts-plan.md).
+
+Its data is committed in `web/public/stars`, made by
+[scripts/build_chart_data.py](scripts/build_chart_data.py).
+
 ## Setup
 
 Needs [uv](https://docs.astral.sh/uv/) and, for the web site, Node.js/npm.
@@ -283,6 +294,11 @@ Deep-sky object data: OpenNGC by Mattia Verga, CC BY-SA 4.0
 Camera data: compiled from ZWO, QHYCCD and Player One's own published
 specifications, with a source link per row
 ([satfov/data/equipment/NOTICE.md](satfov/data/equipment/NOTICE.md)).
+
+Star charts: stars from [AT-HYG](https://github.com/astronexus/ATHYG-Database)
+v3.2 (CC BY-SA 4.0) and constellations from
+[d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3)
+([web/public/stars/NOTICE.md](web/public/stars/NOTICE.md)).
 
 ## Light pollution map
 
