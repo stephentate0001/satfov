@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { decodeCells, decodeTile, tilesFor, WHOLE_SKY } from '../web/src/chartData.js'
+import { starHop } from '../web/src/chartHop.js'
 import { placeLabels } from '../web/src/chartLabels.js'
 import { constellationAt, frameCorners, inside, positionAngle, projector, skyRegion, unblended } from '../web/src/chartProjection.js'
 import { altAz, skyAt, zenith } from '../web/src/chartSky.js'
@@ -36,6 +37,16 @@ function answer(body) {
     })
   }
   if (body.corners) return frameCorners(...body.corners)
+  if (body.hops) {
+    const meta = json('meta.json')
+    return body.hops.targets.map(([ra, dec]) => {
+      const near = vector(ra, dec), limit = Math.cos((6 * Math.PI) / 180)
+      const stars = tilesFor(meta, ra, dec, 6).flatMap((tile) =>
+        decodeTile(gunzipSync(readFileSync(new URL(`${tile}.dat`, folder))), tile, meta, 7.5))
+        .filter((s) => cosine({ v: vector(s.ra, s.dec) }, near) >= limit).sort((a, b) => a.mag - b.mag)
+      return starHop({ ra, dec }, stars, body.hops.field)
+    })
+  }
   // Whether each point is in the Milky Way, as drawn on charts centred in various places.
   if (body.region) {
     const { centres, points, reach } = body.region

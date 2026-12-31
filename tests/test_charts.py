@@ -217,3 +217,19 @@ def test_the_milky_way_is_shaded_the_same_from_every_chart():
     disputed = [points[i] for i, a in enumerate(answers) if len(a) > 1]
     # Points right on an outline may fall either way as the projection bends it.
     assert len(disputed) <= 3, disputed
+
+
+def test_star_hops_start_bright_and_take_short_steps():
+    index, _ = targets._catalog()
+    messier = [t for t in {t.name: t for t in index.values()}.values() if t.messier]
+    field = 6.0
+    got = _run(dict(hops=dict(field=field, targets=[[t.ra_deg, t.dec_deg] for t in messier])))
+    for t, route in zip(messier, got):
+        if not route:
+            continue
+        assert route[0]["mag"] <= 5 and all(s["mag"] <= 7.5 for s in route), t.name
+        stops = [_vector(s["ra"], s["dec"]) for s in route] + [_vector(t.ra_deg, t.dec_deg)]
+        for a, b in zip(stops, stops[1:]):
+            assert math.degrees(math.acos(min(1, a @ b))) <= 0.4 * field + 1e-6, t.name
+    # Some Messier objects are far from any naked-eye star, but most are not.
+    assert sum(map(bool, got)) > 0.75 * len(messier), sum(map(bool, got))

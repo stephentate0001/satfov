@@ -19,10 +19,12 @@ const forInput = (ms) => {
 }
 
 // The extras on the charts, remembered between visits.
-const OPTIONS = [['milkyWay', 'Milky Way'], ['marks', 'Double and variable stars']]
+const OPTIONS = [['milkyWay', 'Milky Way'], ['marks', 'Double and variable stars'], ['hop', 'Star-hop route']]
+// Room under the finder chart for the route in words.
+const HOP_HEIGHT = 192
 const KEY = 'chart-options'
 function loadOptions() {
-  const given = { milkyWay: true, marks: true }
+  const given = { milkyWay: true, marks: true, hop: false }
   try { return { ...given, ...JSON.parse(localStorage.getItem(KEY)) } } catch { return given }
 }
 
@@ -74,7 +76,7 @@ async function makeChart(name, asked, use, { observer, setup, sky }) {
     mag != null && `mag ${mag.toFixed(1)}`,
     size && `${arcmin(size)}′${target.minor_axis_arcmin ? ` × ${arcmin(target.minor_axis_arcmin)}′` : ''}`].filter(Boolean).join(' · ')
   return { target, targets, constellations, names, milkyWay, doubles, variables, where, time, when, details, specs, stars,
-    low: place && place.alt < 0, outline: outlineOf(specs[1], target) }
+    low: place && place.alt < 0 }
 }
 
 export default function StarCharts({ hash }) {
@@ -111,7 +113,8 @@ export default function StarCharts({ hash }) {
     e.preventDefault()
     if (text.trim()) window.location.hash = `#/charts/${encodeURIComponent(text.trim())}`
   }
-  const printing = chart ? chart.specs.filter((s) => !left.includes(s.id)) : []
+  const specs = chart ? chart.specs.map((s) => (s.id === 'finder' && options.hop ? { ...s, height: HOP_HEIGHT, hop: true } : s)) : []
+  const printing = specs.filter((s) => !left.includes(s.id))
 
   return (
     <div className="charts">
@@ -151,7 +154,7 @@ export default function StarCharts({ hash }) {
         </div>
         {chart.low && <p className="warn">{chart.target.label} is below your horizon at this time.</p>}
         <div className="charts-bar" role="tablist">
-          {chart.specs.map((s, i) => (
+          {specs.map((s, i) => (
             <span key={s.id} className="chart-tab">
               <button role="tab" aria-selected={tab === i} onClick={() => setTab(i)}>{i + 1}. {s.title}</button>
               <label title="Include when printing">
@@ -162,10 +165,10 @@ export default function StarCharts({ hash }) {
             </span>
           ))}
         </div>
-        {chart.specs.map((s, i) => (
+        {specs.map((s, i) => (
           <div key={s.id} className={`chart-sheet${tab === i ? '' : ' away'}${left.includes(s.id) ? ' skip' : ''}`}>
-            <SkyChart spec={s} number={i + 1} total={chart.specs.length} target={chart.target} when={chart.when} details={chart.details}
-              where={chart.where} time={chart.time} outline={s.id === 'wide' ? chart.outline : null} stars={chart.stars[i]}
+            <SkyChart spec={s} number={i + 1} total={specs.length} target={chart.target} when={chart.when} details={chart.details}
+              where={chart.where} time={chart.time} outline={s.id === 'wide' ? outlineOf(specs[1], chart.target) : null} stars={chart.stars[i]}
               names={chart.names} constellations={chart.constellations} targets={chart.targets}
               milkyWay={options.milkyWay ? chart.milkyWay : null} doubles={options.marks ? chart.doubles : null}
               variables={options.marks ? chart.variables : null} />

@@ -1,4 +1,5 @@
 // One printable chart page, drawn in millimetres on white paper.
+import { hopText, starHop } from './chartHop'
 import { overlaps, placeLabels, textWidth } from './chartLabels'
 import { along, constellationAt, formatDec, formatRa, frameCorners, gridSteps, projector, skyRegion, unblended } from './chartProjection'
 import { compass, horizonLine } from './chartSky'
@@ -76,6 +77,7 @@ function Mark({ kind, x, y, r }) {
 }
 const MARKS = { double: 'Double star', variable: 'Variable star' }
 
+const HOP = '#c2410c'
 const around = (x, y, r) => [x - r, y - r, x + r, y + r]
 // A line broken where it leaves the projection.
 const pathOf = (points) => points.map((p, i) => (p ? `${i && points[i - 1] ? 'L' : 'M'}${p[0].toFixed(2)},${p[1].toFixed(2)}` : '')).join('')
@@ -274,10 +276,26 @@ export default function SkyChart({ spec, number, total, target, when, details, w
   const rose = [box[0] + 10, box[1] + 10]
   const arrows = [['N', arrow(shifted(centre.ra, centre.dec, 0))], ['E', arrow(shifted(centre.ra, centre.dec, 90))]]
   const bar = style.bar * scale
+  // The star-hop route: numbered stars, joined up to the target.
+  const route = spec.hop ? starHop({ ra: centre.ra, dec: centre.dec }, dots.filter((s) => inBox(s.at, -7)), spec.finderField) : null
+  const hops = route ? [...route.map((s) => s.at), [goal.x, goal.y]] : []
+  const called = (star) => {
+    const found = names.find(([ra, dec]) => separationDeg(ra, dec, star.ra, star.dec) < 0.02)
+    if (!found) return ''
+    const [, , , proper, bayer, flam, con] = found
+    const letter = bayer ? greek(bayer) : flam
+    return letter ? `${letter} ${con}${proper ? ` (${proper})` : ''}` : proper
+  }
+  const hopLines = !spec.hop ? [] : wrap(route
+    ? `Star-hop, as on this chart: ${hopText(route, { ra: centre.ra, dec: centre.dec, name: shortName(target) }, hops, called)}`
+    : `Star-hop: no bright star on this chart leads to ${shortName(target)} in short steps. Aim from page 1, then match the star pattern.`, 118)
+  const numbers = hops.slice(0, -1).map(([x, y]) => [x - 3.6, y - 3.6])
+
   const compassBox = [box[0], box[1], box[0] + 20, box[1] + 20]
   const ruler = [box[0], box[3] - 9, box[0] + bar + 8, box[3]]
   const taken = [compassBox, ruler, [goal.x - reachX - 4, goal.y - reachY - 4, goal.x + reachX + 4, goal.y + reachY + 4],
     ...others.map((o) => around(o.x, o.y, Math.min(o.a, 6))),
+    ...numbers.map((n) => around(...n, 2.2)),
     ...dots.filter((s) => s.r >= 0.8).map((s) => around(...s.at, s.r))]
 
   const starLabels = names.flatMap(([ra, dec, mag, proper, bayer, flam]) => {
@@ -378,6 +396,28 @@ export default function SkyChart({ spec, number, total, target, when, details, w
         ))}
         <path stroke={stroke} strokeWidth="0.8" d={[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) =>
           `M${goal.x + dx * (reachX + 1)},${goal.y + dy * (reachY + 1)}l${dx * 3},${dy * 3}`).join('')} />
+        {hops.slice(1).map((to, i) => {
+          // Each leg stops short of the circles round its ends, with an arrow.
+          const [x1, y1] = hops[i]
+          const length = Math.hypot(to[0] - x1, to[1] - y1)
+          if (length < 8) return null
+          const [ux, uy] = [(to[0] - x1) / length, (to[1] - y1) / length]
+          const gap = i === hops.length - 2 ? Math.max(reachX, reachY) + 4 : 3
+          const [ax, ay] = [x1 + ux * 3, y1 + uy * 3], [bx, by] = [to[0] - ux * gap, to[1] - uy * gap]
+          if ((bx - ax) * ux + (by - ay) * uy < 1) return null
+          return (
+            <g key={i} stroke={HOP} strokeWidth="0.6" fill="none">
+              <path d={`M${ax},${ay}L${bx},${by}`} strokeDasharray="2 1.2" />
+              <path d={`M${bx - ux * 2.2 - uy * 1.3},${by - uy * 2.2 + ux * 1.3}L${bx},${by}L${bx - ux * 2.2 + uy * 1.3},${by - uy * 2.2 - ux * 1.3}`} />
+            </g>
+          )
+        })}
+        {numbers.map(([x, y], i) => (
+          <g key={i}>
+            <circle cx={x} cy={y} r="2.2" fill="#fff" stroke={HOP} strokeWidth="0.4" />
+            <text x={x} y={y + 1} fontSize="2.9" fontWeight="700" textAnchor="middle" fill={HOP}>{i + 1}</text>
+          </g>
+        ))}
         {labels.map((l, i) => (
           <text key={i} x={l.tx} y={l.ty} fontSize={l.size} textAnchor={l.anchor} fontWeight={l.bold ? 700 : 400}
             fill={l.colour || INK} stroke="#fff" strokeWidth="0.7" paintOrder="stroke">{l.text}</text>
@@ -415,6 +455,7 @@ export default function SkyChart({ spec, number, total, target, when, details, w
           )
         })}
       </g>
+      {hopLines.map((line, i) => <text key={line} x="0" y={foot + 13 + down + i * 4.4} fontSize="3.1">{line}</text>)}
       {(spec.id === 'eyepiece' || spec.id === 'camera') && <Notes spec={spec} top={foot + 16 + down} />}
       <text x="0" y={marks.length ? 256 : 258} fontSize="2.3" fill={GREY}>Stars: AT-HYG v3.2 (CC BY-SA 4.0) · Deep sky: OpenNGC by Mattia Verga (CC BY-SA 4.0) · Constellations and Milky Way: d3-celestial by Olaf Frohn (BSD-3)</text>
       {marks.length > 0 && <text x="0" y="259" fontSize="2.3" fill={GREY}>Doubles: Washington Double Star Catalog (US Naval Observatory) · Variables: GCVS, Samus et al. 2017</text>}
