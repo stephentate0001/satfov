@@ -1,0 +1,26 @@
+name: Fetch past forecasts
+
+# Run once in a while to rebuild the benchmark's forecast files away from a home
+# connection. It runs when this file changes on the feature branch; the files
+# come back as a download attached to the run.
+on:
+  push:
+    branches: [feature/weather-score]
+    paths: [.github/workflows/weather-fetch.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u -m weather.forecasts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: forecasts
+          path: weather/cache/forecasts
+          retention-days: 30

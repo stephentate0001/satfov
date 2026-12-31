@@ -36,12 +36,12 @@ VARIABLES = ("cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,preci
 GEOMET = ["RDPS_10km_SeeingIndex", "RDPS_10km_SkyTransparencyIndex", "RAQDPS.SFC_PM2.5"]
 
 
-def get_json(url, params, tries=4):
+def get_json(url, params, tries=4, timeout=60):
     full = f"{url}?{urllib.parse.urlencode(params, safe=',:')}"
     for attempt in range(tries):
         try:
             request = urllib.request.Request(full, headers={"User-Agent": AGENT})
-            with urllib.request.urlopen(request, timeout=60) as response:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
                 return json.load(response)
         except urllib.error.HTTPError as error:
             if error.code not in (429, 500, 502, 503, 504) or attempt == tries - 1:

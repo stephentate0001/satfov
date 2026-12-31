@@ -1,8 +1,9 @@
 """Download what the models said, as they said it, for Barrie.
 
 Open-Meteo's Previous Runs API gives the cloud forecast made 1 to 7 days before
-each hour. Requests are small and one at a time: large ones time out and keep
-the server's concurrency slots busy for many minutes.
+each hour. Requests are small and one at a time, with a long timeout and no quick
+retries: a request abandoned by us keeps one of the server's concurrency slots,
+and the server then refuses everything for many minutes.
 
     python3 -m weather.forecasts
 
@@ -37,10 +38,10 @@ def quarters(start=START, end=END):
         start = after
 
 
-def patient(url, params, waits=(120, 300, 600)):
+def patient(url, params, waits=(120, 600, 1800)):
     for wait in (*waits, None):
         try:
-            return get_json(url, params)
+            return get_json(url, params, tries=1, timeout=600)
         except urllib.error.HTTPError as error:
             if error.code != 429 or wait is None:
                 raise
