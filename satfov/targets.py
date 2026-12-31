@@ -51,6 +51,8 @@ class Target:
     major_axis_arcmin: float | None
     minor_axis_arcmin: float | None
     v_mag: float | None
+    pos_angle: float | None = None   # major axis, north through east
+    b_mag: float | None = None
 
     @property
     def label(self) -> str:
@@ -135,6 +137,8 @@ def _catalog():
             major_axis_arcmin=_num(r["MajAx"]),
             minor_axis_arcmin=_num(r["MinAx"]),
             v_mag=_num(r["V-Mag"]),
+            pos_angle=_num(r["PosAng"]),
+            b_mag=_num(r["B-Mag"]),
         )
 
     index: dict[str, Target] = {}
