@@ -2,7 +2,7 @@ from datetime import date
 
 import numpy as np
 
-from weather import airports, benchmark, blend, forecasts, goes, subs
+from weather import airports, benchmark, blend, checks, forecasts, goes, subs
 
 
 def test_view_angles_match_the_goes_users_guide():
@@ -90,3 +90,10 @@ def test_frames_are_judged_against_their_own_setup():
     frames = [{"setup": "a", "stars": n} for n in (200, 190, 210, 195, 40, 120)]
     assert [f["state"] for f in subs.judge(frames)] == ["clear"] * 4 + ["cloudy", "partly"]
     assert subs.judge(frames[:3]) == []
+
+
+def test_the_live_rule_shares_out_a_missing_model_only_while_half_remains():
+    recipe = {"weights": {"a": 0.6, "b": 0.4}}
+    cloud = {"a": np.array([1.0, 0.5, np.nan]), "b": np.array([0.0, np.nan, 0.5])}
+    said = checks.as_live(cloud, recipe)
+    assert np.allclose(said[:2], [0.6, 0.5]) and np.isnan(said[2])
