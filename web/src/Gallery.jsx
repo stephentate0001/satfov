@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { day } from './nights'
 import { MoonPhase, skyImageUrl } from './TargetGraphics'
+
+// The report and its Markdown reader are only fetched when asked for.
+const Report = lazy(() => import('./Report'))
 
 export const PLANET_COLOUR = { Moon: '#cfcabc', Jupiter: '#d8b58a', Saturn: '#d9c58b', Mars: '#c96a45', Venus: '#eee6c8',
   Mercury: '#a8a29a', Uranus: '#8fd0d0', Neptune: '#6f93d8' }
@@ -26,7 +29,7 @@ export function TierBar({ tiers, counts, tier, setTier, query, setQuery, placeho
   )
 }
 
-export function Modal({ title, onClose, children }) {
+export function Modal({ title, onClose, wide, children }) {
   useEffect(() => {
     const key = (e) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', key)
@@ -35,7 +38,7 @@ export function Modal({ title, onClose, children }) {
   // In <body>, so no animated or scrolling ancestor can trap it.
   return createPortal(
     <div className="modal-back" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
+      <div className={wide ? 'modal wide' : 'modal'} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-hd">
           <b>{title}</b>
           <button onClick={onClose} autoFocus>Close</button>
@@ -67,6 +70,7 @@ export function GalleryTile({ r, active, onSelect }) {
 
 // The score for one night, where the sky score covers it.
 function SkyScore({ date, outlook, session }) {
+  const [explain, setExplain] = useState(false)
   const score = Math.round(outlook.clear * 100)
   const go = score >= 60
   const verdict = outlook.rough ? (go ? 'may be worth it' : 'probably not') : (go ? 'worth going out' : 'not worth it')
@@ -78,7 +82,13 @@ function SkyScore({ date, outlook, session }) {
         <span>Sky score: the share of {session ? 'your session' : 'the dark hours'} expected to be clear. 0 means do not go, 100 no cloud at all.</span>
         {outlook.range && <span>The weather models on their own say {pct(outlook.range[0])} to {pct(outlook.range[1])} clear.
           {outlook.rough && ' This far ahead the score has not been tested.'}</span>}
+        <button className="link" aria-haspopup="dialog" onClick={() => setExplain(true)}>How we created the score</button>
       </div>
+      {explain && (
+        <Modal title="How we created the score" wide onClose={() => setExplain(false)}>
+          <Suspense fallback={<p className="muted">Loading…</p>}><Report /></Suspense>
+        </Modal>
+      )}
     </div>
   )
 }
