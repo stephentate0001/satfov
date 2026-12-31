@@ -5,10 +5,6 @@ import { separationDeg } from './planner.js'
 const RAD = Math.PI / 180
 const FAILED = 'The star chart data could not be loaded.'
 
-// The finder chart: degrees across, radius of sky to load, faintest star and the
-// field circle of a typical finder scope.
-export const FINDER_CHART = { width: 12, radius: 9.5, limit: 8.5, finderField: 6 }
-
 // The names of the tiles that touch a circle on the sky (all in degrees).
 export function tilesFor(meta, ra, dec, radius) {
   const found = []
@@ -25,21 +21,27 @@ export function tilesFor(meta, ra, dec, radius) {
   return found.filter((name) => meta.tiles.includes(name))
 }
 
-// A tile's stars, brightest first, down to the limit.
-export function decodeTile(bytes, name, meta, limit = Infinity) {
-  const [row, col] = name.split('_').map(Number)
-  const width = 360 / meta.columns[row]
+// The stars packed for one box of sky, brightest first, down to the limit.
+export function decodeCells(bytes, box, meta, limit = Infinity) {
   const n = bytes.length / 5
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const stars = []
   for (let i = 0; i < n; i++) {
     const mag = meta.magZero + bytes[4 * n + i] * meta.magStep
     if (mag > limit + 1e-9) break
-    stars.push({ mag, ra: (col + view.getUint16(2 * i, true) / 65535) * width,
-      dec: -90 + (row + view.getUint16(2 * n + 2 * i, true) / 65535) * meta.band })
+    stars.push({ mag, ra: box.ra + (view.getUint16(2 * i, true) / 65535) * box.width,
+      dec: box.dec + (view.getUint16(2 * n + 2 * i, true) / 65535) * box.height })
   }
   return stars
 }
+
+export function decodeTile(bytes, name, meta, limit) {
+  const [row, col] = name.split('_').map(Number)
+  const width = 360 / meta.columns[row]
+  return decodeCells(bytes, { ra: col * width, width, dec: -90 + row * meta.band, height: meta.band }, meta, limit)
+}
+
+export const WHOLE_SKY = { ra: 0, width: 360, dec: -90, height: 180 }
 
 const cache = new Map()
 const cached = (name, load) => {
@@ -56,9 +58,12 @@ const json = (name) => cached(name, async () => {
 export const loadNames = () => json('names.json')
 export const loadConstellations = () => json('constellations.json')
 
+const cells = (name) => cached(name, () => gunzip(`${folder()}${name}.dat`, FAILED))
+
 export async function loadStars(ra, dec, radius, limit) {
   const meta = await json('meta.json')
-  const tiles = await Promise.all(tilesFor(meta, ra, dec, radius).map(async (name) =>
-    decodeTile(await cached(name, () => gunzip(`${folder()}${name}.dat`, FAILED)), name, meta, limit)))
-  return tiles.flat().filter((s) => separationDeg(ra, dec, s.ra, s.dec) <= radius).sort((a, b) => a.mag - b.mag)
+  // Bright stars come from one small file; fainter ones from the tiles round the chart.
+  const stars = limit <= meta.bright ? decodeCells(await cells('bright'), WHOLE_SKY, meta, limit)
+    : (await Promise.all(tilesFor(meta, ra, dec, radius).map(async (name) => decodeTile(await cells(name), name, meta, limit)))).flat()
+  return stars.filter((s) => separationDeg(ra, dec, s.ra, s.dec) <= radius).sort((a, b) => a.mag - b.mag)
 }

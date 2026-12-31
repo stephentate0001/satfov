@@ -3,21 +3,27 @@
 const RAD = Math.PI / 180
 
 // scale is page units per degree at the centre, which is drawn at (cx, cy).
+// up is the position angle (north through east) that points up the page, and
+// mirror puts east on the right, as a star diagonal does.
 // project gives [x, y], or null for the far side of the sky; unproject reverses it.
-export function projector({ ra, dec, scale, cx, cy }) {
+export function projector({ ra, dec, scale, cx, cy, up = 0, mirror = false }) {
   const s0 = Math.sin(dec * RAD)
   const c0 = Math.cos(dec * RAD)
+  const cu = Math.cos(up * RAD), su = Math.sin(up * RAD)
   const unit = scale / RAD
+  const side = mirror ? 1 : -1
   return {
     project(a, d) {
       const s = Math.sin(d * RAD), c = Math.cos(d * RAD), da = (a - ra) * RAD
       const cos = s0 * s + c0 * c * Math.cos(da)
       if (cos < -0.5) return null
-      const k = (2 / (1 + cos)) * unit
-      return [cx - k * c * Math.sin(da), cy - k * (c0 * s - s0 * c * Math.cos(da))]
+      const k = 2 / (1 + cos)
+      const east = k * c * Math.sin(da), north = k * (c0 * s - s0 * c * Math.cos(da))
+      return [cx + side * unit * (east * cu - north * su), cy - unit * (east * su + north * cu)]
     },
     unproject(x, y) {
-      const east = (cx - x) / unit, north = (cy - y) / unit
+      const across = (side * (x - cx)) / unit, upward = (cy - y) / unit
+      const east = across * cu + upward * su, north = upward * cu - across * su
       const rho = Math.hypot(east, north)
       if (!rho) return [ra, dec]
       const c = 2 * Math.atan(rho / 2)
@@ -26,6 +32,13 @@ export function projector({ ra, dec, scale, cx, cy }) {
       return [(ra + da / RAD + 360) % 360, d / RAD]
     },
   }
+}
+
+// The direction from one point to another, north through east.
+export function positionAngle([ra1, dec1], [ra2, dec2]) {
+  const da = (ra2 - ra1) * RAD
+  return (Math.atan2(Math.sin(da) * Math.cos(dec2 * RAD), Math.cos(dec1 * RAD) * Math.sin(dec2 * RAD) -
+    Math.sin(dec1 * RAD) * Math.cos(dec2 * RAD) * Math.cos(da)) / RAD + 360) % 360
 }
 
 const vector = (ra, dec) => [Math.cos(dec * RAD) * Math.cos(ra * RAD), Math.cos(dec * RAD) * Math.sin(ra * RAD), Math.sin(dec * RAD)]
@@ -37,6 +50,23 @@ export function along([ra1, dec1], [ra2, dec2]) {
   const steps = Math.max(1, Math.ceil(Math.acos(Math.max(-1, Math.min(1, dot(a, b)))) / RAD))
   return Array.from({ length: steps + 1 }, (_, i) => {
     const v = a.map((x, k) => x + ((b[k] - x) * i) / steps)
+    return [(Math.atan2(v[1], v[0]) / RAD + 360) % 360, Math.asin(v[2] / Math.hypot(...v)) / RAD]
+  })
+}
+
+// The corners of a camera frame on the sky, from its top left going clockwise.
+// angle is the position angle of the image's up edge.
+export function frameCorners(ra, dec, widthDeg, heightDeg, angle) {
+  const centre = vector(ra, dec)
+  const east = [-Math.sin(ra * RAD), Math.cos(ra * RAD), 0]
+  const north = [-Math.sin(dec * RAD) * Math.cos(ra * RAD), -Math.sin(dec * RAD) * Math.sin(ra * RAD), Math.cos(dec * RAD)]
+  const ca = Math.cos(angle * RAD), sa = Math.sin(angle * RAD)
+  const up = north.map((v, i) => ca * v + sa * east[i])
+  // A sky picture has east on the left, so right of up is west when north is up.
+  const right = north.map((v, i) => sa * v - ca * east[i])
+  const tx = Math.tan((widthDeg / 2) * RAD), ty = Math.tan((heightDeg / 2) * RAD)
+  return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => {
+    const v = centre.map((c, i) => c + x * tx * right[i] + y * ty * up[i])
     return [(Math.atan2(v[1], v[0]) / RAD + 360) % 360, Math.asin(v[2] / Math.hypot(...v)) / RAD]
   })
 }

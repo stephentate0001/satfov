@@ -1,6 +1,6 @@
 # Star charts: implementation plan
 
-Written 31 December 2026. Phase 1 is built on the `feature/star-charts` branch and waits for your verdict on a printed chart. The deep-sky symbols and a small legend came forward from phase 2, so the look can be judged.
+Written 31 December 2026. Phases 1 and 2 are built on the `feature/star-charts` branch. Phase 2 still needs one check only you can make: whether the finder and eyepiece charts match the view through your telescope.
 
 ## In short
 
@@ -62,7 +62,7 @@ The Star charts page shows one object at a time, with a tab for each chart: **Wh
 | Chart | Width | Stars to magnitude | Which way up | Also shows |
 | --- | --- | --- | --- | --- |
 | Where to look | about 50° | 5.5 | As the sky looks, zenith up | Constellation figures, bright star names, horizon if in view, outline of chart 2 |
-| Finder | about 12° | 8 to 9, by finder size | As your finder shows it | Telrad rings (0.5°, 2°, 4°), finder field circle |
+| Finder | about 12° | 8.5 | As your finder shows it | Telrad rings (0.5°, 2°, 4°), finder field circle |
 | Eyepiece | 2° or more | up to 11 | As your eyepiece shows it | Field circle of the recommended eyepiece |
 | Camera frame (imaging, in place of the eyepiece chart) | 1.5 × the frame | up to 11 | North up | Frame outline at your rotation angle |
 

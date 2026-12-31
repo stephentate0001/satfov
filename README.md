@@ -39,11 +39,21 @@ See `web/src/season.js` and `web/src/darkSpots.js`.
 
 ## Star charts
 
-A printable finder chart for any object, to find it by hand. Press **Star chart**
-on either target page, or search on the Star charts tab. The chart is 12° across
-with stars to magnitude 8.5, Telrad rings and a 6° finder circle, and prints on
-one Letter page. North is up and east is left. This is the first of the three
-charts in [docs/star-charts-plan.md](docs/star-charts-plan.md).
+Printable charts for finding an object by hand. Press **Star charts** on either
+target page, or search on the Star charts tab. Each object gets three charts, one
+tab on screen and one page in print:
+
+| Chart | Across | Stars to magnitude | Which way up |
+| --- | --- | --- | --- |
+| Where to look | 50° | 5.5 | As the sky looks, zenith up, with the horizon if in view |
+| Finder | 12° | 8.5 | As your finder shows it, with Telrad rings and the finder field |
+| Eyepiece | 2° or more | up to 11 | As your telescope shows it, with the eyepiece field |
+| Camera frame (imaging) | 2° or more | 11 | North up, with your frame |
+
+The chart time is the object's best time that night, and you can change it. Set
+your finder, telescope view and paper (Letter or A4) on the Setup tab. Without a
+location, the charts have north up. Any chart can be left out of printing. See
+[docs/star-charts-plan.md](docs/star-charts-plan.md) for the design.
 
 Its data is committed in `web/public/stars`, made by
 [scripts/build_chart_data.py](scripts/build_chart_data.py).

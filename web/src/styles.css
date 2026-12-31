@@ -718,9 +718,17 @@ table.eyepieces tr.best td { font-weight: 700; color: var(--accent); }
 .charts-bar button:disabled { opacity: 0.5; cursor: default; }
 /* White paper in either theme. */
 .chart-page { display: block; width: 100%; height: auto; padding: 14px; background: #fff; box-shadow: 0 2px 18px rgba(0, 0, 0, 0.25); }
+.chart-sheet.away { display: none; }
+.chart-tab { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; font-size: 13px; color: var(--text-secondary); }
+.charts a { color: var(--accent); }
+.charts-bar .chart-tab button { color: var(--text-primary); }
+.charts-bar .chart-tab button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.charts-bar input[type="checkbox"], .charts-bar input[type="datetime-local"] { width: auto; }
 @media print {
   :root, body { color-scheme: light !important; background: #fff !important; }
-  .tabs, .charts > :not(.chart-page) { display: none !important; }
+  .tabs, .charts > :not(.chart-sheet), .chart-sheet.skip { display: none !important; }
   .charts { max-width: none; margin: 0; padding: 0; }
-  .chart-page { width: 194mm; padding: 0; box-shadow: none; }
+  .chart-sheet.away { display: block; }
+  .chart-sheet:not(.skip) ~ .chart-sheet:not(.skip) { break-before: page; }
+  .chart-page { width: 188mm; padding: 0; box-shadow: none; }
 }

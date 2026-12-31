@@ -7,7 +7,8 @@ import { imagingField } from './staticSearch'
 import { VISUAL_DEFAULTS } from './visualPlanner'
 
 export const DEFAULT_SETUP = { camera: 'ZWO ASI2600MC Pro', sensor_px: '', pixel_um: '', focal_mm: 250,
-  aperture_mm: 51, reducer: '', binning: 1, angle_deg: 0, seeing_arcsec: 2 }
+  aperture_mm: 51, reducer: '', binning: 1, angle_deg: 0, seeing_arcsec: 2,
+  finderType: 'raci', finderField: 6, telescopeView: 'reflector', paper: 'letter' } // for the star charts
 
 const num = (v) => (v === '' || v === null || v === undefined ? null : Number(v))
 

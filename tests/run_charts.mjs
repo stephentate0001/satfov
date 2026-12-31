@@ -1,9 +1,11 @@
 // Answers the questions tests/test_charts.py asks of the chart code and data.
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { decodeTile, tilesFor } from '../web/src/chartData.js'
+import { decodeCells, decodeTile, tilesFor, WHOLE_SKY } from '../web/src/chartData.js'
 import { placeLabels } from '../web/src/chartLabels.js'
-import { constellationAt, projector, unblended } from '../web/src/chartProjection.js'
+import { constellationAt, frameCorners, positionAngle, projector, unblended } from '../web/src/chartProjection.js'
+import { altAz, skyAt, zenith } from '../web/src/chartSky.js'
+import { chartSpecs } from '../web/src/chartSpecs.js'
 
 const folder = new URL('../web/public/stars/', import.meta.url)
 const json = (name) => JSON.parse(readFileSync(new URL(name, folder)))
@@ -26,6 +28,26 @@ function answer(body) {
   }
   if (body.labels) return placeLabels(body.labels, body.taken, body.frame)
   if (body.dots) return unblended(body.dots)
+  if (body.sky) {
+    const { where, ms, points } = body.sky
+    return points.map(([alt, az]) => {
+      const [ra, dec] = skyAt(where, ms, alt, az)
+      return { ra, dec, back: altAz(where, ms, ra, dec) }
+    })
+  }
+  if (body.corners) return frameCorners(...body.corners)
+  // Where north, east and the zenith point on each chart of one object.
+  if (body.views) {
+    const { where, ms, target: [ra, dec], setup, use, frame } = body.views
+    const zenithAngle = where ? positionAngle([ra, dec], zenith(where, ms)) : null
+    return chartSpecs({ setup, use, zenithAngle, eyepiece: null, frame }).map((spec) => {
+      const { project } = projector({ ra, dec, scale: 186 / spec.width, cx: 0, cy: 0, up: spec.up, mirror: spec.mirror })
+      const toward = (pa) => project(ra + (0.1 * Math.sin((pa * Math.PI) / 180)) / Math.cos((dec * Math.PI) / 180),
+        dec + 0.1 * Math.cos((pa * Math.PI) / 180))
+      return { id: spec.id, width: spec.width, limit: spec.limit, north: toward(0), east: toward(90),
+        zenith: zenithAngle === null ? null : toward(zenithAngle) }
+    })
+  }
 
   const meta = json('meta.json')
   const stars = everyStar(meta)
@@ -33,6 +55,8 @@ function answer(body) {
     said: meta.stars,
     total: stars.length,
     to8: stars.filter((s) => s.mag <= 8).length,
+    bright: decodeCells(gunzipSync(readFileSync(new URL('bright.dat', folder))), WHOLE_SKY, meta).length,
+    toBright: stars.filter((s) => s.mag <= meta.bright + 1e-9).length,
     // The brightest star within 0.01 degrees of each position.
     found: body.find.map(([ra, dec]) => {
       const v = vector(ra, dec), limit = Math.cos((0.01 * Math.PI) / 180)

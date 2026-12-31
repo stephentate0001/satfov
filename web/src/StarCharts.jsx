@@ -1,53 +1,155 @@
-// The Star charts page: choose an object, see its chart, print it.
+// The Star charts page: three charts for an object, one tab and one page each.
 import { useEffect, useState } from 'react'
-import { getTargets } from './api'
-import { FINDER_CHART, loadConstellations, loadNames, loadStars } from './chartData'
+import { getCameras, getTargets } from './api'
+import { loadConstellations, loadNames, loadStars } from './chartData'
+import { constellationAt, formatDec, formatRa, positionAngle, projector } from './chartProjection'
+import { altAz, bestTime, compass, nightOf, PLANETS, planetAt, zenith } from './chartSky'
+import { chartSpecs, eyepieceFor, FRAME_WIDTH } from './chartSpecs'
+import { nightSamples } from './planner'
+import { frameFor, loadSettings, skySqm } from './settings'
 import SkyChart from './SkyChart'
 import { lookupTarget } from './staticSearch'
 import TargetPicker from './TargetPicker'
 
+const stamp = (ms) => new Date(ms).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+// A date as the datetime-local box wants it.
+const forInput = (ms) => {
+  const d = new Date(ms)
+  return new Date(ms - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+
+// The area the finder chart covers, as points round its edge.
+function outlineOf(finder, target) {
+  const scale = FRAME_WIDTH / finder.width
+  const { unproject } = projector({ ra: target.ra_deg, dec: target.dec_deg, scale, cx: 0, cy: 0, up: finder.up, mirror: finder.mirror })
+  const x = FRAME_WIDTH / 2, y = finder.height / 2
+  const corners = [[-x, -y], [x, -y], [x, y], [-x, y]]
+  return corners.flatMap(([ax, ay], i) => {
+    const [bx, by] = corners[(i + 1) % 4]
+    return [0, 0.25, 0.5, 0.75].map((t) => unproject(ax + (bx - ax) * t, ay + (by - ay) * t))
+  })
+}
+
+// Everything the three pages need. asked: {time, night}, either or neither.
+async function makeChart(name, asked, use, { observer, setup, sky }) {
+  if (name === 'Moon') throw new Error('The Moon needs no chart: you can’t miss it.')
+  const where = observer.lat === '' || observer.lon === '' ? null
+    : { lat: Number(observer.lat), lon: Number(observer.lon), alt_m: Number(observer.alt_m) || 0 }
+  const [targets, constellations, names, cameras] = await Promise.all([getTargets(), loadConstellations(), loadNames(), getCameras()])
+  const planet = PLANETS.includes(name)
+  const found = planet ? null : lookupTarget(name, targets)
+  let time = asked.time
+  if (!time) {
+    const night = asked.night || Date.now()
+    const at = planet ? planetAt(name, night, where) : found
+    time = where ? bestTime(where, night, at.ra_deg, at.dec_deg) : night
+  }
+  let target = found
+  if (planet) {
+    target = planetAt(name, time, where)
+    target.constellation = constellationAt(constellations.bounds, target.ra_deg, target.dec_deg)
+  }
+  const place = where && altAz(where, time, target.ra_deg, target.dec_deg)
+  const zenithAngle = where ? positionAngle([target.ra_deg, target.dec_deg], zenith(where, time)) : null
+  const eyepiece = eyepieceFor({ target, targets, setup, sqm: skySqm(sky), samples: where && nightSamples(where, nightOf(time)) })
+  const specs = chartSpecs({ setup, use, zenithAngle, eyepiece, frame: frameFor(setup, cameras) })
+  const stars = await Promise.all(specs.map((s) => loadStars(target.ra_deg, target.dec_deg, s.radius, s.limit)))
+
+  const when = !where ? 'Enter your location on the Setup tab to see the time, height and direction.'
+    : `${stamp(time)} · ${place.alt < 0 ? 'below the horizon' : `${place.alt.toFixed(0)}° up in the ${compass(place.az)}`}`
+  const mag = target.v_mag ?? target.b_mag
+  const arcmin = (v) => Number(v.toFixed(1))
+  const size = target.major_axis_arcmin
+  const constellation = constellations.names[target.constellation] || (target.constellation?.startsWith('Se') ? 'Serpens' : '')
+  const details = [target.type, constellation, `RA ${formatRa(target.ra_deg)}`, `Dec ${formatDec(target.dec_deg)}`,
+    mag != null && `mag ${mag.toFixed(1)}`,
+    size && `${arcmin(size)}′${target.minor_axis_arcmin ? ` × ${arcmin(target.minor_axis_arcmin)}′` : ''}`].filter(Boolean).join(' · ')
+  return { target, targets, constellations, names, where, time, when, details, specs, stars,
+    low: place && place.alt < 0, outline: outlineOf(specs[1], target) }
+}
+
 export default function StarCharts({ hash }) {
-  const name = decodeURIComponent(hash.split('/')[2] || '')
+  const [path, query] = hash.split('?')
+  const name = decodeURIComponent(path.split('/')[2] || '')
+  const [settings] = useState(loadSettings)
+  const [asked, setAsked] = useState(() => {
+    const given = new URLSearchParams(query)
+    return { time: Number(given.get('t')) || null, night: Number(given.get('night')) || null }
+  })
+  const [use, setUse] = useState(new URLSearchParams(query).get('use') === 'imaging' ? 'imaging' : 'visual')
+  const [tab, setTab] = useState(0)
+  const [left, setLeft] = useState([]) // charts left out of printing
   const [chart, setChart] = useState(null)
   const [error, setError] = useState('')
   const [text, setText] = useState(name)
 
   useEffect(() => {
-    setChart(null)
     setError('')
     if (!name) return undefined
     let stale = false
-    getTargets().then(async (targets) => {
-      const target = lookupTarget(name, targets)
-      const [stars, names, constellations] = await Promise.all([
-        loadStars(target.ra_deg, target.dec_deg, FINDER_CHART.radius, FINDER_CHART.limit), loadNames(), loadConstellations(),
-      ])
-      if (!stale) setChart({ target, targets, stars, names, constellations })
-    }).catch((e) => !stale && setError(e.message))
+    makeChart(name, asked, use, settings).then((made) => !stale && setChart(made))
+      .catch((e) => { if (!stale) { setError(e.message); setChart(null) } })
     return () => { stale = true }
-  }, [name])
+  }, [name, asked, use, settings])
 
   function show(e) {
     e.preventDefault()
     if (text.trim()) window.location.hash = `#/charts/${encodeURIComponent(text.trim())}`
   }
+  const printing = chart ? chart.specs.filter((s) => !left.includes(s.id)) : []
 
   return (
     <div className="charts">
       {/* Only while this page is open, so other pages print as before. */}
-      <style>{'@page { size: letter portrait; margin: 10mm }'}</style>
+      <style>{`@page { size: ${settings.setup.paper === 'a4' ? 'A4' : 'letter'} portrait; margin: 10mm }`}</style>
       <div className="charts-bar">
         <form onSubmit={show}>
           <TargetPicker value={name} onChange={setText} />
-          <button type="submit">Show chart</button>
+          <button type="submit">Show charts</button>
         </form>
-        <button className="primary" onClick={() => window.print()} disabled={!chart}>Print</button>
+        <button className="primary" onClick={() => window.print()} disabled={!printing.length}>
+          Print {printing.length === 1 ? '1 page' : `${printing.length} pages`}
+        </button>
       </div>
       {error && <div className="error">{error}</div>}
-      {!name && <p className="muted">Choose an object to make its finder chart.</p>}
-      {name && !chart && !error && <p className="muted">Drawing the chart…</p>}
-      {chart && <SkyChart {...chart} />}
-      {chart && <p className="muted">Prints on one Letter page. In the print window, turn off headers and footers.</p>}
+      {!name && <p className="muted">Choose an object to make its charts.</p>}
+      {name && !chart && !error && <p className="muted">Drawing the charts…</p>}
+      {chart && (<>
+        <div className="charts-bar">
+          <label className="muted">Chart time{' '}
+            <input type="datetime-local" value={forInput(chart.time)}
+              onChange={(e) => e.target.value && setAsked({ time: new Date(e.target.value).getTime() })} />
+          </label>
+          <button onClick={() => setAsked({ night: chart.time })}>Best time that night</button>
+          <div className="seg">
+            <button className={use === 'visual' ? 'on' : ''} onClick={() => setUse('visual')}>Eyepiece</button>
+            <button className={use === 'imaging' ? 'on' : ''} onClick={() => setUse('imaging')}>Camera</button>
+          </div>
+        </div>
+        {chart.low && <p className="warn">{chart.target.label} is below your horizon at this time.</p>}
+        <div className="charts-bar" role="tablist">
+          {chart.specs.map((s, i) => (
+            <span key={s.id} className="chart-tab">
+              <button role="tab" aria-selected={tab === i} onClick={() => setTab(i)}>{i + 1}. {s.title}</button>
+              <label title="Include when printing">
+                <input type="checkbox" checked={!left.includes(s.id)}
+                  onChange={(e) => setLeft(e.target.checked ? left.filter((id) => id !== s.id) : [...left, s.id])} />
+                print
+              </label>
+            </span>
+          ))}
+        </div>
+        {chart.specs.map((s, i) => (
+          <div key={s.id} className={`chart-sheet${tab === i ? '' : ' away'}${left.includes(s.id) ? ' skip' : ''}`}>
+            <SkyChart spec={s} number={i + 1} total={chart.specs.length} target={chart.target} when={chart.when} details={chart.details}
+              where={chart.where} time={chart.time} outline={s.id === 'wide' ? chart.outline : null} stars={chart.stars[i]}
+              names={chart.names} constellations={chart.constellations} targets={chart.targets} />
+          </div>
+        ))}
+        <p className="muted">
+          Finder and telescope type are set on the <a href="#/">Setup</a> tab. In the print window, turn off headers and footers.
+        </p>
+      </>)}
     </div>
   )
 }

@@ -4,9 +4,11 @@ import json
 import math
 import random
 import subprocess
+from datetime import datetime, timezone
 
 import numpy as np
 import pytest
+from skyfield.api import load, wgs84
 
 from satfov import targets
 
@@ -110,3 +112,91 @@ def test_labels_never_overlap():
 def test_a_companion_under_a_bright_star_is_not_drawn():
     dots = [dict(at=[10, 10], r=1.5), dict(at=[10.2, 10], r=0.5), dict(at=[12, 10], r=0.5)]
     assert [d["at"] for d in _run(dict(dots=dots))] == [[10, 10], [12, 10]]
+
+
+def test_the_bright_file_holds_every_bright_star(data):
+    assert data["bright"] == data["toBright"] > 4000
+
+
+# A site, and an evening in each half of the year.
+WHERE = dict(lat=44.39, lon=-79.69, alt_m=250)
+NIGHTS = [datetime(2026, 9, 2, 3, tzinfo=timezone.utc), datetime(2027, 1, 1, tzinfo=timezone.utc)]
+
+
+@pytest.mark.parametrize("when", NIGHTS)
+def test_heights_and_directions_agree_with_skyfield(when):
+    points = [(alt, az) for alt in (0, 30, 75, 90) for az in (0, 70, 180, 290)]
+    got = _run(dict(sky=dict(where=WHERE, ms=when.timestamp() * 1000, points=points)))
+    place = wgs84.latlon(WHERE["lat"], WHERE["lon"], elevation_m=WHERE["alt_m"])
+    observer = place.at(load.timescale().from_datetime(when))
+    for (alt, az), result in zip(points, got):
+        ra, dec, _ = observer.from_altaz(alt_degrees=alt, az_degrees=az).radec()
+        apart = math.degrees(math.acos(min(1, _vector(ra._degrees, dec.degrees) @ _vector(result["ra"], result["dec"]))))
+        assert apart < 0.02, (alt, az)
+        assert result["back"]["alt"] == pytest.approx(alt, abs=1e-5)
+        if alt < 90:
+            assert (result["back"]["az"] - az + 180) % 360 - 180 == pytest.approx(0, abs=1e-5)
+
+
+SETUP = dict(finderType="raci", finderField=6, telescopeView="reflector")
+FRAME = dict(width_deg=2.0, height_deg=1.3)
+
+
+def _views(setup=None, use="visual", where=WHERE):
+    got = _run(dict(views=dict(where=where, ms=NIGHTS[0].timestamp() * 1000, target=[283.4, 33.0],
+                               setup={**SETUP, **(setup or {})}, use=use, frame=FRAME)))
+    return {view["id"]: view for view in got}
+
+
+def _clockwise(view):
+    """Which way east lies from north on the page: negative is the way the sky looks."""
+    (nx, ny), (ex, ey) = view["north"], view["east"]
+    return nx * ey - ny * ex
+
+
+def _up(point):
+    return point[1] < 0 and abs(point[0]) < 1e-2 * abs(point[1])
+
+
+def _down(point):
+    return point[1] > 0 and abs(point[0]) < 1e-2 * abs(point[1])
+
+
+def test_the_charts_turn_with_the_finder_and_telescope():
+    views = _views()
+    assert list(views) == ["wide", "finder", "eyepiece"]
+    # Zenith up by eye and in a correct-image finder, upside down in a reflector.
+    assert _up(views["wide"]["zenith"]) and _up(views["finder"]["zenith"]) and _down(views["eyepiece"]["zenith"])
+    assert all(_clockwise(v) < 0 for v in views.values())
+    assert _down(_views(dict(finderType="straight"))["finder"]["zenith"])
+    mirrored = _views(dict(telescopeView="diagonal"))
+    assert _up(mirrored["eyepiece"]["zenith"]) and _clockwise(mirrored["eyepiece"]) > 0
+    assert _clockwise(mirrored["finder"]) < 0
+
+
+def test_without_a_location_north_is_up():
+    views = _views(where=None, setup=dict(telescopeView="upright"))
+    for view in views.values():
+        assert _up(view["north"]) and view["east"][0] < 0
+
+
+def test_the_camera_chart_has_north_up_and_holds_the_frame():
+    camera = _views(use="imaging")["camera"]
+    assert _up(camera["north"]) and camera["width"] == 3.0 and camera["limit"] == 11
+
+
+@pytest.mark.parametrize("angle", [0, 90, 215])
+def test_frame_corners(angle):
+    centre = _vector(120, 40)
+    corners = [_vector(*c) for c in _run(dict(corners=[120, 40, 2.0, 1.0, angle]))]
+    for i, side in enumerate([2.0, 1.0, 2.0, 1.0]):
+        a, b = corners[i], corners[(i + 1) % 4]
+        assert math.degrees(math.acos(a @ b)) == pytest.approx(side, abs=0.001)
+    # The middle of the top edge lies at the given position angle from the centre.
+    top = corners[0] + corners[1]
+    a, d = math.radians(120), math.radians(40)
+    east = np.array([-math.sin(a), math.cos(a), 0])
+    north = np.array([-math.sin(d) * math.cos(a), -math.sin(d) * math.sin(a), math.cos(d)])
+    top = top - (top @ centre) * centre
+    off = math.degrees(math.atan2(top @ east, top @ north)) - angle
+    assert (off + 180) % 360 - 180 == pytest.approx(0, abs=0.01)
