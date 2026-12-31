@@ -91,9 +91,9 @@ The higher figure at Muskoka is expected, since its sensor misses very high clou
 ## Cautions
 
 - **Thin cloud.** The satellite may count cloud that barely affects imaging. Models that ignore thin high cloud, possibly including the Canadian ones, would then be less wrong than they look. Experiment 5 tests this.
-- **Lead time.** These tests use forecasts made a full day ahead. The one you act on, that afternoon's, should be somewhat better, but that has not been measured. The logger collects it.
+- **Lead time.** These tests use forecasts made a full day ahead. The one you act on, that afternoon's, has not been measured. Do not assume it is better: in Open-Meteo's archive of each run's first few hours, HRRR and HRDPS were less accurate than a day ahead. The logger collects it.
 - **Winter.** November to February 2026: the blend caught 25% of good nights (site today 12%), and 20% of its "go" nights were not (site today 0%, on very few calls).
-- **One test year, one place.** The weights are fitted for Barrie and judged on 2026 alone.
+- **One test year, one place.** The weights are fitted for Barrie and judged on 2026. The smaller error held 70 to 80 km away; the drop in false go did not always (section 4.10 of [the report](weather-forecast-report.md)).
 - One night proves nothing on its own, but as an example: for the night of 30 December the logged evening forecasts said 79% clear (HRDPS), 30% (site method) and 18 (blend). The sky turned out 6% clear.
 
 ## Running it

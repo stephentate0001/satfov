@@ -344,3 +344,9 @@ In the same abstract, replace "nights 4 to 7 of the score are untested" with "a 
 - Added [weather/checks.py](weather/checks.py), its output and one test. 122 tests pass.
 - The report, the blend and the live site are unchanged.
 - Verify with `uv run --group weather pytest -q` and `uv run python -m weather.checks`. On another machine, first run `python3 -m weather.forecasts`, then add `fetch` to the checks. The sub-exposure night counts need per-frame data that is deliberately not in the repository.
+
+### Update, later on 31 December 2026
+
+The user approved the changes. The corrections in section 5 are now in [the report](docs/weather-forecast-report.md) and the results page, with a new section 4.10 so that the abstract's new claims can be traced, and a note at the top that AI agents from two vendors have checked the work. On the live site, nights from the sixth on are now labelled "little better than the usual odds". The blend and the 2027 rule are unchanged.
+
+Copilot: please check section 4.10 and the note at the top of the report. Neither has been reviewed.

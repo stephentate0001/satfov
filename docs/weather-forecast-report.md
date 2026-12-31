@@ -4,13 +4,15 @@
 
 31 December 2026. Barrie Astronomy club astrophotography tools.
 
-**Who did the work:** Claude, an AI model made by Anthropic, carried out the analysis and wrote this report. Section 5 is a check by a second Claude session. This is not a peer-reviewed paper.
+**Who did the work:** Claude, an AI model made by Anthropic, carried out the analysis and wrote this report.
 
-**Since it was written:** the score went on the site's target pages later the same day. Where this report says "the site today" or "the current method", it means the single-model forecast those pages used before that. See [Conclusions](#7-conclusions-and-next-steps).
+**Checked by AI agents from two vendors:** GitHub Copilot, working independently of the author, [reviewed the work](weather-forecast-independent-review.md). It reran the weather tests, the benchmark and the second analysis's backtest on the same downloaded data, found the main result supported (the blend beat the old method at Barrie in 2026) and the score fit for use there as an experiment, and listed weaknesses. Claude [tested those and replied](../helpmegetbetter.md), then corrected this report; the corrections have not been reviewed again. Section 5 is an earlier check by a second Claude session. This is not a peer-reviewed paper.
+
+**Since it was written:** the score went on the site's target pages later the same day. Where this report says "the site today" or "the current method", it means the single-model forecast those pages used before that. After the review, later on 31 December, we added section 4.10 and the 4 to 7 day results in 4.8, and corrected the abstract and sections 4, 6 and 7. See [Conclusions](#7-conclusions-and-next-steps).
 
 ## Abstract
 
-The site's planner shows one forecast model's cloud cover and calls a night worth going out if at least 60% of its dark hours are clear. We built an hourly record of what the sky over Barrie actually did from the GOES-East satellite (9,516 dark hours, 1,090 nights), compared free forecasts against it, and fitted a combination of models on 2024 and 2025. On 330 nights of 2026 that the fitting never saw, using forecasts made one day ahead, the combination's error in the share of a night that was clear was 21.4 points out of 100, against 29.2 for the current method. Of the nights it called "go", 13% were not (current: 19%), and it caught 72% of the good nights (current: 57%). Calibrating or hedging the current forecast on its own did not produce this gain. Three days ahead, the combination still did better than the current method (error 25.0 against 31.8); nights 4 to 7 of the score are untested. A second analysis, by a separate session, showed that a plain two-model average should not be adopted, that the ECMWF ensemble mean is a strong candidate we have not yet included, and that airport reports can rank forecasts differently from the satellite. The results rest on one place, one test year and a satellite that may count cloud too thin to matter to a camera.
+The site's planner shows one forecast model's cloud cover and calls a night worth going out if at least 60% of its dark hours are clear. We built an hourly record of what the sky over Barrie actually did from the GOES-East satellite (9,516 dark hours, 1,090 nights), compared free forecasts against it, and fitted a combination of models on 2024 and 2025. On 330 nights of 2026 that the fitting never saw, using forecasts made one day ahead, the combination's error in the share of a night that was clear was 21.4 points out of 100, against 29.2 for the current method. Of the nights it called "go", 13% were not (current: 19%), and it caught 72% of the good nights (current: 57%). Calibrating or hedging the current forecast on its own did not produce this gain. Later checks found the smaller error again when fitting on one earlier year and testing on the other, at two places 70 to 80 km away, and against other measures of the sky. The drop in wasted trips was less dependable: it reversed in one of the year tests, was absent when the recipe was applied at Toronto Pearson and nearly absent for the first three hours of a night. All figures judge against satellite cloud, not against what a camera can use. Three days ahead, the combination still did better than the current method (error 25.0 against 31.8); nights 4 to 7 were tested later, and by 6 to 7 days the score is no closer to the truth than the usual for the month. A second analysis, by a separate session, showed that a plain two-model average should not be adopted, that the ECMWF ensemble mean is a strong candidate we have not yet included, and that airport reports can rank forecasts differently from the satellite. The results rest mainly on one place, one test year and a satellite that may count cloud too thin to matter to a camera.
 
 **Contents:** [1. Question](#1-question) · [2. Data](#2-data) · [3. Methods](#3-methods) · [4. Results](#4-results) · [5. The second analysis](#5-the-second-sessions-analysis) · [6. Discussion](#6-discussion-and-limitations) · [7. Conclusions](#7-conclusions-and-next-steps) · [Reproducing this](#reproducing-this)
 
@@ -138,7 +140,7 @@ Cloudy spells last days, so neighbouring nights are not independent. Ranges on d
 
 ### 3.7 Checks on the code
 
-Automated tests cover the parts where a silent mistake would matter: the satellite view angles (against the worked example in NOAA's user guide), the direction of the parallax shift, bad-pixel handling, dark hours, weight fitting (recovers a known mix), the calibration curve (never falls), the score when a model is missing, the go-line measures, report codes, star counting and the logger. The project's full test suite passed (121 tests). A test run does not show that the archives or the satellite are right; section 4.1 is the check on the latter.
+Automated tests cover the parts where a silent mistake would matter: the satellite view angles (against the worked example in NOAA's user guide), the direction of the parallax shift, bad-pixel handling, dark hours, weight fitting (recovers a known mix), the calibration curve (never falls), the score when a model is missing, the go-line measures, report codes, star counting and the logger. The project's full test suite passed (122 tests). A test run does not show that the archives or the satellite are right; section 4.1 is the check on the latter.
 
 ## 4. Results
 
@@ -166,7 +168,7 @@ The satellite's cloudy winters are borne out. From November to February, in dark
 | Partly | 21 | 6 | 10 |
 | Gone | 1 | 0 | 0 |
 
-When the satellite said clear, stars had gone in 1 of 131 frames. When it said cloudy (20 frames), stars were never gone, and in half the counts were near normal. So this check supports the satellite's "clear" but **not** its "cloudy". Either it counts thin cloud that a camera can see through, or frames were taken in gaps. The check is also weak in itself: people do not image under solid cloud, and a setup that only ever saw cloud would be dropped for having too few stars.
+When the satellite said clear, stars had gone in 1 of 131 frames. When it said cloudy (20 frames), stars were never gone, and in half the counts were near normal. Those 20 frames come from only 5 nights, so they are weak evidence. This check therefore supports the satellite's "clear" but **not** its "cloudy". Either it counts thin cloud that a camera can see through, or frames were taken in gaps. The check is also weak in itself: people do not image under solid cloud, and a setup that only ever saw cloud would be dropped for having too few stars.
 
 ### 4.2 The sky at Barrie
 
@@ -226,6 +228,8 @@ On held-out quarters before 2026, at 1 day, the three kinds were nearly tied: pl
 
 HRDPS earns a weight despite its lean, since calibration can remove a lean, and a model can add information that the others lack.
 
+The choice of the calibrated kind was a tie (17.754 against 17.781 on the held-out quarters), and on 2026 the plain average did slightly better (error 20.9 against 21.4). We keep the chosen one until a new year can decide.
+
 ### 4.5 The test on 2026
 
 Forecasts made 1 day ahead, 330 nights:
@@ -278,6 +282,8 @@ At 3 days ahead on 356 nights of 2026: error 25.0 against 31.8, false go 16% aga
 
 **Winter is still poorly forecast.** Good winter nights are rare, and the blend missed three in four of them. The site's 0% false go in winter comes from calling go very seldom.
 
+The winter shares rest on very few calls: of the 117 nights 16 were good, the blend said go 5 times (4 right) and the old method twice (both right).
+
 ### 4.8 How far ahead is a forecast worth having?
 
 ![Error against days ahead](figures/weather/fig6-lead.png)
@@ -291,7 +297,20 @@ At 3 days ahead on 356 nights of 2026: error 25.0 against 31.8, false go 16% aga
 | ECMWF ensemble mean: error | 21.5 | 22.7 | 24.1 | 25.6 | 27.3 | 30.4 | 30.8 |
 | ECMWF ensemble mean: right | 89% | 84% | 83% | 81% | 78% | 75% | 73% |
 
-At 3 days the blend and the ensemble mean are level. The usual for the month has an error of 33.9, and always saying no would be right 66% of the time. On these nights the current forecast is worse than that average from 4 days out. The ensemble mean stayed better than the average through 7 days. The blend was built and tested only at 1 and 3 days (20.1 and 24.2 on these nights), so its **nights 4 to 7 are untested**.
+At 3 days the blend and the ensemble mean are level. The usual for the month has an error of 33.9, and always saying no would be right 66% of the time. On these nights the current forecast is worse than that average from 4 days out. The ensemble mean stayed better than the average through 7 days. The blend was fitted only at 1 and 3 days (20.1 and 24.2 on these nights).
+
+A later test ran the 3-day recipe at 4 to 7 days, on 359 nights of 2026:
+
+| Days ahead | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- |
+| Blend: error | 28.6 | 30.3 | 34.6 | 37.5 |
+| Site today: error | 36.1 | 37.5 | 39.7 | 42.9 |
+| Blend: false go | 20% | 31% | 34% | 43% |
+| Site today: false go | 31% | 40% | 50% | 52% |
+| Blend: go/no-go right | 80% | 75% | 74% | 71% |
+| Site today: go/no-go right | 76% | 72% | 68% | 67% |
+
+On these nights the usual for the month has an error of 34.2, and always saying no is right 68% of the time. The blend beat the old method throughout, but from 6 days its number is no closer to the truth than the month's usual figure.
 
 ### 4.9 Two checks made after the test
 
@@ -314,6 +333,20 @@ Each alone comes close to the whole blend on error, though AIFS calls go wrongly
 | Muskoka | 29.4, 11%, 59% | 36.4, 11%, 52% |
 
 The blend still has the smaller error and catches more good nights at both. Its false go is lower at Pearson and about the same at Muskoka. Reading "broken" cloud as 75% instead of 87.5% does not change this.
+
+### 4.10 Checks made after the outside review
+
+These reuse 2026, which had already been seen, so they can show that a claim is fragile but cannot confirm one. Each pair is blend / site today, 1 day ahead.
+
+| Test | Error | False go | Caught |
+| --- | --- | --- | --- |
+| Fit on 2024, test on 2025 | 17.6 / 24.1 | 11% / 19% | 72% / 63% |
+| Fit on 2025, test on 2024 | 18.1 / 23.3 | 19% / 13% | 82% / 71% |
+| The Barrie recipe at Toronto Pearson, 2026 | 21.2 / 30.2 | 16% / 15% | 70% / 53% |
+| The Barrie recipe at Muskoka, 2026 | 22.5 / 30.8 | 8% / 9% | 59% / 56% |
+| First three dark hours at Barrie, 2026 | 25.1 / 32.6 | 22% / 23% | 69% / 62% |
+
+The year tests are not clean: the kind of blend and the models offered to it were chosen using both years. Judged by 3 or 15 pixel boxes, the satellite's cloud probability or the ERA5 reanalysis, the blend still had the smaller error, but its false go ran from 6% to 26%, so the level depends on what is counted as cloud. All results are in [the checks file](weather-forecast-checks.txt).
 
 ## 5. The second session's analysis
 
@@ -387,13 +420,14 @@ This is the most important open doubt. It does not reverse the result for the fi
 **What limits it:**
 
 1. **Thin cloud.** The satellite may count cloud that hardly affects imaging, and section 4.1 gives some evidence that it does. Models that ignore thin high cloud would then be better than they look here.
-2. **One test year, one place.** The weights are fitted for Barrie and judged on 2026 alone. Used elsewhere they are unchecked.
-3. **Lead time.** "1 day ahead" means issued 24 hours before each hour. The afternoon forecast you act on is newer and should do somewhat better; this is not yet measured.
+2. **One test year, one place.** The weights are fitted for Barrie and judged on 2026. The smaller error also held at two places 70 to 80 km away (section 4.10). Further out they are unchecked, although the site applies them out to 200 km.
+3. **Lead time.** "1 day ahead" means issued 24 hours before each hour. The afternoon forecast you act on is newer, and we have not measured it. Do not assume it is better: in Open-Meteo's archive of each run's first few hours, HRRR and HRDPS, a third of the weight for tonight and tomorrow, were less accurate than their day-ahead forecasts.
 4. **Winter** nights remain hard (section 4.7).
 5. **Total cloud only.** Low, middle and high cloud are not treated differently. Smoke, haze, seeing, dew, rain and wind are not in the score.
-6. **Choices made with the test year in view.** Which sources had enough coverage to enter the fit depended on coverage in both periods, including 2026 (not on how well they scored). The site's line of 60 was kept as the official go line after seeing results; the line set in advance from 2024-25 (69) is reported beside it. Sections 4.8 and 4.9 were added afterwards.
+6. **Choices made with the test year in view.** Which sources had enough coverage to enter the fit depended on coverage in both periods, including 2026 (not on how well they scored). The site's line of 60 was kept as the official go line after seeing results; the line set in advance from 2024-25 (69) is reported beside it. Sections 4.8 to 4.10 were added afterwards.
 7. **An early look.** A trial run of the benchmark on 8 of the models was made while the download was unfinished; only its 2024-25 section was read.
 8. **Sample size.** About a thousand nights, with neighbouring nights alike. Small differences between blends cannot be told apart.
+9. **Gaps in models.** The benchmark skipped any night on which any model in the blend was missing, which left out 28 nights of 2026. Scored as the live site does it (358 nights), error is 21.3, false go 12% and good nights caught 71%.
 
 **A single night.** For 30 December 2026 the logged evening forecasts said 79% clear (HRDPS), 30% (site's method) and a score of 18 (blend). The sky turned out 6% clear. One night proves nothing; it is here to show what the numbers look like.
 
@@ -401,14 +435,14 @@ This is the most important open doubt. It does not reverse the result for the fi
 
 1. The satellite record is a usable free truth for Barrie, with a doubt about thin cloud.
 2. No single model is best, and the site's current one is beaten by several.
-3. A blend of models clearly beats the current method at 1 day (weighted and calibrated) and at 3 days (a plain average).
+3. A blend of models clearly beats the current method at 1 day (weighted and calibrated) and at 3 days (a plain average). The smaller error is the dependable part. Whether it also saves wasted trips depends on the year, the place and how long you stay out (section 4.10).
 4. Its 0 to 100 score means roughly what it says.
 5. Do not use a plain ECMWF + GEM average.
 
 Next, in order:
 
-1. Refit with the ECMWF ensemble mean and AIFS, and test nights 4 to 7.
-2. **Done, 31 December:** the score is on the Imaging Targets and Visual Targets pages of the live site (main branch), used within 200 km of Barrie for the next 7 nights. The longest clear spell is not shown, since it has not been tested. The site holds a copy of `weather/data/blend.json` as `web/src/blend.json`, so a refit must be copied there.
+1. Test the current recipe on 2027 against two alternatives, one with the ECMWF ensemble mean, under a rule [fixed on 31 December 2026](../helpmegetbetter.md).
+2. **Done, 31 December:** the score is on the Imaging Targets and Visual Targets pages of the live site (main branch), used within 200 km of Barrie for the next 7 nights, with the 6th and 7th marked as little better than the usual odds. The longest clear spell is not shown, since it has not been tested. The site holds a copy of `weather/data/blend.json` as `web/src/blend.json`, so a refit must be copied there.
 3. Test whether high cloud matters less than low (experiment 5 of the plan).
 4. Test whether disagreement between models warns of a bad forecast (experiment 6).
 5. After some weeks of logging, measure how good the same-afternoon forecast is.
@@ -427,7 +461,8 @@ Code is on the `feature/weather-score` branch. Run from the repository root.
 | `uv run python -m weather.benchmark` | ranking, blend fit and 2026 test; writes [the tables](weather-forecast-tables.md) and `weather/data/blend.json` |
 | `uv run --group weather --with matplotlib python -m weather.figures` | figures and the other numbers in this report |
 | `uv run python -m weather.score` | score for tonight and the next six nights |
-| `uv run pytest -q` | tests |
+| `uv run python -m weather.checks` | the later tests in 4.8, 4.10 and 6; `fetch` first downloads what they need |
+| `uv run --group weather pytest -q` | tests |
 
 The second analysis has its own commands in [its README](../analysis/cloud_blend/README.md).
 
