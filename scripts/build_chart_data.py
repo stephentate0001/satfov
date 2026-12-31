@@ -11,7 +11,8 @@ Sources (run once, when they change):
 
 Writes web/public/stars. Each tile is gzipped and holds, for its n stars sorted
 brightest first: n x-positions and n y-positions (uint16, across the tile) and
-n magnitudes (uint8). web/src/chartData.js reads it.
+n magnitudes (uint8). web/src/chartData.js reads it. bright.dat is the same for
+the whole sky at once.
 
 Needs only the standard library.
 """
@@ -28,6 +29,7 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parents[1] / "web" / "public" / "stars"
 LIMIT = 11.0       # faintest star kept
 NAMED = 6.5        # faintest star whose names are kept
+BRIGHT = 6.0       # stars to here are also in one file, for the wide chart
 BAND = 10          # degrees of Dec in a row of tiles
 MAG_ZERO, MAG_STEP = -1.5, 0.05   # a byte covers Sirius (-1.44) to 11.25
 
@@ -44,6 +46,20 @@ def read_stars(path):
                 yield float(r["ra"]) * 15, float(r["dec"]), float(r["mag"]), r
 
 
+def mag_byte(mag):
+    return round((mag - MAG_ZERO) / MAG_STEP)
+
+
+def write_cells(name, found):
+    """found: (magnitude byte, x, y) for each star."""
+    found.sort()
+    n = len(found)
+    cells = (struct.pack(f"<{n}H", *[s[1] for s in found])
+             + struct.pack(f"<{n}H", *[s[2] for s in found])
+             + bytes(s[0] for s in found))
+    (OUT / f"{name}.dat").write_bytes(gzip.compress(cells, 9, mtime=0))
+
+
 def write_tiles(stars):
     tiles = defaultdict(list)
     for ra, dec, mag, _ in stars:
@@ -52,14 +68,9 @@ def write_tiles(stars):
         col = min(COLUMNS[row] - 1, int(ra / width))
         x = round((ra - col * width) / width * 65535)
         y = round((dec + 90 - row * BAND) / BAND * 65535)
-        tiles[f"{row}_{col}"].append((round((mag - MAG_ZERO) / MAG_STEP), x, y))
+        tiles[f"{row}_{col}"].append((mag_byte(mag), x, y))
     for name, found in tiles.items():
-        found.sort()
-        n = len(found)
-        cells = (struct.pack(f"<{n}H", *[s[1] for s in found])
-                 + struct.pack(f"<{n}H", *[s[2] for s in found])
-                 + bytes(s[0] for s in found))
-        (OUT / f"{name}.dat").write_bytes(gzip.compress(cells, 9, mtime=0))
+        write_cells(name, found)
     return sorted(tiles)
 
 
@@ -119,11 +130,13 @@ def main(athyg, d3):
     OUT.mkdir(parents=True, exist_ok=True)
     stars = list(read_stars(athyg))
     tiles = write_tiles(stars)
+    write_cells("bright", [(mag_byte(mag), round(ra / 360 * 65535), round((dec + 90) / 180 * 65535))
+                           for ra, dec, mag, _ in stars if mag <= BRIGHT])
     write_json("names.json", names(stars))
     write_json("constellations.json", constellations(Path(d3)))
     write_json("meta.json", {"band": BAND, "columns": COLUMNS, "tiles": tiles,
                              "magZero": MAG_ZERO, "magStep": MAG_STEP,
-                             "limit": LIMIT, "stars": len(stars)})
+                             "limit": LIMIT, "bright": BRIGHT, "stars": len(stars)})
     licence = (Path(d3) / "LICENSE").read_text("utf-8")
     (OUT / "NOTICE.md").write_text(f"{NOTICE}```\n{licence.strip()}\n```\n", encoding="utf-8")
     size = sum(f.stat().st_size for f in OUT.iterdir())
