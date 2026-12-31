@@ -5,15 +5,16 @@ each hour. Requests are small and one at a time, with a long timeout and no quic
 retries: a request abandoned by us keeps one of the server's concurrency slots,
 and the server then refuses everything for many minutes.
 
-    python3 -m weather.forecasts
+    python3 -m weather.forecasts [NAME ...]
 
-Writes weather/cache/forecasts/MODEL.json.gz and era5.json.gz. Running it again
+With names (models, or era5), fetches only those, in that order. Writes weather/cache/forecasts/MODEL.json.gz and era5.json.gz. Running it again
 fetches only the quarters that are missing.
 
 Data: Open-Meteo (CC BY 4.0) and the weather services whose models it serves.
 """
 import gzip
 import json
+import sys
 import time
 import urllib.error
 from datetime import date, timedelta
@@ -100,12 +101,13 @@ def era5():
     print(f"era5: {sum(v is not None for v in merged['cloud_cover'])} hours", flush=True)
 
 
-def main():
+def main(names=()):
     failed = []
-    jobs = [(m, lambda m=m: previous_runs(m, 7)) for m in LONG]
-    jobs += [(m, lambda m=m: previous_runs(m, 3)) for m in SHORT]
-    jobs.append(("era5", era5))
-    for name, job in jobs:
+    jobs = {m: lambda m=m: previous_runs(m, 7) for m in LONG}
+    jobs.update({m: lambda m=m: previous_runs(m, 3) for m in SHORT})
+    jobs["era5"] = era5
+    for name in names or jobs:
+        job = jobs[name]
         try:
             job()
         except urllib.error.HTTPError as error:
@@ -118,4 +120,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])
