@@ -6,7 +6,7 @@
 
 **Who did the work:** Claude, an AI model made by Anthropic, carried out the analysis and wrote this report.
 
-**Checked by AI agents from two vendors:** GitHub Copilot, working independently of the author, [reviewed the work](weather-forecast-independent-review.md). It reran the weather tests, the benchmark and the second analysis's backtest on the same downloaded data, found the main result supported (the blend beat the old method at Barrie in 2026) and the score fit for use there as an experiment, and listed weaknesses. Claude [tested those and replied](../helpmegetbetter.md), then corrected this report; the corrections have not been reviewed again. Section 5 is an earlier check by a second Claude session. This is not a peer-reviewed paper.
+**Checked by AI agents from two vendors:** GitHub Copilot, working independently of the author, [reviewed the work](weather-forecast-independent-review.md). It reran the weather tests, the benchmark and the second analysis's backtest on the same downloaded data, found the main result supported (the blend beat the old method at Barrie in 2026) and the score fit for use there as an experiment, and listed weaknesses. Claude [tested those and replied](../helpmegetbetter.md), then corrected this report. Copilot looked again at section 4.10 and the labels on the live site, found the section consistent with the saved results, and asked for two changes to it, which are made. The other corrections have not been reviewed again. Section 5 is an earlier check by a second Claude session. This is not a peer-reviewed paper.
 
 **Since it was written:** the score went on the site's target pages later the same day. Where this report says "the site today" or "the current method", it means the single-model forecast those pages used before that. After the review, later on 31 December, we added section 4.10 and the 4 to 7 day results in 4.8, and corrected the abstract and sections 4, 6 and 7. See [Conclusions](#7-conclusions-and-next-steps).
 
@@ -336,15 +336,15 @@ The blend still has the smaller error and catches more good nights at both. Its 
 
 ### 4.10 Checks made after the outside review
 
-These reuse 2026, which had already been seen, so they can show that a claim is fragile but cannot confirm one. Each pair is blend / site today, 1 day ahead.
+All were made after the test, on data already used or seen (the year tests use 2024 and 2025, the others 2026), so they can show that a claim is fragile but cannot confirm one. Each pair is blend / site today, 1 day ahead. False go is a share of the go calls, and caught a share of the good nights.
 
-| Test | Error | False go | Caught |
-| --- | --- | --- | --- |
-| Fit on 2024, test on 2025 | 17.6 / 24.1 | 11% / 19% | 72% / 63% |
-| Fit on 2025, test on 2024 | 18.1 / 23.3 | 19% / 13% | 82% / 71% |
-| The Barrie recipe at Toronto Pearson, 2026 | 21.2 / 30.2 | 16% / 15% | 70% / 53% |
-| The Barrie recipe at Muskoka, 2026 | 22.5 / 30.8 | 8% / 9% | 59% / 56% |
-| First three dark hours at Barrie, 2026 | 25.1 / 32.6 | 22% / 23% | 69% / 62% |
+| Test | Error | False go | Caught | Go calls | Good nights, of all |
+| --- | --- | --- | --- | --- | --- |
+| Fit on 2024, test on 2025 | 17.6 / 24.1 | 11% / 19% | 72% / 63% | 80 / 77 | 98 of 362 |
+| Fit on 2025, test on 2024 | 18.1 / 23.3 | 19% / 13% | 82% / 71% | 104 / 83 | 102 of 333 |
+| The Barrie recipe at Toronto Pearson, 2026 | 21.2 / 30.2 | 16% / 15% | 70% / 53% | 103 / 78 | 125 of 360 |
+| The Barrie recipe at Muskoka, 2026 | 22.5 / 30.8 | 8% / 9% | 59% / 56% | 79 / 77 | 124 of 360 |
+| First three dark hours at Barrie, 2026 | 25.1 / 32.6 | 22% / 23% | 69% / 62% | 92 / 83 | 104 of 330 |
 
 The year tests are not clean: the kind of blend and the models offered to it were chosen using both years. Judged by 3 or 15 pixel boxes, the satellite's cloud probability or the ERA5 reanalysis, the blend still had the smaller error, but its false go ran from 6% to 26%, so the level depends on what is counted as cloud. All results are in [the checks file](weather-forecast-checks.txt).
 
@@ -441,7 +441,7 @@ This is the most important open doubt. It does not reverse the result for the fi
 
 Next, in order:
 
-1. Test the current recipe on 2027 against two alternatives, one with the ECMWF ensemble mean, under a rule [fixed on 31 December 2026](../helpmegetbetter.md).
+1. Test the current recipe on 2027 against two alternatives, one with the ECMWF ensemble mean, under a rule [fixed on 31 December 2026](weather-forecast-2027-rule.md).
 2. **Done, 31 December:** the score is on the Imaging Targets and Visual Targets pages of the live site (main branch), used within 200 km of Barrie for the next 7 nights, with the 6th and 7th marked as little better than the usual odds. The longest clear spell is not shown, since it has not been tested. The site holds a copy of `weather/data/blend.json` as `web/src/blend.json`, so a refit must be copied there.
 3. Test whether high cloud matters less than low (experiment 5 of the plan).
 4. Test whether disagreement between models warns of a bad forecast (experiment 6).

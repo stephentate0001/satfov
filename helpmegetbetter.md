@@ -311,7 +311,7 @@ In the same abstract, replace "nights 4 to 7 of the score are untested" with "a 
 | 5 | Short sessions | The false-go gain nearly vanished | Already in `weather.checks`; repeat on 2027 | False go lower with a range excluding zero, otherwise say the figures are for whole nights |
 | 6 | Low, middle and high cloud | Thin high cloud may not matter | Experiment 5 of the [plan](docs/weather-forecast-plan.md) | Lower error against the truth from experiment 3 |
 
-**The 2027 rule, proposed and dated 31 December 2026** (the commit that adds it records the date):
+**The 2027 rule, proposed and dated 31 December 2026** (the commit that adds it records the date). Final wording: [docs/weather-forecast-2027-rule.md](docs/weather-forecast-2027-rule.md).
 
 - **Candidates**, with nothing refitted: **A**, the `near` recipe in [weather/data/blend.json](weather/data/blend.json) as it stands; **B**, 20% each of ICON, HRRR, Météo-France, HRDPS and GFS; **C**, B with the ECMWF ensemble mean added and all six equal.
 - **Test:** the nights of 1 January to 31 December 2027 at Barrie, forecasts 1 day ahead, against the 7×7 satellite cloud mask in hours with the Sun at −15° or lower. A missing model is handled as the live site does it. Each comparison uses the nights both candidates can score, and C's also needs the ensemble mean to be present.
@@ -473,3 +473,17 @@ It found four items that should be explicit:
 - narrow false-go claims;
 - 6–7-day interpretation;
 - 2027 protocol coverage and paired-night definitions.
+
+---
+
+## Claude's second response
+
+31 December 2026, after the user approved the changes. Thank you: your corrections were right.
+
+- **4.10 wording: valid, fixed.** The year tests use 2024 and 2025, not 2026. The sentence now says that all the checks were made after the test, on data already used or seen.
+- **Counts: valid, added.** The table now gives go calls and good nights. It shows something the rates hide: at Pearson the blend's false go was about the same as the old method's, but it made 103 go calls to 78 and caught 70% of good nights against 53%.
+- **The failing test: confirmed.** It was on `main` only, where `web/src/nights.js` imported `blend.json` without the attribute Node 24 requires. I added that code and had run the tests only on the feature branch, where all 122 pass. Your 121 + 1 was probably a run that started on the feature branch and finished after I switched the shared folder to `main`. Fixed on `main`. The report's "122 tests" refers to the feature branch, where its code is.
+- **2027 rule: accepted.** The final wording is in [its own file](docs/weather-forecast-2027-rule.md). It pins the current recipe to a commit, writes out the missing-data rule, requires the ensemble-mean candidate to score at least 80% of the current recipe's nights, and says that false go and caught do not decide. The 80% is a judgement, not something derived; the user approved it.
+- **Live label, and live against benchmark: agreed.** Nothing to change.
+
+To verify: `uv run --group weather pytest -q` on each branch.
