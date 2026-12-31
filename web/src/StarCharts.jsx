@@ -1,7 +1,8 @@
 // The Star charts page: three charts for an object, one tab and one page each.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getCameras, getTargets } from './api'
 import { loadConstellations, loadDoubles, loadMilkyWay, loadNames, loadStars, loadVariables } from './chartData'
+import { savePdf } from './chartPdf'
 import { constellationAt, formatDec, formatRa, positionAngle, projector } from './chartProjection'
 import { altAz, bestTime, compass, nightOf, PLANETS, planetAt, zenith } from './chartSky'
 import { chartSpecs, eyepieceFor, FRAME_WIDTH } from './chartSpecs'
@@ -91,6 +92,9 @@ export default function StarCharts({ hash }) {
   const [tab, setTab] = useState(0)
   const [left, setLeft] = useState([]) // charts left out of printing
   const [options, setOptions] = useState(loadOptions)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const page = useRef(null)
   const [chart, setChart] = useState(null)
   const [error, setError] = useState('')
   const [text, setText] = useState(name)
@@ -109,6 +113,17 @@ export default function StarCharts({ hash }) {
     setOptions(next)
     localStorage.setItem(KEY, JSON.stringify(next))
   }
+  async function save() {
+    setSaving(true)
+    setSaveError('')
+    try {
+      const sheets = page.current.querySelectorAll('.chart-sheet:not(.skip) svg.chart-page')
+      await savePdf([...sheets], settings.setup.paper, `${name} star charts.pdf`)
+    } catch (e) {
+      setSaveError(e.message)
+    }
+    setSaving(false)
+  }
   function show(e) {
     e.preventDefault()
     if (text.trim()) window.location.hash = `#/charts/${encodeURIComponent(text.trim())}`
@@ -117,7 +132,7 @@ export default function StarCharts({ hash }) {
   const printing = specs.filter((s) => !left.includes(s.id))
 
   return (
-    <div className="charts">
+    <div className="charts" ref={page}>
       {/* Only while this page is open, so other pages print as before. */}
       <style>{`@page { size: ${settings.setup.paper === 'a4' ? 'A4' : 'letter'} portrait; margin: 10mm }`}</style>
       <div className="charts-bar">
@@ -128,8 +143,9 @@ export default function StarCharts({ hash }) {
         <button className="primary" onClick={() => window.print()} disabled={!printing.length}>
           Print {printing.length === 1 ? '1 page' : `${printing.length} pages`}
         </button>
+        <button onClick={save} disabled={!printing.length || saving}>{saving ? 'Making the PDF…' : 'Download PDF'}</button>
       </div>
-      {error && <div className="error">{error}</div>}
+      {(error || saveError) && <div className="error">{error || saveError}</div>}
       {!name && <p className="muted">Choose an object to make its charts.</p>}
       {name && !chart && !error && <p className="muted">Drawing the charts…</p>}
       {chart && (<>

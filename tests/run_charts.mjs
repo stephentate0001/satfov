@@ -1,9 +1,10 @@
 // Answers the questions tests/test_charts.py asks of the chart code and data.
 import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
+import { deflateSync, gunzipSync } from 'node:zlib'
 import { decodeCells, decodeTile, tilesFor, WHOLE_SKY } from '../web/src/chartData.js'
 import { starHop } from '../web/src/chartHop.js'
 import { placeLabels } from '../web/src/chartLabels.js'
+import { pdfBytes } from '../web/src/chartPdf.js'
 import { constellationAt, frameCorners, inside, positionAngle, projector, skyRegion, unblended } from '../web/src/chartProjection.js'
 import { altAz, skyAt, zenith } from '../web/src/chartSky.js'
 import { chartSpecs } from '../web/src/chartSpecs.js'
@@ -37,6 +38,10 @@ function answer(body) {
     })
   }
   if (body.corners) return frameCorners(...body.corners)
+  if (body.pdf) {
+    const pages = body.pdf.pages.map((p) => ({ ...p, data: new Uint8Array(deflateSync(Buffer.alloc(p.width * p.height * 3, 255))) }))
+    return Buffer.from(pdfBytes(pages, body.pdf.paper)).toString('base64')
+  }
   if (body.hops) {
     const meta = json('meta.json')
     return body.hops.targets.map(([ra, dec]) => {

@@ -1,9 +1,12 @@
 """Checks on the star charts (web/src/chart*.js and web/public/stars)."""
 
+import base64
 import json
 import math
 import random
+import re
 import subprocess
+import zlib
 from datetime import datetime, timezone
 
 import numpy as np
@@ -233,3 +236,23 @@ def test_star_hops_start_bright_and_take_short_steps():
             assert math.degrees(math.acos(min(1, a @ b))) <= 0.4 * field + 1e-6, t.name
     # Some Messier objects are far from any naked-eye star, but most are not.
     assert sum(map(bool, got)) > 0.75 * len(messier), sum(map(bool, got))
+
+
+@pytest.mark.parametrize("paper, size", [("letter", (612.0, 792.0)), ("a4", (595.28, 841.89))])
+def test_the_downloaded_pdf_is_well_formed(paper, size):
+    page = dict(width=30, height=40, widthMm=190, heightMm=250)
+    pdf = base64.b64decode(_run(dict(pdf=dict(paper=paper, pages=[page] * 3))))
+    assert pdf.startswith(b"%PDF-1.5") and pdf.endswith(b"%%EOF\n")
+    # The table at the end says where every object starts.
+    table = int(re.search(rb"startxref\n(\d+)", pdf).group(1))
+    offsets = [int(x) for x in re.findall(rb"(\d{10}) 00000 n", pdf[table:])]
+    assert pdf[table:].startswith(b"xref\n0 12\n") and len(offsets) == 11
+    for number, at in enumerate(offsets, 1):
+        assert pdf[at:].startswith(f"{number} 0 obj".encode()), number
+    assert len(re.findall(rb"/Type /Page\b(?!s)", pdf)) == 3
+    boxes = re.findall(rb"/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]", pdf)
+    assert [(float(a), float(b)) for a, b in boxes] == [size] * 3
+    # Each image holds the pixels it says it does.
+    for match in re.finditer(rb"/FlateDecode /Length (\d+) >>\nstream\n", pdf):
+        stream = pdf[match.end():match.end() + int(match.group(1))]
+        assert len(zlib.decompress(stream)) == 30 * 40 * 3

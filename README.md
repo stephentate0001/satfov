@@ -52,8 +52,19 @@ tab on screen and one page in print:
 
 The chart time is the object's best time that night, and you can change it. Set
 your finder, telescope view and paper (Letter or A4) on the Setup tab. Without a
-location, the charts have north up. Any chart can be left out of printing. See
-[docs/star-charts-plan.md](docs/star-charts-plan.md) for the design.
+location, the charts have north up. Any chart can be left out of printing.
+**Print** opens the print window; **Download PDF** saves the same pages in one
+press, as 300 dpi pictures.
+
+Three extras can be switched on or off above the charts:
+
+- **Milky Way** shading on the first two charts.
+- **Double and variable stars** on the finder and eyepiece charts: a line through
+  a star with the separation, or a ring with the magnitude range.
+- **Star-hop route** (off to begin with): numbered steps from a naked-eye star to
+  the target, drawn on the finder chart and written under it.
+
+See [docs/star-charts-plan.md](docs/star-charts-plan.md) for the design.
 
 Its data is committed in `web/public/stars`, made by
 [scripts/build_chart_data.py](scripts/build_chart_data.py).
@@ -306,8 +317,10 @@ specifications, with a source link per row
 ([satfov/data/equipment/NOTICE.md](satfov/data/equipment/NOTICE.md)).
 
 Star charts: stars from [AT-HYG](https://github.com/astronexus/ATHYG-Database)
-v3.2 (CC BY-SA 4.0) and constellations from
-[d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3)
+v3.2 (CC BY-SA 4.0), constellations and Milky Way from
+[d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3), double stars from
+the [Washington Double Star Catalog](https://www.astro.gsu.edu/wds/) and variable
+stars from the General Catalogue of Variable Stars (Samus et al. 2017)
 ([web/public/stars/NOTICE.md](web/public/stars/NOTICE.md)).
 
 ## Light pollution map

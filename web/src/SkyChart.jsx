@@ -436,7 +436,7 @@ export default function SkyChart({ spec, number, total, target, when, details, w
         <text x={box[0] + 4 + bar / 2} y={box[3] - 4.4} fontSize="3" textAnchor="middle">{style.bar < 1 ? `${style.bar * 60}′` : `${style.bar}°`}</text>
       </g>
       <rect x={frame.x} y={frame.y} width={frame.width} height={frame.height} fill="none" stroke={INK} strokeWidth="0.4" />
-      {figuresAt.map((l) => <text key={`${l.x},${l.y}`} x={l.x} y={l.y} fontSize="2.6" textAnchor={l.anchor} fill={GREY}>{l.text}</text>)}
+      {figuresAt.map((l) => <text key={`${l.x},${l.y}`} x={l.x} y={l.y} fontSize={l.anchor === 'start' ? 2.35 : 2.6} textAnchor={l.anchor} fill={GREY}>{l.text}</text>)}
 
       <g fontSize="2.8" transform={`translate(0 ${foot})`}>
         <text x="0" y="1">Magnitude</text>
