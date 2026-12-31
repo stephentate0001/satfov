@@ -1,6 +1,6 @@
 # Star charts: implementation plan
 
-Written 31 December 2026. Nothing is built yet.
+Written 31 December 2026. Phases 1 and 2 are built and accepted. Phase 3 is dropped. Phase 4 is built too, on the `feature/star-charts` branch.
 
 ## In short
 
@@ -58,11 +58,12 @@ The Star charts page shows one object at a time, with a tab for each chart: **Wh
 - Page 1 also gives the type, position, magnitude and size.
 - Page 3 also gives the eyepiece, power, filter, what to look for, a "Seen" box and room for notes.
 - "Print" makes all three pages, and you can leave any chart out.
+- Charts are made for one object at a time.
 
 | Chart | Width | Stars to magnitude | Which way up | Also shows |
 | --- | --- | --- | --- | --- |
 | Where to look | about 50° | 5.5 | As the sky looks, zenith up | Constellation figures, bright star names, horizon if in view, outline of chart 2 |
-| Finder | about 12° | 8 to 9, by finder size | As your finder shows it | Telrad rings (0.5°, 2°, 4°), finder field circle |
+| Finder | about 12° | 8.5 | As your finder shows it | Telrad rings (0.5°, 2°, 4°), finder field circle |
 | Eyepiece | 2° or more | up to 11 | As your eyepiece shows it | Field circle of the recommended eyepiece |
 | Camera frame (imaging, in place of the eyepiece chart) | 1.5 × the frame | up to 11 | North up | Frame outline at your rotation angle |
 
@@ -79,10 +80,6 @@ A mirrored view cannot be fixed by turning the paper, so the chart itself is mir
 
 **Planets** are plotted where they are at the chart time. **The Moon** gets no chart.
 
-**Session sheet.** For several objects, a first page lists them in observing order (the first to set comes first), with time, height, direction, eyepiece and a tick box, beside a whole-sky chart with the objects numbered. Ten objects make 31 pages with this sheet, so the print choice also works across the whole set (finders only, say).
-
-**Choosing objects.** The pages show one selected object at a time today. Add an "Add to charts" button to the detail panel on both pages, a tick on chosen tiles, and a "Star charts (3)" link to a new page. A "Chart" button opens the charts for that one object. Searched objects work too.
-
 ## Data
 
 | Need | Source | Size | Licence | Have it? |
@@ -90,7 +87,7 @@ A mirrored view cannot be fixed by turning the paper, so the chart itself is mir
 | Star positions and magnitudes | [AT-HYG](https://codeberg.org/astronexus/athyg) (built on Tycho-2, Hipparcos and others) | about 4.5 MB | CC BY-SA 4.0 | No |
 | Star names, Bayer and Flamsteed | AT-HYG | under 100 KB (estimate) | CC BY-SA 4.0 | No |
 | Constellation lines, boundaries, names | [d3-celestial](https://github.com/ofrohn/d3-celestial) data files | about 120 KB | BSD-3 (see below) | No |
-| Deep-sky objects | OpenNGC, adding position angle and B magnitude | about 0.3 MB more | CC BY-SA 4.0 | Mostly |
+| Deep-sky objects | OpenNGC, adding position angle and B magnitude | 0.4 MB more (measured) | CC BY-SA 4.0 | Mostly |
 | Milky Way | none yet | 0.5 MB from d3-celestial | Source terms unclear | Not at first |
 
 ### Star numbers and size
@@ -155,12 +152,12 @@ We write our own SVG drawing in JavaScript. The d3-celestial library draws to a 
 
 | Part | Change |
 | --- | --- |
-| Imaging Targets | "Add to charts" and "Chart" buttons |
-| Visual Targets | Same buttons. The chart uses the recommended eyepiece |
+| Imaging Targets | A "Star charts" button |
+| Visual Targets | The same button. The chart uses the recommended eyepiece |
 | Setup | Finder type and field, telescope view, paper size |
 | Tabs | New "Star charts" page |
 | Catalogue build | [targets.py](../satfov/targets.py) and [build_static_data.py](../scripts/build_static_data.py) pass on position angle and B magnitude. The satellite search ignores them |
-| Repository and deploy | About 5 MB of data added (the light map is 16 MB). Add `satfov/web_dist/stars/` to `.gitignore`. Deploy workflow unchanged |
+| Repository and deploy | About 4.5 MB of data added (the light map is 16 MB). Add `satfov/web_dist/stars/` to `.gitignore`. Deploy workflow unchanged |
 | README | How to use it, and credits |
 | Satellites, Check my sub, Target calendar, Worth the drive?, Map, sky score, command line, WordPress plugin | None |
 
@@ -172,7 +169,7 @@ Work on a `feature/star-charts` branch and merge to `main` when you say, since `
 | --- | --- | --- | --- |
 | 1 | Star data and one finder chart with labels | You have printed it on Letter and like the look | Medium |
 | 2 | All three charts in tabs, deep-sky symbols, legend, orientation settings | The checks pass and a chart matches the view through your telescope | Large |
-| 3 | Chart list on both pages, session sheet, whole-sky chart | A night's set prints from either page | Medium |
+| ~~3~~ | ~~Chart list on both pages, session sheet, whole-sky chart~~ | Dropped on 31 December 2026 | |
 | 4 | Extras, each on its own: star-hop hints, Milky Way, variable and double stars, one-click PDF | As wanted | Varies |
 
 ## How we check it

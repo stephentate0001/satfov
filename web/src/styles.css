@@ -706,3 +706,30 @@ table.eyepieces tr.best td { font-weight: 700; color: var(--accent); }
 .bars i { display: block; height: 14px; border-radius: 3px; background: var(--series-1); }
 .net-scale { height: 12px; border-radius: 3px; margin: 10px 0 4px; }
 .log-btn { display: block; text-align: center; text-decoration: none; margin-top: 8px; }
+
+/* === Star charts === */
+.charts { max-width: 900px; margin: 0 auto; padding: 16px 20px 64px; }
+.charts-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.charts-bar form { display: flex; gap: 8px; flex: 1; min-width: 260px; }
+.charts-bar .picker { flex: 1; }
+.charts-bar input { width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); }
+.charts-bar button { padding: 7px 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); cursor: pointer; }
+.charts-bar button.primary { background: var(--accent); color: var(--on-accent); }
+.charts-bar button:disabled { opacity: 0.5; cursor: default; }
+/* White paper in either theme. */
+.chart-page { display: block; width: 100%; height: auto; padding: 14px; background: #fff; box-shadow: 0 2px 18px rgba(0, 0, 0, 0.25); }
+.chart-sheet.away { display: none; }
+.chart-tab { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; font-size: 13px; color: var(--text-secondary); }
+.charts a { color: var(--accent); }
+.chart-option { font-size: 13px; margin-right: 8px; }
+.charts-bar .chart-tab button { color: var(--text-primary); }
+.charts-bar .chart-tab button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.charts-bar input[type="checkbox"], .charts-bar input[type="datetime-local"] { width: auto; }
+@media print {
+  :root, body { color-scheme: light !important; background: #fff !important; }
+  .tabs, .charts > :not(.chart-sheet), .chart-sheet.skip { display: none !important; }
+  .charts { max-width: none; margin: 0; padding: 0; }
+  .chart-sheet.away { display: block; }
+  .chart-sheet:not(.skip) ~ .chart-sheet:not(.skip) { break-before: page; }
+  .chart-page { width: 188mm; padding: 0; box-shadow: none; }
+}

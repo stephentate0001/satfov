@@ -41,7 +41,8 @@ def target_rows() -> list[dict]:
                 name=t.name, label=t.label, ra_deg=t.ra_deg, dec_deg=t.dec_deg,
                 type=t.type_name, constellation=t.constellation, messier=t.messier,
                 major_axis_arcmin=t.major_axis_arcmin,
-                minor_axis_arcmin=t.minor_axis_arcmin, v_mag=t.v_mag, keys=[], common_keys=[])
+                minor_axis_arcmin=t.minor_axis_arcmin, v_mag=t.v_mag,
+                pos_angle=t.pos_angle, b_mag=t.b_mag, keys=[], common_keys=[])
         return rows[t.name]
 
     for key, t in index.items():

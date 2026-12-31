@@ -114,6 +114,7 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
         <ProjectPlan project={project} slot={slot} dayName={dayName} />
       </div>
       <button className="sat-btn" onClick={() => openInSatfov(r, minAlt)}>Check satellite trails →</button>
+      <a className="sat-btn log-btn" href={`#/charts/${encodeURIComponent(r.name)}?use=imaging&night=${r.start.getTime()}`} target="_blank" rel="noreferrer">Star charts →</a>
       <LogButton label={r.label} when={r.start} />
     </div>
   )

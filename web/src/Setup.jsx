@@ -144,6 +144,30 @@ export default function Setup() {
           </label>
           {input('Your eye’s pupil (mm, about 7 young, 5 older)', setup.pupil, (pupil) => setCam({ pupil }), { min: 3, max: 8 })}
         </div>
+        <h3>For your star charts</h3>
+        <div className="grid">
+          <label className="field" style={{ gridColumn: 'span 2' }}>Finder
+            <select value={setup.finderType} onChange={(e) => setCam({ finderType: e.target.value })}>
+              <option value="raci">Right-angle, correct image (upright)</option>
+              <option value="reddot">Red dot or Telrad (upright)</option>
+              <option value="straight">Straight-through (upside down)</option>
+            </select>
+          </label>
+          {input('Finder field (°)', setup.finderField, (finderField) => setCam({ finderField }), { min: 2, max: 10 })}
+          <label className="field" style={{ gridColumn: 'span 2' }}>Through the telescope
+            <select value={setup.telescopeView} onChange={(e) => setCam({ telescopeView: e.target.value })}>
+              <option value="reflector">Reflector: turned 180°</option>
+              <option value="diagonal">Refractor or SCT with star diagonal: mirrored</option>
+              <option value="upright">Upright, the right way round</option>
+            </select>
+          </label>
+          <label className="field">Chart paper
+            <select value={setup.paper} onChange={(e) => setCam({ paper: e.target.value })}>
+              <option value="letter">Letter</option>
+              <option value="a4">A4</option>
+            </select>
+          </label>
+        </div>
         <a href="#/visual">Show visual targets →</a>
       </section>
 

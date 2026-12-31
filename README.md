@@ -37,6 +37,38 @@ the browser. See `web/src/subStats.js`.
 
 See `web/src/season.js` and `web/src/darkSpots.js`.
 
+## Star charts
+
+Printable charts for finding an object by hand. Press **Star charts** on either
+target page, or search on the Star charts tab. Each object gets three charts, one
+tab on screen and one page in print:
+
+| Chart | Across | Stars to magnitude | Which way up |
+| --- | --- | --- | --- |
+| Where to look | 50° | 5.5 | As the sky looks, zenith up, with the horizon if in view |
+| Finder | 12° | 8.5 | As your finder shows it, with Telrad rings and the finder field |
+| Eyepiece | 2° or more | up to 11 | As your telescope shows it, with the eyepiece field |
+| Camera frame (imaging) | 2° or more | 11 | North up, with your frame |
+
+The chart time is the object's best time that night, and you can change it. Set
+your finder, telescope view and paper (Letter or A4) on the Setup tab. Without a
+location, the charts have north up. Any chart can be left out of printing.
+**Print** opens the print window; **Download PDF** saves the same pages in one
+press, as 300 dpi pictures.
+
+Three extras can be switched on or off above the charts:
+
+- **Milky Way** shading on the first two charts.
+- **Double and variable stars** on the finder and eyepiece charts: a line through
+  a star with the separation, or a ring with the magnitude range.
+- **Star-hop route** (off to begin with): numbered steps from a naked-eye star to
+  the target, drawn on the finder chart and written under it.
+
+See [docs/star-charts-plan.md](docs/star-charts-plan.md) for the design.
+
+Its data is committed in `web/public/stars`, made by
+[scripts/build_chart_data.py](scripts/build_chart_data.py).
+
 ## Setup
 
 Needs [uv](https://docs.astral.sh/uv/) and, for the web site, Node.js/npm.
@@ -283,6 +315,13 @@ Deep-sky object data: OpenNGC by Mattia Verga, CC BY-SA 4.0
 Camera data: compiled from ZWO, QHYCCD and Player One's own published
 specifications, with a source link per row
 ([satfov/data/equipment/NOTICE.md](satfov/data/equipment/NOTICE.md)).
+
+Star charts: stars from [AT-HYG](https://github.com/astronexus/ATHYG-Database)
+v3.2 (CC BY-SA 4.0), constellations and Milky Way from
+[d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3), double stars from
+the [Washington Double Star Catalog](https://www.astro.gsu.edu/wds/) and variable
+stars from the General Catalogue of Variable Stars (Samus et al. 2017)
+([web/public/stars/NOTICE.md](web/public/stars/NOTICE.md)).
 
 ## Light pollution map
 
