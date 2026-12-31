@@ -1,6 +1,6 @@
 // Planning over a run of nights, and the cloud forecast for them.
 import { DARK_SUN_DEG, inWindow, nightSamples, rankTargets, summariseNight } from './planner.js'
-import blend from './blend.json'
+import blend from './blend.json' with { type: 'json' }
 import { blendNight, NEAR_NIGHTS, nearBarrie, recipeModels, SCORE_NIGHTS, FIRM_NIGHTS, USEFUL_NIGHTS } from './skyScore.js'
 
 export const MAX_NIGHTS = 14
