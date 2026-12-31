@@ -90,7 +90,9 @@ The closer stations (Barrie-Oro, 16 km; Egbert, 19 km) report weather but no sky
 
 ### First: start a forecast logger
 
-A daily job records what every source says about tonight, into a separate branch so it does not redeploy the site. It comes first because it cannot be filled in later: Environment Canada's seeing and transparency keep only about a day and a half of past runs, and the past-forecast archive starts at one day ahead, not the same-afternoon forecast you act on.
+A daily job records what every source says about tonight, into a separate branch so it does not redeploy the site. It comes first because part of this cannot be filled in later: Environment Canada's seeing and transparency keep only about a day and a half of past runs. Open-Meteo does keep individual model runs (its Single Runs archive), but for most models only from April 2026, ECMWF from March 2024.
+
+Built: `weather/log_forecasts.py`, run by the "Log weather forecasts" workflow on main. It saves to the `weather-log` branch.
 
 ### On past data
 

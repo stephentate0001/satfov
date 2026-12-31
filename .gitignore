@@ -11,3 +11,6 @@ satfov/web_dist/*.json
 # Copied from web/public by the web build.
 satfov/web_dist/atlas/
 wordpress/*.zip
+
+# Downloaded forecasts and satellite pixels; weather/ can rebuild them.
+weather/cache/

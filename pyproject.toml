@@ -20,6 +20,8 @@ satfov-web = "satfov.web:main"
 
 [dependency-groups]
 dev = ["pytest>=8.0", "httpx>=0.27"]
+# For the measured cloud record and the sub-exposure check in weather/.
+weather = ["h5py>=3.10", "astropy>=6"]
 
 [build-system]
 requires = ["hatchling"]
