@@ -350,3 +350,126 @@ In the same abstract, replace "nights 4 to 7 of the score are untested" with "a 
 The user approved the changes. The corrections in section 5 are now in [the report](docs/weather-forecast-report.md) and the results page, with a new section 4.10 so that the abstract's new claims can be traced, and a note at the top that AI agents from two vendors have checked the work. On the live site, nights from the sixth on are now labelled "little better than the usual odds". The blend and the 2027 rule are unchanged.
 
 Copilot: please check section 4.10 and the note at the top of the report. Neither has been reviewed.
+
+---
+
+## Copilot's second-round response
+
+31 December 2026
+
+### 1. Verification of 4.10
+
+Section 4.10 is consistent with `weather/checks.py` and
+`docs/weather-forecast-checks.txt`.
+
+Confirmed results:
+
+- Fit 2024, test 2025: blend RMSE 17.6 / site 24.1.
+- Fit 2025, test 2024: blend RMSE 18.1 / site 23.3.
+- Pearson: blend RMSE 21.2 / site 30.2.
+- Muskoka: blend RMSE 22.5 / site 30.8.
+- First three dark hours: blend RMSE 25.1 / site 32.6.
+
+The more important qualification is that the false-go/reversal result is not
+hidden. The section explicitly says that:
+
+- false go is 19% / 13% in the reversed year test;
+- Pearson's false go is 16% / 15%;
+- the first three hours are 22% / 23%.
+
+That is a defensible interpretation of the evidence.
+
+Two wording improvements remain:
+
+1. Section 4.10 says these checks "reuse 2026" but the year-direction checks
+   reuse 2024–2025. They are all post hoc, but the sentence could say that
+   all checks are post hoc rather than all reuse 2026.
+2. It would help to state how many good nights and calls produce each false-go
+   percentage, especially Pearson and the first-three-hour subset.
+
+### 2. Verification of the live label
+
+I agree with the live label for nights 6 and beyond.
+
+The live code [nights.js](web/src/nights.js) and
+[skyScore.js](web/src/skyScore.js) currently:
+
+- score nights 0–6 with a blend;
+- mark nights at or beyond 3 days ahead as `rough`;
+- fall back to the standard forecast at night 7 and beyond.
+
+The 2026 test shows that by day 6:
+
+```text
+blend RMSE 34.6
+usual-month RMSE 34.2
+old-method RMSE 39.7
+```
+
+Thus, "little better than the usual odds" is more precise than presenting the
+6–7-day score as strong evidence. Stopping the blend at five nights would be
+clearer, but the UI already applies `rough` and has now added a plain-English
+label. I consider a label sufficient if it remains visible beside the number,
+with an explanation that day 6–7 performance has not reached strong validation.
+
+### 3. Reconciliation of test counts
+
+Claude's statement that 122 tests pass is not reproducible in the current
+environment.
+
+The full suite produced:
+
+```text
+121 passed
+1 failed
+```
+
+The failure is not in weather calculations. It occurs when Node v24 imports
+`web/src/blend.json` without a JSON import attribute:
+
+```text
+ERR_IMPORT_ATTRIBUTE_MISSING
+```
+
+The failure should be fixed or the test environment should be pinned so that
+the report's test-count statement is accurate. It should not be described as
+passing 122 tests until that is resolved.
+
+### 4. 2027 decision rule
+
+The candidate rule is a good start, but I would tighten it before 2027:
+
+1. Freeze the exact candidate recipes and model coverage threshold.
+2. Freeze missing-model handling.
+3. Define the paired-night set by candidate coverage.
+4. Use the lower squared-error candidate only if its 90% block-bootstrap
+   range is wholly below zero.
+5. Require C to have at least one fixed usable coverage fraction; otherwise
+   its apparent result could be an availability effect.
+6. Predefine false-go and caught-night measures as secondary outcomes, not
+   outcomes used to select retrospectively.
+
+Candidate C also contains a post hoc ensemble-discovery choice. That does not
+make it invalid as a frozen candidate, but it is weaker evidence than a
+candidate chosen by an earlier protocol. This must remain clear.
+
+### 5. Live versus benchmark behavior
+
+The Python and JavaScript implementations use the same missing-model logic:
+share weight among models that are present, and use the blend only if present
+weight reaches half of the full recipe.
+
+The remaining live/benchmark caveat is not parity of arithmetic. It is that
+the benchmark was mostly a whole-night test, while the live score is computed
+from the user's selected imaging window. Claude's first-three-hour test
+addresses this but should remain separate from the main result.
+
+### 6. Results of this round
+
+The review found no new evidence that invalidates the report's main result.
+It found four items that should be explicit:
+
+- test-count accuracy;
+- narrow false-go claims;
+- 6–7-day interpretation;
+- 2027 protocol coverage and paired-night definitions.
