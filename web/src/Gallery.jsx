@@ -80,8 +80,8 @@ function SkyScore({ date, outlook, session }) {
       <div>
         <strong>{date === day(new Date()) ? 'Tonight' : dayName(date)}: {verdict}</strong>
         <span>Sky score: the share of {session ? 'your session' : 'the dark hours'} expected to be clear. 0 means do not go, 100 no cloud at all.</span>
-        {outlook.range && <span>The weather models on their own say {pct(outlook.range[0])} to {pct(outlook.range[1])} clear.
-          {outlook.rough && ' This far ahead the score has not been tested.'}</span>}
+        {outlook.range && <span>The weather models on their own say {pct(outlook.range[0])} to {pct(outlook.range[1])} clear.</span>}
+        {outlook.rough && <span>This far ahead the score is {outlook.weak ? 'little better than the usual odds' : 'less reliable'}.</span>}
         <button className="link" aria-haspopup="dialog" onClick={() => setExplain(true)}>How we created the score</button>
       </div>
       {explain && (
@@ -124,7 +124,7 @@ export function SessionNights({ sky, setTimes, nights, chosen, picked, setPicked
               <small className={!outlooks[i] ? '' : Math.round(outlooks[i].clear * 100) >= 60 ? 'clr-ok' : 'clr-bad'}>
                 {!outlooks[i] ? 'no forecast' : `${pct(outlooks[i].clear)} clear`}
               </small>
-              {outlooks[i]?.rough && <small>rough outlook</small>}
+              {outlooks[i]?.rough && <small className="outlook">{outlooks[i].weak ? 'little better than the usual odds' : 'rough outlook'}</small>}
             </button>
           ))}
         </nav>

@@ -1,7 +1,7 @@
 // Planning over a run of nights, and the cloud forecast for them.
 import { DARK_SUN_DEG, inWindow, nightSamples, rankTargets, summariseNight } from './planner.js'
 import blend from './blend.json'
-import { blendNight, NEAR_NIGHTS, nearBarrie, recipeModels, SCORE_NIGHTS, TESTED_NIGHTS } from './skyScore.js'
+import { blendNight, NEAR_NIGHTS, nearBarrie, recipeModels, SCORE_NIGHTS, FIRM_NIGHTS, USEFUL_NIGHTS } from './skyScore.js'
 
 export const MAX_NIGHTS = 14
 const pad = (n) => String(n).padStart(2, '0')
@@ -52,18 +52,20 @@ export function clearShare(cloud, samples, window) {
   return 1 - values.reduce((a, b) => a + b, 0) / values.length / 100
 }
 
-// The forecast for one night: {clear, range, scored, rough}. scored: it is the
-// sky score. rough: too far ahead to have been tested.
+// The forecast for one night: {clear, range, scored, rough, weak}. scored: it is
+// the sky score. rough: far enough ahead to be less reliable. weak: so far ahead
+// that it is little better than the usual odds.
 export function nightOutlook(forecast, date, samples, window) {
   if (!forecast) return null
   const ahead = Math.round((new Date(`${date}T12:00:00`) - new Date(`${day(new Date())}T12:00:00`)) / 86400000)
+  const caution = (here) => ({ rough: here && ahead >= FIRM_NIGHTS, weak: here && ahead >= USEFUL_NIGHTS })
   if (forecast.models && ahead < SCORE_NIGHTS) {
     const found = blendNight(forecast.models, imagingSteps(samples, window).map((s) => hourOf(s.time)),
       ahead < NEAR_NIGHTS ? blend.near : blend.far)
-    if (found) return { ...found, scored: true, rough: ahead >= TESTED_NIGHTS }
+    if (found) return { ...found, scored: true, ...caution(true) }
   }
   const clear = clearShare(forecast.standard, samples, window)
-  return clear === null ? null : { clear, range: null, scored: false, rough: Boolean(forecast.models) && ahead >= TESTED_NIGHTS }
+  return clear === null ? null : { clear, range: null, scored: false, ...caution(Boolean(forecast.models)) }
 }
 
 export function planNights(dates, observer, options) {

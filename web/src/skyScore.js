@@ -7,7 +7,8 @@ const BARRIE = { lat: 44.39, lon: -79.69 }
 const REACH_KM = 200 // fitted for Barrie, so only used around it
 export const SCORE_NIGHTS = 7 // tonight and six more
 export const NEAR_NIGHTS = 2 // after these the fine-scale models run out
-export const TESTED_NIGHTS = 3 // tested up to about three days ahead
+export const FIRM_NIGHTS = 3 // after these, a rough outlook
+export const USEFUL_NIGHTS = 5 // after these, little better than the usual odds
 
 export function nearBarrie(lat, lon) {
   const rad = Math.PI / 180

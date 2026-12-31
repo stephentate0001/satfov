@@ -260,6 +260,7 @@ input[type=checkbox] { accent-color: var(--accent); }
   box-shadow: 0 0 16px var(--accent-soft), inset 0 0 0 1px var(--accent);
 }
 .ncard small { color: var(--text-secondary); }
+.ncard .outlook { max-width: 112px; line-height: 1.25; }
 .clr-ok { color: var(--good) !important; font-weight: 600; }
 .clr-bad { color: var(--critical) !important; }
 
