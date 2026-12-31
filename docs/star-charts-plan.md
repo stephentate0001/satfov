@@ -7,7 +7,6 @@ Written 31 December 2026. Nothing is built yet.
 - Printable finder charts for the objects you pick on the Imaging Targets and Visual Targets pages.
 - Three charts per object: where to look, finder, and eyepiece (or camera frame).
 - Each chart has its own tab on the site and its own Letter page in print.
-- Stars to magnitude 11.
 - Drawn in the browser as vector graphics, then printed or saved as PDF from the print dialog. No server.
 - One large new dataset is needed: stars. All stars to magnitude 11 pack into about 4.5 MB.
 - We also need constellation data (about 120 KB) and two more columns from the deep-sky catalogue we already have.
@@ -82,7 +81,7 @@ A mirrored view cannot be fixed by turning the paper, so the chart itself is mir
 
 **Session sheet.** For several objects, a first page lists them in observing order (the first to set comes first), with time, height, direction, eyepiece and a tick box, beside a whole-sky chart with the objects numbered. Ten objects make 31 pages with this sheet, so the print choice also works across the whole set (finders only, say).
 
-**Choosing objects.** The pages show one selected object at a time today. Add an "Add to charts" button to the detail panel on both pages, a tick on chosen tiles, and a "Star charts (3)" link to a new page. A "Chart" button makes a single sheet. Searched objects work too.
+**Choosing objects.** The pages show one selected object at a time today. Add an "Add to charts" button to the detail panel on both pages, a tick on chosen tiles, and a "Star charts (3)" link to a new page. A "Chart" button opens the charts for that one object. Searched objects work too.
 
 ## Data
 
