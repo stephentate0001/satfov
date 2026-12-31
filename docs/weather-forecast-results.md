@@ -1,6 +1,6 @@
 # Weather forecast: results of the first experiments
 
-31 December 2026. Covers the logger and experiments 1 to 4 of the [plan](weather-forecast-plan.md). Full tables: [weather-forecast-tables.md](weather-forecast-tables.md). Nothing on the live site has changed.
+31 December 2026. A summary; the [full report](weather-forecast-report.md) has the methods, figures and checks. Covers the logger and experiments 1 to 4 of the [plan](weather-forecast-plan.md). Full tables: [weather-forecast-tables.md](weather-forecast-tables.md). Nothing on the live site has changed.
 
 ## In short
 
@@ -74,7 +74,7 @@ Forecasts made 1 day ahead. "Lean" above zero means it expects more clear sky th
 
 ## The measured record
 
-9,528 dark hours at Barrie from January 2024, from the GOES clear sky mask: 28% clear, 9% partly, 63% cloudy. The share of dark hours clear by month runs from 10% (December) to 60% (July).
+9,516 dark hours at Barrie from January 2024, from the GOES clear sky mask: 28% clear, 9% partly, 63% cloudy. The share of dark hours clear by month runs from 10% (December) to 59% (July).
 
 **Against airport reports** (read at each airport's own position):
 
@@ -82,11 +82,11 @@ Forecasts made 1 day ahead. "Lean" above zero means it expects more clear sky th
 | --- | --- | --- |
 | Agreement when both say clear or cloudy | 94% | 91% |
 | Station cloudy, satellite clear | 3% | 4% |
-| Station clear, satellite cloudy | 9% | 16% |
+| Station clear, satellite cloudy | 9% | 15% |
 
 The higher figure at Muskoka is expected, since its sensor misses very high cloud. The cloudy winters are real: from November to February Pearson reported clear in 22% of dark hours and the satellite 21%.
 
-**Against sub-exposures** (185 frames, 17 nights; stars counted against the best frames of the same setup): when the satellite said clear, stars had vanished in 1 of 131 frames. When it said cloudy (20 frames), half still had near-normal star counts.
+**Against sub-exposures** (185 frames, 17 nights; stars counted against the best frames of the same setup): when the satellite said clear, stars had vanished in 1 of 131 frames. When it said cloudy (20 frames), stars were never gone, and half had near-normal counts.
 
 ## Cautions
 
