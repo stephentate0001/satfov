@@ -5,7 +5,9 @@ Written 31 December 2026. Nothing is built yet.
 ## In short
 
 - Printable finder charts for the objects you pick on the Imaging Targets and Visual Targets pages.
-- One sheet per object with three charts: where to look, finder, and eyepiece (or camera frame).
+- Three charts per object: where to look, finder, and eyepiece (or camera frame).
+- Each chart has its own tab on the site and its own Letter page in print.
+- Stars to magnitude 11.
 - Drawn in the browser as vector graphics, then printed or saved as PDF from the print dialog. No server.
 - One large new dataset is needed: stars. All stars to magnitude 11 pack into about 4.5 MB.
 - We also need constellation data (about 120 KB) and two more columns from the deep-sky catalogue we already have.
@@ -25,7 +27,7 @@ Based on the [Leuven Star Atlas article](https://papics.eu/2017/06/the-leuven-st
 | Brightness of objects | Outline weight and fill | Same idea, fewer steps |
 | Grid | Thin grey RA/Dec | Same on finder and eyepiece charts, fainter on the wide chart |
 | Constellations | Grey-blue figures, dotted boundaries, large pale names | Same |
-| Legend | Strip along the bottom | Same, listing only what is on the sheet |
+| Legend | Strip along the bottom | Same, listing only what is on the page |
 | Nebula outlines | Drawn by hand (40 to 50 hours of work) | Ellipse or box from the catalogue size |
 | Milky Way | Blue contours made from a photograph | Left out at first |
 | Variable and double stars | Own symbols | Left out at first: our star data does not flag them |
@@ -34,23 +36,29 @@ Based on the [Leuven Star Atlas article](https://papics.eu/2017/06/the-leuven-st
 
 The article and sample state no terms for reuse. We follow the drawing conventions and copy none of the files or artwork, and the charts get our own name.
 
-## What you print
+## What you see and print
+
+The Star charts page shows one object at a time, with a tab for each chart: **Where to look**, **Finder** and **Eyepiece** (**Camera frame** for imaging). Each prints as its own page:
 
 ```
-┌──────────────────────────────────────────────────┐
-│ M1 Crab Nebula · supernova remnant · Taurus      │
-│ RA, Dec · magnitude · size                       │
-│ Date and time · height · compass direction       │
-│ ┌──────────────────────────────────────────────┐ │
-│ │ 1. Where to look                             │ │
-│ └──────────────────────────────────────────────┘ │
-│ ┌──────────────────────┐ ┌─────────────────────┐ │
-│ │ 2. Finder            │ │ 3. Eyepiece         │ │
-│ └──────────────────────┘ └─────────────────────┘ │
-│ Eyepiece, power, filter · what to look for       │
-│ Seen [ ]  Notes ________________  legend, credit │
-└──────────────────────────────────────────────────┘
+┌──────────────────────────────────────┐
+│ M1 Crab Nebula · Finder       2 of 3 │
+│ Date and time · height · direction   │
+│ ┌──────────────────────────────────┐ │
+│ │                                  │ │
+│ │                                  │ │
+│ │              chart               │ │
+│ │                                  │ │
+│ │                                  │ │
+│ └──────────────────────────────────┘ │
+│ Legend · scale bar · credit          │
+└──────────────────────────────────────┘
 ```
+
+- Every page names the object and time, so loose pages can be matched up in the dark.
+- Page 1 also gives the type, position, magnitude and size.
+- Page 3 also gives the eyepiece, power, filter, what to look for, a "Seen" box and room for notes.
+- "Print" makes all three pages, and you can leave any chart out.
 
 | Chart | Width | Stars to magnitude | Which way up | Also shows |
 | --- | --- | --- | --- | --- |
@@ -68,11 +76,11 @@ Every chart has north and east arrows and a scale bar. The chart time is the obj
 
 A mirrored view cannot be fixed by turning the paper, so the chart itself is mirrored, with the text left readable. A Newtonian's rotation also depends on where the eyepiece sits, so you turn the page until the stars match.
 
-**How faint the eyepiece chart goes.** The lower of 11 and what the existing eye model ([contrast.js](../web/src/contrast.js)) says your telescope shows. For a sky of SQM 19.2 to 21.5 the model gives magnitude 10.1 to 12.1 for 80 mm and 12.1 to 14.1 for 200 mm. With a larger telescope you will see stars that are not on the chart, and the chart should say so.
+**How faint the eyepiece chart goes.** The lower of 11 and what the existing eye model ([contrast.js](../web/src/contrast.js)) says your telescope shows, so a small telescope's chart is not full of stars you cannot see. Each page prints the limit used.
 
 **Planets** are plotted where they are at the chart time. **The Moon** gets no chart.
 
-**Session sheet.** For several objects, a first page lists them in observing order (the first to set comes first), with time, height, direction, eyepiece and a tick box, beside a whole-sky chart with the objects numbered.
+**Session sheet.** For several objects, a first page lists them in observing order (the first to set comes first), with time, height, direction, eyepiece and a tick box, beside a whole-sky chart with the objects numbered. Ten objects make 31 pages with this sheet, so the print choice also works across the whole set (finders only, say).
 
 **Choosing objects.** The pages show one selected object at a time today. Add an "Add to charts" button to the detail panel on both pages, a tick on chosen tiles, and a "Star charts (3)" link to a new page. A "Chart" button makes a single sheet. Searched objects work too.
 
@@ -115,18 +123,12 @@ So the wide charts are well filled, rich finder fields should stop nearer 8.5, a
 
 **Version.** AT-HYG is now at v4.0 on Codeberg. Its file listing answered my automated request with a bot check, so I measured v3.2 from the [archived GitHub copy](https://github.com/astronexus/ATHYG-Database). Start with v3.2, and move to v4.0 if you download it in a browser.
 
-**If magnitude 11 is not deep enough**, in order of my preference:
-
-1. Print a negative sky-survey picture beside the chart, from the picture service the site already uses.
-2. Query Gaia for the eyepiece chart when you make it. This reaches much fainter but needs the service to be up. The CDS query server did not answer from this machine today.
-3. Ship more of AT-HYG. Tycho-2 is essentially complete to 11 and mostly to 11.5, so this gains little.
-
 ### Licences
 
 - **AT-HYG** draws on Hipparcos, which ESA distributes under [CC BY-NC 3.0 IGO](https://www.cosmos.esa.int/web/hipparcos/catalogues). The site is already non-commercial because of the light pollution map. Keep the star files separate, with their own notice.
 - **Tycho-2 taken straight from CDS** is not proposed: I found no licence statement for it.
 - **d3-celestial** is BSD-3 as a project, but states no terms for each data file. If that is not enough, take boundaries from the original catalogue (VizieR VI/49) and draw our own figures.
-- **Each printed sheet** carries a credit line for OpenNGC, AT-HYG and the constellation data.
+- **Each printed page** carries a credit line for OpenNGC, AT-HYG and the constellation data.
 
 ## How it fits the code
 
@@ -142,13 +144,13 @@ We write our own SVG drawing in JavaScript. The d3-celestial library draws to a 
 | `web/src/chartProjection.js` | Stereographic projection, zenith up, mirroring |
 | `web/src/chartLabels.js` | Label placement |
 | `web/src/SkyChart.jsx` | Draw one chart |
-| `web/src/StarCharts.jsx` | The new page and print layout |
+| `web/src/StarCharts.jsx` | The new page, its chart tabs and print layout |
 | `web/src/chartList.js` | The saved list of chosen objects |
 | `tests/test_charts.py`, `tests/run_charts.mjs` | Checks |
 
 **Labels.** In order of importance (target, bright stars, deep-sky objects, constellations), try several places round each one and drop a label that fits nowhere.
 
-**Printing.** One sheet per object. Letter by default, A4 as a choice.
+**Printing.** One page per chart. Letter by default, A4 as a choice.
 
 ## Impact on the rest of the site
 
@@ -169,10 +171,10 @@ Work on a `feature/star-charts` branch and merge to `main` when you say, since `
 
 | Phase | Builds | Done when | Size |
 | --- | --- | --- | --- |
-| 1 | Star data and one finder chart with labels | You have printed it and like the look | Medium |
-| 2 | The three-chart sheet, deep-sky symbols, legend, orientation settings | The checks pass and a chart matches the view through your telescope | Large |
+| 1 | Star data and one finder chart with labels | You have printed it on Letter and like the look | Medium |
+| 2 | All three charts in tabs, deep-sky symbols, legend, orientation settings | The checks pass and a chart matches the view through your telescope | Large |
 | 3 | Chart list on both pages, session sheet, whole-sky chart | A night's set prints from either page | Medium |
-| 4 | Extras, each on its own: star-hop hints, deeper stars, Milky Way, variable and double stars, one-click PDF | As wanted | Varies |
+| 4 | Extras, each on its own: star-hop hints, Milky Way, variable and double stars, one-click PDF | As wanted | Varies |
 
 ## How we check it
 
@@ -182,7 +184,7 @@ Work on a `feature/star-charts` branch and merge to `main` when you say, since `
 - Mirrored and turned views put a known pair of stars on the correct sides.
 - No two labels overlap.
 - By eye: print a crowded field, an empty one, one near the pole and one across RA 0h.
-- Outdoors: read a sheet under a red torch, and compare chart 3 with your eyepiece. Only this confirms the orientation settings.
+- Outdoors: read a page under a red torch, and compare chart 3 with your eyepiece. Only this confirms the orientation settings.
 
 ## Risks
 
@@ -192,9 +194,12 @@ Work on a `feature/star-charts` branch and merge to `main` when you say, since `
 - Browsers print differently, especially on phones. Test on the ones you use.
 - Large ragged objects, such as the Veil, will show only as simple shapes.
 
-## Decisions for you
+## Decisions
 
-1. One sheet with three charts per object (suggested), or a page for each chart, larger and easier to read in the dark?
-2. Is magnitude 11 enough for the first version? I think so.
-3. Letter paper by default?
-4. Should there be a "challenge" version that leaves the target unmarked, so you find it from its position?
+Made on 31 December 2026:
+
+- A full page for each chart, with the charts in tabs on the site.
+- Stars to magnitude 11. Nothing deeper is planned.
+- Letter paper by default.
+
+Still open: should there be a "challenge" version that leaves the target unmarked, so you find it from its position? It is not in the first version unless you want it.
