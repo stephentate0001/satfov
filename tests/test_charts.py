@@ -200,3 +200,20 @@ def test_frame_corners(angle):
     top = top - (top @ centre) * centre
     off = math.degrees(math.atan2(top @ east, top @ north)) - angle
     assert (off + 180) % 360 - 180 == pytest.approx(0, abs=0.01)
+
+
+def test_the_milky_way_is_shaded_the_same_from_every_chart():
+    rng = random.Random(4)
+    # In it: Cygnus, Cassiopeia, the centre, Sagitta. Out of it: both galactic
+    # poles, the Square of Pegasus and the bowl of the Plough.
+    known = [(305.0, 40.0), (15.0, 62.0), (266.4, -28.9), (298.0, 18.0),
+             (192.9, 27.1), (12.9, -27.1), (355.0, 22.0), (170.0, 55.0)]
+    points = known + [(rng.uniform(0, 360), math.degrees(math.asin(rng.uniform(-1, 1)))) for _ in range(300)]
+    # Each known point's own neighbourhood, and places where it is on the far side.
+    centres = known + [((ra + 180) % 360, -dec) for ra, dec in known] + points[8:40]
+    got = _run(dict(region=dict(centres=centres, points=points, reach=45)))
+    answers = [{row[i] for row in got if row[i] is not None} for i in range(len(points))]
+    assert [a for a in answers[:8]] == [{True}] * 4 + [{False}] * 4
+    disputed = [points[i] for i, a in enumerate(answers) if len(a) > 1]
+    # Points right on an outline may fall either way as the projection bends it.
+    assert len(disputed) <= 3, disputed

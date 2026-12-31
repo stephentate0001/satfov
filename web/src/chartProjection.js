@@ -12,14 +12,25 @@ export function projector({ ra, dec, scale, cx, cy, up = 0, mirror = false }) {
   const cu = Math.cos(up * RAD), su = Math.sin(up * RAD)
   const unit = scale / RAD
   const side = mirror ? 1 : -1
+  const onPage = (east, north) => [cx + side * unit * (east * cu - north * su), cy - unit * (east * su + north * cu)]
   return {
+    // As project, but never fails: what is more than FAR degrees from the centre
+    // is drawn in to a circle. The third value says that it was.
+    wrapped(a, d) {
+      const s = Math.sin(d * RAD), c = Math.cos(d * RAD), da = (a - ra) * RAD
+      const cos = s0 * s + c0 * c * Math.cos(da)
+      const bearing = Math.atan2(c * Math.sin(da), c0 * s - s0 * c * Math.cos(da))
+      const far = cos < Math.cos(FAR * RAD)
+      const rho = far ? 2 * Math.tan((FAR / 2) * RAD) : 2 * Math.tan(Math.acos(Math.min(1, cos)) / 2)
+      return [...onPage(rho * Math.sin(bearing), rho * Math.cos(bearing)), far]
+    },
     project(a, d) {
       const s = Math.sin(d * RAD), c = Math.cos(d * RAD), da = (a - ra) * RAD
       const cos = s0 * s + c0 * c * Math.cos(da)
       if (cos < -0.5) return null
       const k = 2 / (1 + cos)
       const east = k * c * Math.sin(da), north = k * (c0 * s - s0 * c * Math.cos(da))
-      return [cx + side * unit * (east * cu - north * su), cy - unit * (east * su + north * cu)]
+      return onPage(east, north)
     },
     unproject(x, y) {
       const across = (side * (x - cx)) / unit, upward = (cy - y) / unit
@@ -32,6 +43,47 @@ export function projector({ ra, dec, scale, cx, cy, up = 0, mirror = false }) {
       return [(ra + da / RAD + 360) % 360, d / RAD]
     },
   }
+}
+
+const FAR = 150
+// The poles of the Galaxy, well clear of the Milky Way.
+const GALACTIC_POLES = [[192.859, 27.128], [12.859, -27.128]]
+
+// Whether a point is inside a closed line on the page.
+export function inside([x, y], ring) {
+  let odd = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j]
+    if ((yi > y) !== (yj > y) && x < xj + ((xi - xj) * (y - yj)) / (yi - yj)) odd = !odd
+  }
+  return odd
+}
+
+// A region of the Milky Way on a chart: its outlines on the page, and whether the
+// shading must be turned inside out. A point is in the region if it is inside an
+// odd number of the outlines, or an even number when turned.
+export function skyRegion(rings, view) {
+  const { wrapped } = projector(view)
+  const shapes = rings.map((ring) => {
+    const points = ring.map(([a, d]) => wrapped(a, d))
+    return points.flatMap((p, i) => {
+      const q = points[(i + 1) % points.length]
+      if (!p[2] && !q[2]) return [p]
+      // Go round the circle rather than across it.
+      const from = Math.atan2(p[1] - view.cy, p[0] - view.cx)
+      let turn = Math.atan2(q[1] - view.cy, q[0] - view.cx) - from
+      turn = Math.atan2(Math.sin(turn), Math.cos(turn))
+      const r = Math.hypot(p[0] - view.cx, p[1] - view.cy), r2 = Math.hypot(q[0] - view.cx, q[1] - view.cy)
+      const steps = Math.max(1, Math.ceil(Math.abs(turn) / 0.1))
+      return Array.from({ length: steps }, (_, k) => {
+        const angle = from + (turn * k) / steps, radius = r + ((r2 - r) * k) / steps
+        return [view.cx + radius * Math.cos(angle), view.cy + radius * Math.sin(angle)]
+      })
+    })
+  })
+  const from = (p) => Math.hypot(p[0] - view.cx, p[1] - view.cy)
+  const [pole] = GALACTIC_POLES.map((p) => wrapped(...p)).sort((a, b) => from(a) - from(b))
+  return { shapes, turned: shapes.filter((ring) => inside(pole, ring)).length % 2 === 1 }
 }
 
 // The direction from one point to another, north through east.

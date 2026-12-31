@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { decodeCells, decodeTile, tilesFor, WHOLE_SKY } from '../web/src/chartData.js'
 import { placeLabels } from '../web/src/chartLabels.js'
-import { constellationAt, frameCorners, positionAngle, projector, unblended } from '../web/src/chartProjection.js'
+import { constellationAt, frameCorners, inside, positionAngle, projector, skyRegion, unblended } from '../web/src/chartProjection.js'
 import { altAz, skyAt, zenith } from '../web/src/chartSky.js'
 import { chartSpecs } from '../web/src/chartSpecs.js'
 
@@ -36,6 +36,22 @@ function answer(body) {
     })
   }
   if (body.corners) return frameCorners(...body.corners)
+  // Whether each point is in the Milky Way, as drawn on charts centred in various places.
+  if (body.region) {
+    const { centres, points, reach } = body.region
+    const [faintest] = json('milkyway.json')
+    return centres.map(([ra, dec]) => {
+      const view = { ra, dec, scale: 4, cx: 90, cy: 120 }
+      const { shapes, turned } = skyRegion(faintest, view)
+      const { project } = projector(view)
+      const near = vector(ra, dec)
+      return points.map((p) => {
+        if (cosine({ v: vector(...p) }, near) < Math.cos((reach * Math.PI) / 180)) return null
+        const at = project(...p)
+        return (shapes.filter((ring) => inside(at, ring)).length % 2 === 1) !== turned
+      })
+    })
+  }
   // Where north, east and the zenith point on each chart of one object.
   if (body.views) {
     const { where, ms, target: [ra, dec], setup, use, frame } = body.views

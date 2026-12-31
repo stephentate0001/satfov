@@ -191,8 +191,10 @@ def variables(path):
     found = []
     for r in votable(path):
         high, low = r["max_mag"], r["min_mag"]
-        # Novae and supernovae flared once: nothing to watch.
-        if high is None or low is None or r["ra"] is None or r["variability_type"].startswith(("N", "SN")):
+        # Novae, supernovae, dwarf and X-ray novae and flare stars are bright only
+        # in rare outbursts: nothing to watch for.
+        rare = r["variability_type"].startswith(("N", "SN", "UG", "XN", "UV"))
+        if high is None or low is None or r["ra"] is None or rare:
             continue
         if r["min_mag_limit"] == "(":  # the column holds the amplitude
             low += high

@@ -1,7 +1,7 @@
 // The Star charts page: three charts for an object, one tab and one page each.
 import { useEffect, useState } from 'react'
 import { getCameras, getTargets } from './api'
-import { loadConstellations, loadNames, loadStars } from './chartData'
+import { loadConstellations, loadDoubles, loadMilkyWay, loadNames, loadStars, loadVariables } from './chartData'
 import { constellationAt, formatDec, formatRa, positionAngle, projector } from './chartProjection'
 import { altAz, bestTime, compass, nightOf, PLANETS, planetAt, zenith } from './chartSky'
 import { chartSpecs, eyepieceFor, FRAME_WIDTH } from './chartSpecs'
@@ -16,6 +16,14 @@ const stamp = (ms) => new Date(ms).toLocaleString([], { weekday: 'short', month:
 const forInput = (ms) => {
   const d = new Date(ms)
   return new Date(ms - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+
+// The extras on the charts, remembered between visits.
+const OPTIONS = [['milkyWay', 'Milky Way'], ['marks', 'Double and variable stars']]
+const KEY = 'chart-options'
+function loadOptions() {
+  const given = { milkyWay: true, marks: true }
+  try { return { ...given, ...JSON.parse(localStorage.getItem(KEY)) } } catch { return given }
 }
 
 // The area the finder chart covers, as points round its edge.
@@ -35,7 +43,8 @@ async function makeChart(name, asked, use, { observer, setup, sky }) {
   if (name === 'Moon') throw new Error('The Moon needs no chart: you can’t miss it.')
   const where = observer.lat === '' || observer.lon === '' ? null
     : { lat: Number(observer.lat), lon: Number(observer.lon), alt_m: Number(observer.alt_m) || 0 }
-  const [targets, constellations, names, cameras] = await Promise.all([getTargets(), loadConstellations(), loadNames(), getCameras()])
+  const [targets, constellations, names, cameras, milkyWay, doubles, variables] = await Promise.all([getTargets(), loadConstellations(),
+    loadNames(), getCameras(), loadMilkyWay(), loadDoubles(), loadVariables()])
   const planet = PLANETS.includes(name)
   const found = planet ? null : lookupTarget(name, targets)
   let time = asked.time
@@ -64,7 +73,7 @@ async function makeChart(name, asked, use, { observer, setup, sky }) {
   const details = [target.type, constellation, `RA ${formatRa(target.ra_deg)}`, `Dec ${formatDec(target.dec_deg)}`,
     mag != null && `mag ${mag.toFixed(1)}`,
     size && `${arcmin(size)}′${target.minor_axis_arcmin ? ` × ${arcmin(target.minor_axis_arcmin)}′` : ''}`].filter(Boolean).join(' · ')
-  return { target, targets, constellations, names, where, time, when, details, specs, stars,
+  return { target, targets, constellations, names, milkyWay, doubles, variables, where, time, when, details, specs, stars,
     low: place && place.alt < 0, outline: outlineOf(specs[1], target) }
 }
 
@@ -79,6 +88,7 @@ export default function StarCharts({ hash }) {
   const [use, setUse] = useState(new URLSearchParams(query).get('use') === 'imaging' ? 'imaging' : 'visual')
   const [tab, setTab] = useState(0)
   const [left, setLeft] = useState([]) // charts left out of printing
+  const [options, setOptions] = useState(loadOptions)
   const [chart, setChart] = useState(null)
   const [error, setError] = useState('')
   const [text, setText] = useState(name)
@@ -92,6 +102,11 @@ export default function StarCharts({ hash }) {
     return () => { stale = true }
   }, [name, asked, use, settings])
 
+  function choose(key, on) {
+    const next = { ...options, [key]: on }
+    setOptions(next)
+    localStorage.setItem(KEY, JSON.stringify(next))
+  }
   function show(e) {
     e.preventDefault()
     if (text.trim()) window.location.hash = `#/charts/${encodeURIComponent(text.trim())}`
@@ -126,6 +141,14 @@ export default function StarCharts({ hash }) {
             <button className={use === 'imaging' ? 'on' : ''} onClick={() => setUse('imaging')}>Camera</button>
           </div>
         </div>
+        <div className="charts-bar">
+          <span className="muted">Show:</span>
+          {OPTIONS.map(([key, label]) => (
+            <label key={key} className="chart-option">
+              <input type="checkbox" checked={options[key]} onChange={(e) => choose(key, e.target.checked)} /> {label}
+            </label>
+          ))}
+        </div>
         {chart.low && <p className="warn">{chart.target.label} is below your horizon at this time.</p>}
         <div className="charts-bar" role="tablist">
           {chart.specs.map((s, i) => (
@@ -143,7 +166,9 @@ export default function StarCharts({ hash }) {
           <div key={s.id} className={`chart-sheet${tab === i ? '' : ' away'}${left.includes(s.id) ? ' skip' : ''}`}>
             <SkyChart spec={s} number={i + 1} total={chart.specs.length} target={chart.target} when={chart.when} details={chart.details}
               where={chart.where} time={chart.time} outline={s.id === 'wide' ? chart.outline : null} stars={chart.stars[i]}
-              names={chart.names} constellations={chart.constellations} targets={chart.targets} />
+              names={chart.names} constellations={chart.constellations} targets={chart.targets}
+              milkyWay={options.milkyWay ? chart.milkyWay : null} doubles={options.marks ? chart.doubles : null}
+              variables={options.marks ? chart.variables : null} />
           </div>
         ))}
         <p className="muted">

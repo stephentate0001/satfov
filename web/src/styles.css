@@ -721,6 +721,7 @@ table.eyepieces tr.best td { font-weight: 700; color: var(--accent); }
 .chart-sheet.away { display: none; }
 .chart-tab { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; font-size: 13px; color: var(--text-secondary); }
 .charts a { color: var(--accent); }
+.chart-option { font-size: 13px; margin-right: 8px; }
 .charts-bar .chart-tab button { color: var(--text-primary); }
 .charts-bar .chart-tab button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .charts-bar input[type="checkbox"], .charts-bar input[type="datetime-local"] { width: auto; }

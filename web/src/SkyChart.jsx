@@ -1,6 +1,6 @@
 // One printable chart page, drawn in millimetres on white paper.
 import { overlaps, placeLabels, textWidth } from './chartLabels'
-import { along, constellationAt, formatDec, formatRa, frameCorners, gridSteps, projector, unblended } from './chartProjection'
+import { along, constellationAt, formatDec, formatRa, frameCorners, gridSteps, projector, skyRegion, unblended } from './chartProjection'
 import { compass, horizonLine } from './chartSky'
 import { FRAME_WIDTH } from './chartSpecs'
 import { separationDeg } from './planner'
@@ -66,6 +66,15 @@ function Symbol({ shape, fill, stroke, x, y, a, b = a, angle = 0 }) {
     ? <g>{square}<circle cx={x} cy={y} r={b * 0.75} stroke={stroke} strokeWidth="0.3" strokeDasharray={dash} fill="none" /></g>
     : square
 }
+
+// Double and variable stars, as atlases mark them.
+const MARK = '#7a1f5c'
+function Mark({ kind, x, y, r }) {
+  return kind === 'double'
+    ? <path d={`M${x - r - 1.1},${y}H${x + r + 1.1}`} stroke={MARK} strokeWidth="0.4" />
+    : <circle cx={x} cy={y} r={r + 0.7} fill="none" stroke={MARK} strokeWidth="0.3" />
+}
+const MARKS = { double: 'Double star', variable: 'Variable star' }
 
 const around = (x, y, r) => [x - r, y - r, x + r, y + r]
 // A line broken where it leaves the projection.
@@ -157,7 +166,8 @@ function Notes({ spec, top }) {
   )
 }
 
-export default function SkyChart({ spec, number, total, target, when, details, where, time, outline, stars, names, constellations, targets }) {
+export default function SkyChart({ spec, number, total, target, when, details, where, time, outline, stars, names, constellations, targets,
+  milkyWay, doubles, variables }) {
   const style = STYLES[spec.id]
   const frame = { x: 0.3, y: TOP, width: FRAME_WIDTH, height: spec.height }
   const box = [frame.x, frame.y, frame.x + frame.width, frame.y + frame.height]
@@ -196,6 +206,25 @@ export default function SkyChart({ spec, number, total, target, when, details, w
   const reachX = extent(Math.cos(turned), Math.sin(turned)), reachY = extent(Math.sin(turned), Math.cos(turned))
   const others = deepSky(spec, targets, centre, target).map((t) => ({ t, ...place(t, 1.2) })).filter((o) => inBox([o.x, o.y]))
   const dots = unblended(stars.map((s) => ({ ...s, at: sky(s.ra, s.dec), r: starRadius(s.mag) })).filter((s) => inBox(s.at, 2)))
+
+  // The Milky Way belongs to the naked-eye and finder views.
+  const band = (style.names && milkyWay ? milkyWay : []).map((rings) => {
+    const { shapes, turned } = skyRegion(rings, view)
+    const all = turned ? [...shapes, [[-1e4, -1e4], [1e4, -1e4], [1e4, 1e4], [-1e4, 1e4]]] : shapes
+    return all.map((ring) => `${pathOf(ring)}Z`).join('')
+  })
+
+  // Double and variable stars, on the pages used at the finder and eyepiece.
+  const telescope = spec.id === 'finder' || spec.id === 'eyepiece'
+  const mark = (kind, ra, dec, mag, text) => {
+    const at = near(ra, dec) && sky(ra, dec)
+    return at && inBox(at) && mag <= spec.limit ? [{ kind, x: at[0], y: at[1], r: starRadius(mag), text }] : []
+  }
+  const marks = telescope ? [
+    ...(doubles || []).flatMap(([ra, dec, mag, , sep]) => mark('double', ra, dec, mag, `${sep < 10 ? sep.toFixed(1) : sep.toFixed(0)}″`)),
+    ...(variables || []).flatMap(([ra, dec, high, low, letters]) =>
+      mark('variable', ra, dec, high, `${letters ? `${letters} ` : ''}${high.toFixed(1)}–${low.toFixed(1)}`)),
+  ] : []
 
   const skyPath = (points) => pathOf(points.slice(1).flatMap((p, i) => along(points[i], p)).map((p) => sky(...p)))
   const linesNear = (lines) => lines.filter((line) => line.some(([ra, dec]) => near(ra, dec))).map(skyPath).join('')
@@ -263,6 +292,7 @@ export default function SkyChart({ spec, number, total, target, when, details, w
     ...starLabels,
     ...others.map((o) => ({ x: o.x, y: o.y, gap: Math.min(o.a, 8) + 0.8, text: shortName(o.t), size: 2.6,
       priority: o.t.messier ? 2 : 2.5 + (o.t.v_mag ?? o.t.b_mag ?? 12) / 100, colour: o.stroke })),
+    ...marks.map((m) => ({ x: m.x, y: m.y, gap: m.r + 1.4, text: m.text, size: 2.3, priority: 5, colour: MARK })),
   ], taken, box)
 
   const lines = grid(spec, centre, project, box)
@@ -286,6 +316,16 @@ export default function SkyChart({ spec, number, total, target, when, details, w
     camera: 'Outline: your camera’s frame',
   }[spec.id]
   const foot = box[3] + 10
+  // The symbols used, set out along as many rows as they need.
+  const symbols = [...kinds, ...Object.keys(MARKS).filter((k) => marks.some((m) => m.kind === k))]
+  let across = 0, down = 0
+  const places = symbols.map((k) => {
+    const width = 6.5 + textWidth(LEGEND[k] || MARKS[k], 2.8) + 4
+    if (across + width > PAGE.width) { across = 0; down += 4.5 }
+    const at = [across, 6.5 + down]
+    across += width
+    return at
+  })
   const stroke = INK
 
   return (
@@ -303,6 +343,9 @@ export default function SkyChart({ spec, number, total, target, when, details, w
 
       <g clipPath={`url(#clip-${spec.id})`}>
         <path d={ground} fill="#efeae0" />
+        <g fill="#5b82bd" fillOpacity="0.085" fillRule="evenodd">
+          {band.map((d, i) => <path key={i} d={d} />)}
+        </g>
         {regions.map((r) => (
           <text key={r.id} x={r.x} y={r.y} fontSize="5" fontWeight="700" letterSpacing="0.6" textAnchor="middle" fill="#c9d1dc">{r.name}</text>
         ))}
@@ -315,6 +358,7 @@ export default function SkyChart({ spec, number, total, target, when, details, w
         <g stroke="#fff" strokeWidth="0.25">
           {dots.map((s, i) => <circle key={i} cx={s.at[0]} cy={s.at[1]} r={s.r + 0.12} />)}
         </g>
+        {marks.map((m, i) => <Mark key={i} {...m} />)}
         {spec.id === 'finder' && (
           <g fill="none" stroke="#555" strokeWidth="0.25">
             <g strokeDasharray="1.6 1.2">{TELRAD.map(ring)}</g>
@@ -360,18 +404,20 @@ export default function SkyChart({ spec, number, total, target, when, details, w
           <g key={m}><circle cx={18 + i * 10} cy="0" r={starRadius(m) + 0.12} /><text x={21 + i * 10} y="1">{m}</text></g>
         ))}
         <text x="70" y="1">{key}</text>
-        {kinds.map((k, i) => {
-          const [, fill, outlined] = Object.values(SYMBOLS).find(([shape]) => shape === k)
+        {symbols.map((k, i) => {
+          const [, fill, outlined] = Object.values(SYMBOLS).find(([shape]) => shape === k) || []
           return (
-            <g key={k} transform={`translate(${i * 30} 6.5)`}>
-              <Symbol shape={k} fill={fill} stroke={outlined} x={2.5} y={0} a={k === 'ellipse' ? 2.4 : 1.6} b={k === 'ellipse' ? 1 : 1.6} />
-              <text x="6.5" y="1">{LEGEND[k]}</text>
+            <g key={k} transform={`translate(${places[i].join(' ')})`}>
+              {MARKS[k] ? <><circle cx="2.5" cy="0" r="0.9" /><Mark kind={k} x={2.5} y={0} r={0.9} /></>
+                : <Symbol shape={k} fill={fill} stroke={outlined} x={2.5} y={0} a={k === 'ellipse' ? 2.4 : 1.6} b={k === 'ellipse' ? 1 : 1.6} />}
+              <text x="6.5" y="1">{LEGEND[k] || MARKS[k]}</text>
             </g>
           )
         })}
       </g>
-      {(spec.id === 'eyepiece' || spec.id === 'camera') && <Notes spec={spec} top={foot + 16} />}
-      <text x="0" y="258" fontSize="2.3" fill={GREY}>Stars: AT-HYG v3.2 (CC BY-SA 4.0) · Deep sky: OpenNGC by Mattia Verga (CC BY-SA 4.0) · Constellations: d3-celestial by Olaf Frohn (BSD-3)</text>
+      {(spec.id === 'eyepiece' || spec.id === 'camera') && <Notes spec={spec} top={foot + 16 + down} />}
+      <text x="0" y={marks.length ? 256 : 258} fontSize="2.3" fill={GREY}>Stars: AT-HYG v3.2 (CC BY-SA 4.0) · Deep sky: OpenNGC by Mattia Verga (CC BY-SA 4.0) · Constellations and Milky Way: d3-celestial by Olaf Frohn (BSD-3)</text>
+      {marks.length > 0 && <text x="0" y="259" fontSize="2.3" fill={GREY}>Doubles: Washington Double Star Catalog (US Naval Observatory) · Variables: GCVS, Samus et al. 2017</text>}
     </svg>
   )
 }

@@ -57,6 +57,9 @@ const json = (name) => cached(name, async () => {
 
 export const loadNames = () => json('names.json')
 export const loadConstellations = () => json('constellations.json')
+export const loadMilkyWay = () => json('milkyway.json')
+export const loadDoubles = () => json('doubles.json')
+export const loadVariables = () => json('variables.json')
 
 const cells = (name) => cached(name, () => gunzip(`${folder()}${name}.dat`, FAILED))
 
