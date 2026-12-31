@@ -1,6 +1,6 @@
 # Star charts: implementation plan
 
-Written 31 December 2026. Phases 1 and 2 are built and accepted after a check at the telescope. Phase 3 is dropped. Phase 4 is built too, on the `feature/star-charts` branch.
+Written 31 December 2026. Phases 1 and 2 are built and accepted. Phase 3 is dropped. Phase 4 is built too, on the `feature/star-charts` branch.
 
 ## In short
 
