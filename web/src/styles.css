@@ -752,18 +752,18 @@ table.eyepieces tr.best td { font-weight: 700; color: var(--accent); }
 .setup .grid + .grid { margin-top: 12px; }
 .setup h3 { font-size: 13px; margin: 18px 0 10px; }
 .setup .where { grid-template-columns: repeat(3, minmax(0, 240px)); }
-.setup .imaging { grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr)); }
+.setup .imaging { grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 10px; }
 .setup .visual { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .setup .s2 { grid-column: span 2; }
 .setup .s3 { grid-column: span 3; }
 .setup .s4 { grid-column: span 4; }
 .setup .s6 { grid-column: span 6; }
-.setup-pair { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+.setup-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
 .setup-pair .card { margin-top: 0; }
-@media (max-width: 1259px) { .setup-pair { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1279px) { .setup-pair { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 860px) {
   .setup .imaging { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .setup .imaging .camera { grid-column: span 2; }
+  .setup .imaging .full { grid-column: span 2; }
 }
 @media (max-width: 760px) {
   /* The long drop-downs take a line each. */

@@ -3,7 +3,7 @@ import { getCameras } from './api'
 import { skyAt } from './atlas'
 import { day, MAX_NIGHTS } from './nights'
 import { BORTLE_SQM, CAMERA_FILTERS, FILTERS } from './planner'
-import { frameFor, loadSettings, missing, saveSettings, wellDepth } from './settings'
+import { frameFor, loadSettings, missing, saveSettings } from './settings'
 
 export default function Setup() {
   const [form, setForm] = useState(loadSettings)
@@ -79,17 +79,15 @@ export default function Setup() {
           <h2>2. Your imaging equipment</h2>
           {/* The camera, then the telescope. */}
           <div className="grid imaging">
-            <label className="field camera">Camera
+            <label className="field full">Camera
               <select value={setup.camera} onChange={(e) => setCam({ camera: e.target.value })}>
                 {cameras.map((c) => <option key={c.id} value={c.id}>{c.id}</option>)}
                 <option value="__custom__">Other camera…</option>
               </select>
             </label>
             {input('Camera read noise (e⁻)', sky.readNoise, (readNoise) => setSky({ readNoise }), { min: 0.5 })}
-            {input('Well depth at your gain (e⁻)', sky.wellE, (wellE) => setSky({ wellE }),
-              { min: 100, placeholder: wellDepth({}, setup, cameras) ? `${wellDepth({}, setup, cameras)} auto` : 'unknown' })}
             {input('Stars may clip if brighter than mag', sky.clipMag, (clipMag) => setSky({ clipMag }), { min: 4, max: 18 })}
-            <label className="field">Camera type
+            <label className="field full">Camera type
               <select value={sky.cameraType} onChange={(e) => setSky({ cameraType: e.target.value })}>
                 <option value="osc">Colour (OSC)</option>
                 <option value="mono">Mono</option>
@@ -98,17 +96,17 @@ export default function Setup() {
           </div>
           {setup.camera === '__custom__' && (
             <div className="grid imaging">
-              <label className="field camera">Sensor pixels (W×H)
+              <label className="field">Sensor pixels (W×H)
                 <input placeholder="6000x4000" value={setup.sensor_px} onChange={(e) => setCam({ sensor_px: e.target.value })} />
               </label>
               {input('Pixel size (µm)', setup.pixel_um, (pixel_um) => setCam({ pixel_um }))}
             </div>
           )}
           <div className="grid imaging">
-            {input('Focal length (mm)', setup.focal_mm, (focal_mm) => setCam({ focal_mm }), {}, 'camera')}
-            {input('Aperture (mm, optional)', setup.aperture_mm, (aperture_mm) => setCam({ aperture_mm }))}
+            {input('Focal length (mm)', setup.focal_mm, (focal_mm) => setCam({ focal_mm }))}
+            {input('Aperture (mm)', setup.aperture_mm, (aperture_mm) => setCam({ aperture_mm }))}
             {input('Reducer / Barlow (×)', setup.reducer, (reducer) => setCam({ reducer }), { placeholder: 'none' })}
-            {input('Your longest exposure (s)', sky.maxSub, (maxSub) => setSky({ maxSub }), { min: 1, placeholder: 'no max' })}
+            {input('Exposure (s)', sky.maxSub, (maxSub) => setSky({ maxSub }), { min: 1, placeholder: 'no max' })}
           </div>
           <div className="row" style={{ marginTop: 14 }}>
             <span className="muted">Filters you have:</span>
