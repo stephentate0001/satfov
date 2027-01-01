@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { day } from './nights'
+import { observingDay } from './nights'
 import { MoonPhase, skyImageUrl } from './TargetGraphics'
 import { groupOf, GROUPS } from './tonightCatalog'
 
@@ -21,6 +21,60 @@ export function useGroup(page) {
     return GROUPS.some(([g]) => g === saved) ? saved : 'all'
   })
   return [group, (next) => { localStorage.setItem(key, next); setGroup(next) }]
+}
+
+// The night the plans start from, kept up to date, so a tab left open overnight
+// lists the right night without being reloaded.
+export function useToday() {
+  const [today, setToday] = useState(observingDay)
+  useEffect(() => {
+    const look = () => setToday((was) => { const now = observingDay(); return now === was ? was : now })
+    const timer = setInterval(look, 60000)
+    document.addEventListener('visibilitychange', look)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', look) }
+  }, [])
+  return today
+}
+
+// A note that the page is showing what a click in the Sky Explorer asked for.
+export function FromSky({ object, night, today, onClear }) {
+  if (!object && !night) return null
+  const when = night && night !== today ? dayName(night) : 'tonight'
+  return (
+    <div className="from-sky">
+      <span>From the Sky Explorer: <b>{object || 'this night'}</b>, for {when}.</span>
+      <button onClick={onClear}>Back to tonight</button>
+    </div>
+  )
+}
+
+// An object this page cannot rank: what it is, why not, and where it is that
+// night, so the visit is not wasted.
+export function NotRanked({ label, kind, page, night, why, facts, links, onLow }) {
+  const highest = !facts ? null
+    : facts.darkAlt > 0 ? `${facts.darkAlt.toFixed(0)}° up at ${time(facts.darkTime)}`
+    : facts.maxAlt > 0 ? `${facts.maxAlt.toFixed(0)}° up at ${time(facts.maxTime)}, in daylight`
+    : 'never above the horizon'
+  return (
+    <div className="detail-body not-ranked">
+      {links}
+      <div className="detail-head">
+        <div>
+          <h2>{label}</h2>
+          <span className="muted">{kind ? kind[0].toUpperCase() + kind.slice(1) : ''}</span>
+        </div>
+      </div>
+      <p className="warn">{page} cannot plan it for {night}: {why}.</p>
+      {onLow && <p><button className="ghost" onClick={onLow}>List it anyway, from 10°</button></p>}
+      {facts && (
+        <div className="detail-stats">
+          <div className="dstat"><span className="dstat-l">Highest that night</span><span className="dstat-v">{highest}</span></div>
+          {facts.darkAlt > 0 && <div className="dstat"><span className="dstat-l">In the dark</span><span className="dstat-v">{facts.darkHours.toFixed(1)} h above your limit</span></div>}
+        </div>
+      )}
+      <p className="muted">It is still in the Sky Explorer, and on the star charts.</p>
+    </div>
+  )
 }
 
 // Whether objects too low for the altitude limit are listed too, remembered
@@ -142,7 +196,7 @@ function SkyScore({ date, outlook, session }) {
     <div className="sky-score">
       <b className={go ? 'clr-ok' : 'clr-bad'}>{score}</b>
       <div>
-        <strong>{date === day(new Date()) ? 'Tonight' : dayName(date)}: {verdict}</strong>
+        <strong>{date === observingDay() ? 'Tonight' : dayName(date)}: {verdict}</strong>
         <span>Sky score: the share of {session ? 'your session' : 'the dark hours'} expected to be clear. 0 means do not go, 100 no cloud at all.</span>
         {outlook.range && <span>The weather models on their own say {pct(outlook.range[0])} to {pct(outlook.range[1])} clear.</span>}
         {outlook.rough && <span>This far ahead the score is {outlook.weak ? 'little better than the usual odds' : 'less reliable'}.</span>}

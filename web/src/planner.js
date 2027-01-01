@@ -154,6 +154,44 @@ export function leftOut({ nights, listed, targets, lat, minAlt, window }) {
   return { low, other }
 }
 
+// How one object stands on a night: its highest point at any hour, its highest
+// in the dark hours chosen, and how long it is above a height in them.
+export function nightFacts({ ra_deg, dec_deg }, samples, window, minAlt, sunBelow = DARK_SUN_DEG) {
+  const height = (s) => Horizon(s.time, s.observer, ra_deg / 15, dec_deg, 'normal').altitude
+  const dark = samples.filter((s) => s.sunAlt <= sunBelow && inWindow(s.time, window))
+  const top = (list) => list.reduce((best, s) => (height(s) > best.alt ? { alt: height(s), time: s.time } : best),
+    { alt: -90, time: list[0]?.time ?? null })
+  const whole = top(samples), night = dark.length ? top(dark) : null
+  return {
+    maxAlt: samples.length ? whole.alt : null,
+    maxTime: samples.length ? whole.time : null,
+    darkAlt: night ? night.alt : null,
+    darkTime: night ? night.time : null,
+    darkHours: (dark.filter((s) => height(s) >= minAlt).length * STEP_MIN) / 60,
+  }
+}
+
+// Why an object cannot be planned on a night, from nightFacts, or null when it
+// is up high enough for long enough and the page's own rule is the reason.
+export function missReason({ maxAlt, darkAlt, darkHours }, minAlt) {
+  if (maxAlt === null || maxAlt <= 0) return 'it never rises here that night'
+  if (darkAlt === null) return 'there are no dark hours in your session times that night'
+  if (darkAlt <= 0) return 'it is up only in daylight that night'
+  if (darkAlt < minAlt) return `it reaches only ${Math.round(darkAlt)}° in the dark, below your ${minAlt}° limit`
+  if (darkHours < 0.5) return `it is above ${minAlt}° for less than half an hour of your dark time`
+  return null
+}
+
+// What a name from an address stands for: the catalogue object, the name the
+// ranking gives it, and its planner entry. Null when no object is known by it.
+export function askedEntry(query, targets) {
+  let target = null
+  try { target = lookupTarget(query, targets) } catch { return null }
+  if (!target) return null
+  const entry = entryFor(target, targets)
+  return { target, entry, name: entry ? entry.name : target.name }
+}
+
 // OpenNGC types, for objects the list above does not have. Line strengths are
 // typical of the type, not measured for the object.
 const BY_TYPE = {

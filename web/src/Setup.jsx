@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getCameras } from './api'
 import { skyAt } from './atlas'
-import { day, MAX_NIGHTS } from './nights'
+import { MAX_NIGHTS, observingDay } from './nights'
 import { BORTLE_SQM, CAMERA_FILTERS, FILTERS } from './planner'
 import { frameFor, loadSettings, missing, saveSettings } from './settings'
 
@@ -181,7 +181,7 @@ export default function Setup() {
         <h2>4. When you can observe</h2>
         <div className="grid">
           <label className="field">First night
-            <input type="date" value={sky.firstNight || day(new Date())} min={day(new Date())}
+            <input type="date" value={sky.firstNight || observingDay()} min={observingDay()}
               onChange={(e) => setSky({ firstNight: e.target.value })} />
           </label>
           {input('Number of nights', sky.nights, (nights) => setSky({ nights }), { min: 1, max: MAX_NIGHTS, step: 1 })}

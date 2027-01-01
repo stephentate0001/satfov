@@ -24,8 +24,8 @@ export default function Root() {
   return (
     <>
       <TabBar hash={hash} />
-      {hash === '#/tonight' ? <Tonight />
-        : hash === '#/visual' ? <Visual />
+      {hash.startsWith('#/tonight') ? <Tonight hash={hash} />
+        : hash.startsWith('#/visual') ? <Visual hash={hash} />
         : hash.startsWith('#/charts') ? <Suspense fallback={<p className="app muted">Loading the charts…</p>}><StarCharts key={hash} hash={hash} /></Suspense>
         : hash.startsWith('#/sky') ? <Suspense fallback={<p className="app muted">Loading the sky…</p>}><SkyExplorer /></Suspense>
         : hash === '#/satfov' ? <App />

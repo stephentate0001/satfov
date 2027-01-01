@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getCameras, getTargets } from './api'
-import { combineNights, day, getCloud, nightDates, nightOutlook, planNights } from './nights'
-import { anyDark, FILTERS, leftOut, LOW_ALT, rankTargets, searchEntries } from './planner'
+import { combineNights, getCloud, nightDates, nightOutlook, planNights } from './nights'
+import { anyDark, askedEntry, FILTERS, leftOut, LOW_ALT, missReason, nightFacts, rankTargets, searchEntries } from './planner'
 import { frameFor, loadSettings, missing, saveSettings, skySqm, wellDepth } from './settings'
 import Trails, { isLit } from './Trails'
 import LogButton from './LogButton'
 import { explainMiss } from './searchMiss'
 import TrailOverlay from './TrailOverlay'
 import ScoreBreakdown from './ScoreBreakdown'
-import { dayName, GalleryTile, LeftOut, Modal, pct, SessionNights, TierBar, time, useGroup, useShowLow } from './Gallery'
+import { ActionBar, dayName, FromSky, GalleryTile, LeftOut, Modal, NotRanked, pct, SessionNights, TierBar, time, useGroup, useShowLow, useToday } from './Gallery'
 import ImagingPlan, { ProjectPlan } from './ImagingPlan'
 import { CLEAR_ENOUGH, projectPlan } from './schedule'
 import { AltitudeChart, ScoreGauge, SkyImage } from './TargetGraphics'
+import { addressName, askedFor, chartAddress, rememberPage, targetAddress } from './skyLinks'
 import { GROUPS } from './tonightCatalog'
 
 const TIERS = [['common', 'Common'], ['less', 'Less often'], ['rare', 'Rare']]
@@ -119,7 +120,7 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
   )
 }
 
-export default function Tonight() {
+export default function Tonight({ hash = '' }) {
   const [settings, setSettings] = useState(loadSettings)
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
@@ -134,6 +135,13 @@ export default function Tonight() {
   const [sheet, setSheet] = useState(false)
   const [shownCount, setShownCount] = useState({}) // per section, BATCH until more is asked for
   const [query, setQuery] = useState('')
+  // Whether the page is still showing what the address asked for. Choosing
+  // anything else puts it away, panel and all.
+  const [showAsked, setShowAsked] = useState(false)
+  const today = useToday()
+  // What a click in the Sky Explorer asked to see.
+  const asked = useMemo(() => askedFor(hash), [hash])
+  useEffect(() => { rememberPage('imaging') }, [])
   useEffect(() => {
     if (!sheet) return
     const close = () => setSheet(false)
@@ -142,6 +150,7 @@ export default function Tonight() {
     return () => { window.removeEventListener('popstate', close); document.body.classList.remove('sheet-open') }
   }, [sheet])
   function choose(name) {
+    setShowAsked(false)
     setSel(name)
     if (!sheet && window.matchMedia(PHONE).matches) { window.history.pushState({ sheet: true }, ''); setSheet(true) }
   }
@@ -172,12 +181,14 @@ export default function Tonight() {
     filters: sky.filters[sky.cameraType], frame, fRatio: frame.f_ratio, minAlt: Number(sky.minAlt) || 0,
     readNoise: Number(sky.readNoise) || 1.5, window: hours, extraLines: sky.extraLines, maxSub: sky.maxSub, clipMag: sky.clipMag,
     wellE: wellDepth(setup, data.cameras), seeingArcsec: Number(setup.seeing_arcsec) || 2 }), [data, problem, frame, sky, setup, hours])
+  // A night asked for is planned on its own, and leaves the saved dates alone.
+  const first = asked.night || (sky.firstNight > today ? sky.firstNight : today)
+  const nightsWanted = asked.night ? 1 : sky.nights
   const listedNights = useMemo(() => {
     if (!options) return null
-    const today = day(new Date())
-    return planNights(nightDates(sky.firstNight > today ? sky.firstNight : today, sky.nights),
+    return planNights(nightDates(first, nightsWanted),
       { lat: Number(observer.lat), lon: Number(observer.lon), alt_m: Number(observer.alt_m) || 0 }, options)
-  }, [options, observer])
+  }, [options, observer, first, nightsWanted])
   // The Messier objects that have no place on the list, though they are up.
   const left = useMemo(() => listedNights && leftOut({ nights: listedNights, targets: data.targets, lat: Number(observer.lat),
     minAlt: options.minAlt, window: hours, listed: new Set(listedNights.flatMap((n) => n.ranked.map((r) => r.name))) }), [listedNights])
@@ -196,15 +207,30 @@ export default function Tonight() {
   const ranked = useMemo(() => nights && (chosen ? chosen.ranked : combineNights(nights, clear)), [nights, chosen, clear])
   const shown = chosen || nights?.[0]
 
+  // The object asked for, whether or not this page's list holds it.
+  const fromSky = useMemo(() => (asked.object && data ? askedEntry(asked.object, data.targets) : null), [asked.object, data])
+  useEffect(() => {
+    setShowAsked(Boolean(asked.object))
+    if (!asked.object) return
+    if (fromSky) { setSel(fromSky.name); setQuery('') }
+    if (window.matchMedia(PHONE).matches) { window.history.pushState({ sheet: true }, ''); setSheet(true) }
+  }, [asked.object, fromSky])
+
   const fits = (r) => group === 'all' || r.group === group
   useEffect(() => {
     if (!ranked?.length) return
     setSel((prev) => {
+      if (fromSky && prev === fromSky.name) return prev // asked for: keep it, ranked or not
       if (prev && ranked.find((r) => r.name === prev)) return prev
       const pool = ranked.filter(fits)
       return (pool.find((r) => r.tier === 'common') || pool[0])?.name ?? null
     })
-  }, [ranked, group])
+  }, [ranked, group, fromSky])
+  // Show the tab the asked object is on, so its tile can be seen.
+  useEffect(() => {
+    const r = fromSky && ranked?.find((x) => x.name === fromSky.name)
+    if (r && fits(r)) setTier(r.tier)
+  }, [fromSky, ranked])
 
   function chooseGroup(next) {
     const has = (t) => ranked.some((r) => r.tier === t && (next === 'all' || r.group === next))
@@ -230,7 +256,23 @@ export default function Tonight() {
   const count = shownCount[tier] || BATCH
   const show = (n) => setShownCount((c) => ({ ...c, [tier]: n }))
   const session = shown?.ranked.find((r) => r.name === sel)
-  const sessionTitle = !shown ? '' : `${shown.date === day(new Date()) ? 'Tonight' : dayName(shown.date)}, ${slot}`
+  const sessionTitle = !shown ? '' : `${shown.date === today ? 'Tonight' : dayName(shown.date)}, ${slot}`
+  // An object asked for that this page cannot plan: why, and where it is that
+  // night, so that arriving from the sky still tells you something.
+  const miss = useMemo(() => {
+    if (!showAsked || !shown || (fromSky && target)) return null
+    const night = shown.date === today ? 'tonight' : dayName(shown.date)
+    const at = new Date(`${shown.date}T22:00:00`).getTime()
+    if (!fromSky) return { label: asked.object, kind: '', night, why: 'no deep-sky object is known by that name', facts: null }
+    const limit = options?.minAlt ?? 0
+    const facts = nightFacts(fromSky.target, shown.samples, hours, limit)
+    return {
+      label: fromSky.target.label, kind: fromSky.target.type, night, facts, at, name: addressName(fromSky.target),
+      why: missReason(facts, limit) || (fromSky.entry ? 'it scores nothing with your camera, filters and hours in the dark'
+        : `the planner has no rule of thumb for a ${fromSky.target.type || 'point'}`),
+    }
+  }, [showAsked, target, shown, today, hours, options, fromSky, asked.object])
+
   const project = useMemo(() => {
     if (!nights || !sel) return null
     const mine = nights.flatMap((n, i) => {
@@ -253,6 +295,8 @@ export default function Tonight() {
       <SessionNights sky={sky} setTimes={setTimes} nights={nights} chosen={chosen} picked={picked} setPicked={setPicked}
         outlooks={outlooks} lat={observer.lat} />
 
+      <FromSky object={showAsked && (fromSky?.target.label || asked.object)} night={asked.night} today={today}
+        onClear={() => { window.location.hash = '#/tonight' }} />
       {cloudError && <p className="muted">{cloudError}</p>}
       {(error || problem) && <div className="error">{error || problem}</div>}
       {!data && !error && <p className="muted">Loading…</p>}
@@ -290,11 +334,22 @@ export default function Tonight() {
           </aside>
           <section className={`detail${sheet ? ' sheet' : ''}`}>
             <button className="sheet-back" onClick={() => window.history.back()}>‹ Back to targets</button>
+            {miss ? (
+              <NotRanked label={miss.label} kind={miss.kind} page="Imaging Targets" night={miss.night} why={miss.why} facts={miss.facts}
+                onLow={!showLow && left?.low.some((e) => e.name === miss.name) ? () => setShowLow(true) : null}
+                links={miss.at && (
+                  <ActionBar>
+                    <a href={chartAddress(miss.name, miss.at, 'night')} target="_blank" rel="noreferrer">Star charts ↗</a>
+                    <a href={targetAddress('visual', miss.name, miss.at)}>Try Visual Targets</a>
+                  </ActionBar>
+                )} />
+            ) : (
             <Detail r={target} frame={frame} closeUp={closeUp} setCloseUp={setCloseUp}
               minAlt={Number(sky.minAlt) || 0} nightCount={chosen ? 1 : nights.length}
               session={session} sessionTitle={sessionTitle}
               sessionClear={(shown && clear[nights.indexOf(shown)]) ?? null} project={project} slot={slot} onExtra={setExtra} observer={observer} setup={setup}
               ranked={!chosen && nights.length > 1} />
+            )}
           </section>
         </div>
       </>)}

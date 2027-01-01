@@ -657,6 +657,18 @@ label.field { min-width: 0; }
 .group-seg { height: 36px; margin: 0 0 6px; }
 .group-seg button { font-size: 13px; color: var(--text-secondary); }
 
+/* Arriving from the Sky Explorer: what was asked for, and the way back. */
+.from-sky { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0 0;
+  padding: 8px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-soft); font-size: 13px; }
+.from-sky button { flex: none; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--axis);
+  background: var(--surface-1); color: var(--text-primary); font-size: 13px; cursor: pointer; }
+.from-sky button:hover { border-color: var(--accent); }
+
+/* An object this page cannot rank. */
+.not-ranked { gap: 12px; }
+.not-ranked .warn { margin: 12px 0; }
+.not-ranked .detail-stats { margin-bottom: 12px; }
+
 /* Messier objects that are up but have no tile, and why. */
 .left-out { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--text-secondary); }
 .left-out-low { display: flex; align-items: center; gap: 12px; }
@@ -808,12 +820,20 @@ table.eyepieces tr.best td { font-weight: 700; color: var(--accent); }
 /* === Sky Explorer === */
 .sky-page { max-width: 1600px; margin: 0 auto; padding: 16px 24px 32px; }
 .sky-page .astro-hd { align-items: center; margin-bottom: 10px; }
-.sky-find { display: flex; gap: 6px; margin-left: auto; }
+.sky-find { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
 .sky-goto { width: 280px; }
 .sky-goto input, .sky-show > button { height: 36px; border: 1px solid var(--axis); border-radius: 8px;
   background: var(--surface-1); color: var(--text-primary); padding: 0 10px; font-size: 13px; }
 .sky-goto input { width: 100%; -webkit-appearance: none; appearance: none; }
 .sky-goto ul { z-index: 20; max-height: 330px; }
+/* Which target page a pop-up opens. */
+.not-ranked button.ghost { height: 36px; padding: 0 14px; }
+
+.sky-opens { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+.sky-opens .seg { height: 36px; border-color: var(--axis); }
+.sky-opens .seg button { font-size: 13px; color: var(--text-secondary); }
+.sky-opens .seg button.on { color: var(--on-accent); }
+
 .sky-show { position: relative; }
 .sky-show > button { cursor: pointer; }
 .sky-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; padding: 5px 0; white-space: nowrap;
@@ -857,6 +877,13 @@ table.eyepieces tr.best td { font-weight: 700; color: var(--accent); }
 .sky-card dl div { display: flex; gap: 8px; padding: 2px 0; }
 .sky-card dt { flex: none; width: 82px; color: #a5a2b4; }
 .sky-card dd { flex: 1; min-width: 0; margin: 0; font-variant-numeric: tabular-nums; }
+/* What a pinned pop-up offers: open the object on a target page, or its charts. */
+.sky-card-acts { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.sky-act { display: flex; align-items: center; justify-content: center; height: 36px; border: 1px solid #a8813d;
+  border-radius: 8px; background: #241d12; color: #f0d9a8; font-size: 13px; text-decoration: none; }
+.sky-act.primary { background: #d4a24e; border-color: #d4a24e; color: #14100a; font-weight: 600; }
+.sky-act:hover { filter: brightness(1.12); }
+.sky-card-acts .sky-card-follow { margin-top: 0; }
 .sky-card-follow { width: 100%; height: 36px; margin-top: 8px; border: 1px solid #a8813d; border-radius: 8px;
   background: transparent; color: #f0d9a8; font-weight: 600; cursor: pointer; }
 .sky-card-follow.on { background: #d4a24e; color: #14100a; }

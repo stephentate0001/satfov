@@ -9,7 +9,7 @@ import { BRIGHTEST_STAR, MAGNITUDE, NEBULA, NOTES, REWARD } from './visualCatalo
 const DEG = Math.PI / 180
 const STEP_MIN = 10
 const EXTINCTION = 0.2 // mag per airmass, visual
-const PLANET_SUN_DEG = -6
+export const PLANET_SUN_DEG = -6
 // Nebulae show the eye much less than they show a camera, so they rank below
 // galaxies and star clusters of the same visibility.
 const NEBULA_WEIGHT = 0.75
@@ -103,6 +103,13 @@ function views(entry, object, scope, sky, extinction) {
   })
 }
 
+// Whether there is a figure to judge an object by: the brightest star of a
+// cluster, or a brightness for anything else.
+export function canJudge(entry, target) {
+  if (['open', 'double', 'asterism'].includes(entry.kind) || entry.name === 'M45') return BRIGHTEST_STAR[entry.name] !== undefined
+  return Boolean(NEBULA[entry.name]) || MAGNITUDE[entry.name] !== undefined || target.v_mag != null
+}
+
 // The Pleiades are stars to the eye, whatever a camera makes of them.
 const seenAs = (entry) => (entry.name === 'M45' ? 'open' : entry.kind)
 // The groups in tonightCatalog.js follow what people photograph. Globulars are
@@ -147,6 +154,8 @@ const PLANETS = [
   ['Neptune', 24764, 2, 'A tiny bluish dot.'],
 ]
 const AU_KM = 149597871
+// What this page ranks besides the deep sky, in the order it lists them.
+export const BODIES = PLANETS.map(([name]) => name)
 
 // Planets and the Moon: how big and how high, not how much contrast.
 function planets({ samples, scope, minAlt, window }) {

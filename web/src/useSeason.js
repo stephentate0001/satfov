@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getCameras, getTargets } from './api'
 import { getHistory } from './climate'
-import { day } from './nights'
+import { observingDay } from './nights'
 import { entryFor } from './planner'
 import { clearChances, planYear } from './season'
 import { frameFor, loadSettings, missing, skySqm, wellDepth } from './settings'
@@ -56,7 +56,7 @@ export function useSeason(first) {
       seeingArcsec: Number(setup.seeing_arcsec) || 2, clipMag: sky.clipMag }
     planYear({
       observer: { lat: Number(observer.lat), lon: Number(observer.lon), alt_m: Number(observer.alt_m) || 0 },
-      options, window: { start: sky.startTime, end: sky.endTime }, first: first || day(new Date()),
+      options, window: { start: sky.startTime, end: sky.endTime }, first: first || observingDay(),
       onProgress: (p) => { if (stale) throw new Error('stale'); setProgress(p) },
     }).then((result) => { if (!stale) setNights(result) })
       .catch((e) => { if (!stale) setError(e.message) })

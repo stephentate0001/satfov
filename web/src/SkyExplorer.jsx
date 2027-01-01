@@ -6,7 +6,7 @@ import { getTargets } from './api'
 import { colourOf, detailTiles, loadConstellations, loadDoubles, loadFaintNames, loadInfo, loadMeta, loadMilkyWay, loadNames,
   loadSkyStars, loadSpectra, loadVariables, starLayers, tilesFor } from './chartData'
 import { constellationAt, formatDec, formatRa } from './chartProjection'
-import { altAz, bestTime, compass, nightOf, planetAt } from './chartSky'
+import { altAz, bestTime, compass, nightOf, planetAt, PLANETS } from './chartSky'
 import { greek } from './chartSymbols'
 import { loadSettings } from './settings'
 import { daylight, starLimit } from './skyDetail'
@@ -14,7 +14,8 @@ import { drawSky, lineVectors, milkyVectors, namePoints, tintTable } from './sky
 import { bodyCard, objectCard, riseSet, scorers, starCard } from './skyInfo'
 import { attachInput } from './skyInput'
 import { skyBodies, skyObjects } from './skyObjects'
-import { GoTo, ShowMenu, SkyCard } from './SkyPanels'
+import { addressName, chartAddress, opensPage, setOpensPage, targetAddress, targetPage } from './skyLinks'
+import { GoTo, OpensSwitch, ShowMenu, SkyCard } from './SkyPanels'
 import { pick } from './skyPick'
 import { azAlt, camera, cornerRadius, fromScreen, j2000, MAX_WIDTH, MIN_WIDTH, raDec, skyFrame, toJ2000, toLocal, toScreen, wholeSky } from './skyView'
 import { matchTargets } from './staticSearch'
@@ -126,6 +127,7 @@ export default function SkyExplorer() {
   const [speed, setSpeed] = useState('hour')
   const [error, setError] = useState('')
   const [show, setShow] = useState(loadShow)
+  const [opens, setOpens] = useState(opensPage)
   const [card, setCard] = useState(null)
   const canvas = useRef(null)
   const box = useRef(null)
@@ -135,6 +137,8 @@ export default function SkyExplorer() {
   rate.current = speed
   const layers = useRef(show)
   layers.current = show
+  const openIn = useRef(opens)
+  openIn.current = opens
 
   useEffect(() => {
     const ctx = canvas.current.getContext('2d', { alpha: false })
@@ -192,6 +196,17 @@ export default function SkyExplorer() {
       return null
     }
 
+    // What a pop-up offers to open. A star is in no catalogue the other pages
+    // know, and the Sun is nobody's target.
+    function actionsFor(item, name) {
+      if (item.kind === 'star' || item.key === 'Sun') return []
+      const page = item.kind === 'body' ? 'visual' : openIn.current // no planets on Imaging Targets
+      const acts = [{ label: `Open in ${targetPage(page).label}`, href: targetAddress(page, name, time), primary: true }]
+      // The Moon needs no chart, and only the planets among the bodies have one.
+      if (item.kind === 'object' || PLANETS.includes(name)) acts.push({ label: 'Star charts ↗', href: chartAddress(name, time), blank: true })
+      return acts
+    }
+
     // The words of the pop-up about a thing.
     function cardFor(item) {
       const at = vectorOf(item)
@@ -202,7 +217,7 @@ export default function SkyExplorer() {
       if (item.kind === 'body') {
         const body = bodies.find((b) => b.name === item.key)
         const events = where ? kept(`events ${item.key} ${Math.floor(time / 60000)}`, () => riseSet(where, item.key, time)) : []
-        return bodyCard({ body, constellation, place, events })
+        return { ...bodyCard({ body, constellation, place, events }), actions: actionsFor(item, item.key) }
       }
       if (item.kind === 'object') {
         const object = item.item
@@ -210,7 +225,10 @@ export default function SkyExplorer() {
           const when = bestTime(where, time, ra, dec)
           return { time: when, alt: altAz(where, when, ra, dec).alt }
         }) : null
-        return objectCard({ object, constellation, place, best, pages: kept(`pages ${object.name}`, () => scorers(object.target, targets)) })
+        return {
+          ...objectCard({ object, constellation, place, best, pages: kept(`pages ${object.name}`, () => scorers(object.target, targets)) }),
+          actions: actionsFor(item, addressName(object.target)),
+        }
       }
       const { mag, colour } = item.item
       const same = (row, close) => Math.abs(row[2] - mag) < close && apart(j2000(row[0], row[1]), at) < 0.02
@@ -495,6 +513,7 @@ export default function SkyExplorer() {
       goTo,
       follow: () => { following = !following; refresh(); redraw() },
       close: () => choose(null),
+      refresh,
       redraw,
       place,
     }
@@ -560,6 +579,13 @@ export default function SkyExplorer() {
   // A new or changed pop-up is put in its place before it is seen.
   useLayoutEffect(() => { sky.current?.place() }, [card])
 
+  function switchOpens(page) {
+    setOpens(page)
+    openIn.current = page
+    setOpensPage(page)
+    sky.current.refresh() // the open button now names the other page
+  }
+
   function switchLayers(next) {
     setShow(next)
     layers.current = next
@@ -578,6 +604,7 @@ export default function SkyExplorer() {
         </span>
         <div className="sky-find">
           <GoTo search={(text) => sky.current.search(text)} onPick={(item) => sky.current.goTo(item)} />
+          <OpensSwitch page={opens} onChange={switchOpens} />
           <ShowMenu options={LAYERS} shown={show} onChange={switchLayers} />
         </div>
       </header>

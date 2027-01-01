@@ -1,13 +1,13 @@
 # Sky Explorer: implementation plan
 
-Written 1 January 2027. Phases 1 and 2 are built and on the live site; phases 3
-and 4 are not started.
+Written 1 January 2027. Phases 1, 2 and 3 are built; phases 1 and 2 are on the
+live site and phase 3 is on `feature/sky-explorer-links`. Phase 4 is not started.
 
 ## In short
 
 - A new **Sky Explorer** tab: a sky you can drag, zoom and move through time, seen from your location.
 - Zooming in shows fainter stars and more objects.
-- Hovering over anything says what it is. Clicking a deep-sky object opens it on a target page, for the date you were looking at.
+- Hovering over anything says what it is. Clicking keeps the pop-up open, and a button in it opens the object on a target page, for the date you were looking at.
 - Most of the data is already on the site. The only large addition is the detail for star pop-ups.
 - It is drawn in the browser on a 2D canvas, with no server and no new library.
 - The printed star charts stay as they are.
@@ -259,20 +259,42 @@ own tab, and every star numbered.
   Chrome from about 20 ms a frame to 70 or more.
 - Still to do by hand: a real trackpad and a real phone.
 
-### Phase 3: click through to targets (medium)
+### Phase 3: click through to targets (medium) — built
 
 Bring the branch up to date with `main` first: the UI tidy-up changes the same two pages.
 
-- [ ] 3.1 The "Click opens" switch.
-- [ ] 3.2 Addresses for a target page with an object and a night.
-- [ ] 3.3 Imaging Targets: arrive on the object and night, or say why not.
-- [ ] 3.4 Visual Targets: the same.
-- [ ] 3.5 Visual Targets: show an object with no figure unscored, with its position.
-- [ ] 3.6 Back returns to the same view.
-- [ ] 3.7 "Star charts" in the pop-up, opening the print charts for that time.
-- [ ] 3.8 Work the target lists out again when the date changes on an open tab.
+- [x] 3.1 The "Opens" switch.
+- [x] 3.2 Addresses for a target page with an object and a night.
+- [x] 3.3 Imaging Targets: arrive on the object and night, or say why not.
+- [x] 3.4 Visual Targets: the same.
+- [x] 3.5 Visual Targets: show an object with no figure unscored, with its position.
+- [x] 3.6 Back returns to the same view.
+- [x] 3.7 "Star charts" in the pop-up, opening the print charts for that time.
+- [x] 3.8 Work the target lists out again when the date changes on an open tab.
 
 **Done when:** every Messier object, on both pages, either arrives selected or says why not.
+
+**Built, 1 January 2027**, on `feature/sky-explorer-links`.
+
+**One deliberate change from the plan.** The plan said a click on a deep-sky
+object opens a target page. Instead a click or tap pins the pop-up, and the
+pinned pop-up carries the buttons: "Open in Visual Targets" (or Imaging) and
+"Star charts". The reasons: a phone and a desktop then behave the same way, a
+mouse can still reach **Follow**, and nobody is thrown off the page by a click
+meant to read a label. The switch is therefore labelled "Opens", not "Click
+opens". Flipping it back to an immediate click would be a small change.
+
+**What was added.** `web/src/skyLinks.js` holds the join: the two pages, the
+remembered choice, the addresses (`#/tonight?o=M42&night=2027-01-01`,
+`#/charts/M42?t=...`) and the reader for them. `planner.js` gained `nightFacts`
+and `missReason`, which work out the height and dark hours for a night and turn
+them into one plain sentence. `Gallery.jsx` gained the "From the Sky Explorer"
+banner and the panel shown when a page cannot plan the object, which gives the
+reason, the highest point that night, the dark hours, and a button to list it
+anyway from 10° when that is all that stands in the way. Both target pages read
+the address, hold the asked-for night and object, and otherwise behave as
+before. `tests/test_links.py` checks the addresses, all 110 Messier objects on
+both pages, and the rollover at noon.
 
 ### Phase 4: finish (small)
 

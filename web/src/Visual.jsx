@@ -2,13 +2,15 @@ import { useEffect, useMemo, useState } from 'react'
 import { getTargets } from './api'
 import LogButton from './LogButton'
 import { explainMiss } from './searchMiss'
-import { ActionBar, dayName, GalleryTile, LeftOut, Modal, PLANET_COLOUR, SessionNights, TierBar, time, useGroup, useShowLow } from './Gallery'
-import { combineNights, day, getCloud, nightDates, nightOutlook } from './nights'
-import { anyDark, inWindow, leftOut, LOW_ALT, nightSamples, searchEntries, summariseNight } from './planner'
+import { ActionBar, dayName, FromSky, GalleryTile, LeftOut, Modal, NotRanked, PLANET_COLOUR, SessionNights, TierBar, time, useGroup, useShowLow, useToday } from './Gallery'
+import { combineNights, getCloud, nightDates, nightOutlook } from './nights'
+import { anyDark, askedEntry, inWindow, leftOut, LOW_ALT, missReason, nightFacts, nightSamples, searchEntries, summariseNight } from './planner'
 import { loadSettings, saveSettings, skySqm } from './settings'
 import { AltitudeChart, ScoreGauge, SkyImage } from './TargetGraphics'
+import { addressName, askedFor, chartAddress, rememberPage, targetAddress } from './skyLinks'
 import { GROUPS } from './tonightCatalog'
-import { missingVisual, rankVisual, telescope } from './visualPlanner'
+import { BODIES, canJudge, missingVisual, PLANET_SUN_DEG, rankVisual, telescope } from './visualPlanner'
+import { planetAt } from './chartSky'
 
 const TIERS = [['common', 'Common'], ['less', 'Less often'], ['rare', 'Rare']]
 const BATCH = 10
@@ -148,7 +150,7 @@ function Detail({ r, minAlt, closeUp, setCloseUp, nightCount, sessionTitle, sess
   )
 }
 
-export default function Visual() {
+export default function Visual({ hash = '' }) {
   const [settings, setSettings] = useState(loadSettings)
   const [targets, setTargets] = useState(null)
   const [error, setError] = useState('')
@@ -160,9 +162,16 @@ export default function Visual() {
   const [group, setGroup] = useGroup('visual')
   const [showLow, setShowLow] = useShowLow()
   const [query, setQuery] = useState('')
+  // Whether the page is still showing what the address asked for. Choosing
+  // anything else puts it away, panel and all.
+  const [showAsked, setShowAsked] = useState(false)
   const [shownCount, setShownCount] = useState({})
   const [sheet, setSheet] = useState(false)
   const { observer, setup, sky } = settings
+  const today = useToday()
+  // What a click in the Sky Explorer asked to see.
+  const asked = useMemo(() => askedFor(hash), [hash])
+  useEffect(() => { rememberPage('visual') }, [])
 
   useEffect(() => {
     if (!sheet) return
@@ -181,16 +190,18 @@ export default function Visual() {
   const setTimes = (change) => setSettings((s) => ({ ...s, sky: { ...s.sky, ...change } }))
   const hours = useMemo(() => ({ start: sky.startTime, end: sky.endTime }), [sky])
   const problem = missing(settings)
+  // A night asked for is planned on its own, and leaves the saved dates alone.
+  const first = asked.night || (sky.firstNight > today ? sky.firstNight : today)
+  const nightsWanted = asked.night ? 1 : sky.nights
+  const where = useMemo(() => ({ lat: Number(observer.lat), lon: Number(observer.lon), alt_m: Number(observer.alt_m) || 0 }), [observer])
   const listedNights = useMemo(() => {
     if (!targets || problem) return null
-    const today = day(new Date())
-    const where = { lat: Number(observer.lat), lon: Number(observer.lon), alt_m: Number(observer.alt_m) || 0 }
-    return nightDates(sky.firstNight > today ? sky.firstNight : today, sky.nights).map((date) => {
+    return nightDates(first, nightsWanted).map((date) => {
       const samples = nightSamples(where, date)
       return { date, samples, summary: summariseNight(samples), ranked: rankVisual({ samples, targets, sqm: skySqm(sky),
         setup, minAlt: Number(sky.minAlt) || 0, window: hours }) }
     })
-  }, [targets, problem, observer, setup, sky, hours])
+  }, [targets, problem, where, setup, sky, hours, first, nightsWanted])
   // The Messier objects that have no place on the list, though they are up.
   const minAlt = Number(sky.minAlt) || 0
   const left = useMemo(() => listedNights && leftOut({ nights: listedNights, targets, lat: Number(observer.lat), minAlt,
@@ -215,17 +226,58 @@ export default function Visual() {
   const planets = ranked?.filter((r) => r.planet) || []
   const deep = ranked?.filter((r) => !r.planet) || []
   const pool = deep.filter((r) => group === 'all' || r.group === group)
-  const current = ranked?.find((r) => r.name === sel) ? sel
-    : (pool.find((r) => r.tier === 'common') || pool[0] || planets[0])?.name
+  // The object asked for, whether or not this page's list holds it. The Moon
+  // and the planets are in no catalogue, and are asked for by name.
+  const body = asked.object && BODIES.includes(asked.object) ? asked.object : null
+  const fromSky = useMemo(() => (asked.object && !body && targets ? askedEntry(asked.object, targets) : null), [asked.object, body, targets])
+  const askedName = body || fromSky?.name || null
+  const current = showAsked && askedName ? askedName
+    : ranked?.find((r) => r.name === sel) ? sel
+      : (pool.find((r) => r.tier === 'common') || pool[0] || planets[0])?.name
   const target = ranked?.find((r) => r.name === current)
   const session = shown?.ranked.find((r) => r.name === current)
   const clock = (text, blank) => (text ? time(new Date(`2000-01-01T${text}`)) : blank)
-  const sessionTitle = !shown ? '' : `${shown.date === day(new Date()) ? 'Tonight' : dayName(shown.date)}, ${clock(sky.startTime, 'dusk')} to ${clock(sky.endTime, 'dawn')}`
+  const sessionTitle = !shown ? '' : `${shown.date === today ? 'Tonight' : dayName(shown.date)}, ${clock(sky.startTime, 'dusk')} to ${clock(sky.endTime, 'dawn')}`
 
   function choose(name) {
+    setShowAsked(false)
     setSel(name)
     if (!sheet && window.matchMedia(PHONE).matches) { window.history.pushState({ sheet: true }, ''); setSheet(true) }
   }
+  useEffect(() => {
+    setShowAsked(Boolean(asked.object))
+    if (!asked.object) return
+    if (askedName) { setSel(askedName); setQuery('') }
+    if (window.matchMedia(PHONE).matches) { window.history.pushState({ sheet: true }, ''); setSheet(true) }
+  }, [asked.object, askedName])
+  // Show the tab the asked object is on, so its tile can be seen.
+  useEffect(() => {
+    const r = askedName && deep.find((x) => x.name === askedName)
+    if (r && (group === 'all' || r.group === group)) setTier(r.tier)
+  }, [askedName, ranked])
+
+  // An object asked for that this page cannot judge: why, and where it is that
+  // night, so that arriving from the sky still tells you something.
+  const miss = useMemo(() => {
+    if (!showAsked || target || !shown) return null
+    const night = shown.date === today ? 'tonight' : dayName(shown.date)
+    const at = new Date(`${shown.date}T22:00:00`).getTime()
+    if (body) {
+      const facts = nightFacts(planetAt(body, at, where), shown.samples, hours, minAlt, PLANET_SUN_DEG)
+      return { label: body, kind: body === 'Moon' ? 'The Moon' : 'Planet', night, name: body, at, chart: body !== 'Moon', facts,
+        why: missReason(facts, minAlt) || 'it is too low or too small to be worth looking at that night' }
+    }
+    if (!fromSky) return { label: asked.object, kind: '', night, why: 'no deep-sky object is known by that name', facts: null }
+    const facts = nightFacts(fromSky.target, shown.samples, hours, minAlt)
+    const judged = fromSky.entry && canJudge(fromSky.entry, fromSky.target)
+    return {
+      label: fromSky.target.label, kind: fromSky.target.type, night, facts, at, chart: true, name: addressName(fromSky.target),
+      why: missReason(facts, minAlt)
+        || (!fromSky.entry ? `there is no rule of thumb here for a ${fromSky.target.type || 'point'}`
+          : !judged ? 'it has no brightness figure to judge it by, so it cannot be scored'
+            : 'it is too faint for your telescope and this sky'),
+    }
+  }, [showAsked, target, shown, today, hours, minAlt, fromSky, body, where, asked.object])
 
   function chooseGroup(next) {
     const has = (t) => deep.some((r) => r.tier === t && (next === 'all' || r.group === next))
@@ -262,6 +314,8 @@ export default function Visual() {
       <SessionNights sky={sky} setTimes={setTimes} nights={nights} chosen={chosen} picked={picked} setPicked={setPicked}
         outlooks={outlooks} lat={observer.lat} />
 
+      <FromSky object={showAsked && (fromSky?.target.label || asked.object)} night={asked.night} today={today}
+        onClear={() => { window.location.hash = '#/visual' }} />
       {(error || problem) && <div className="error">{error || problem}</div>}
       {!targets && !error && <p className="muted">Loading…</p>}
       {dark === false && <p className="warn">{sky.startTime || sky.endTime
@@ -301,8 +355,19 @@ export default function Visual() {
           </aside>
           <section className={`detail${sheet ? ' sheet' : ''}`}>
             <button className="sheet-back" onClick={() => window.history.back()}>‹ Back to targets</button>
-            <Detail r={target} minAlt={Number(sky.minAlt) || 0} closeUp={closeUp} setCloseUp={setCloseUp}
-              nightCount={chosen ? 1 : nights.length} sessionTitle={sessionTitle} session={session} />
+            {miss ? (
+              <NotRanked label={miss.label} kind={miss.kind} page="Visual Targets" night={miss.night} why={miss.why} facts={miss.facts}
+                onLow={!showLow && left?.low.some((e) => e.name === miss.name) ? () => setShowLow(true) : null}
+                links={miss.at && (
+                  <ActionBar>
+                    {miss.chart && <a href={chartAddress(miss.name, miss.at, 'night')} target="_blank" rel="noreferrer">Star charts ↗</a>}
+                    {!body && <a href={targetAddress('imaging', miss.name, miss.at)}>Try Imaging Targets</a>}
+                  </ActionBar>
+                )} />
+            ) : (
+              <Detail r={target} minAlt={Number(sky.minAlt) || 0} closeUp={closeUp} setCloseUp={setCloseUp}
+                nightCount={chosen ? 1 : nights.length} sessionTitle={sessionTitle} session={session} />
+            )}
           </section>
         </div>
       </>)}

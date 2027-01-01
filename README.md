@@ -93,8 +93,14 @@ at any time from 1900 to 2100, worked out in the browser.
 - The page address records the view and the time, so it can be bookmarked. It
   does not record your location. Without one there is no horizon.
 
-Clicking through to the target pages is still to come: see
-[docs/sky-explorer-plan.md](docs/sky-explorer-plan.md).
+- Click or tap a deep-sky object, planet or the Moon and the pop-up offers
+  **Open in Visual Targets** (or Imaging Targets, whichever **Opens** is set to)
+  and **Star charts**, which prints the charts for the time you are looking at.
+- Opening a target page that way plans that one night and arrives with the
+  object chosen. If the page cannot plan it — too low, too faint, up only in
+  daylight — it says which, and how high the object does get that night.
+  **Back to tonight** returns to your usual list, and the browser's Back button
+  returns to the same view of the sky.
 
 ## Setup
 

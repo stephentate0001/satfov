@@ -7,6 +7,14 @@ export const MAX_NIGHTS = 14
 const pad = (n) => String(n).padStart(2, '0')
 export const day = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
+// The night now or next: before noon, the night that began yesterday, since a
+// night's plan runs from noon to noon.
+export function observingDay(at = new Date()) {
+  const d = new Date(at)
+  if (d.getHours() < 12) d.setDate(d.getDate() - 1)
+  return day(d)
+}
+
 export function nightDates(first, count) {
   const n = Math.min(MAX_NIGHTS, Math.max(1, Math.round(Number(count)) || 1))
   return Array.from({ length: n }, (_, i) => {
@@ -57,7 +65,7 @@ export function clearShare(cloud, samples, window) {
 // that it is little better than the usual odds.
 export function nightOutlook(forecast, date, samples, window) {
   if (!forecast) return null
-  const ahead = Math.round((new Date(`${date}T12:00:00`) - new Date(`${day(new Date())}T12:00:00`)) / 86400000)
+  const ahead = Math.round((new Date(`${date}T12:00:00`) - new Date(`${observingDay()}T12:00:00`)) / 86400000)
   const caution = (here) => ({ rough: here && ahead >= FIRM_NIGHTS, weak: here && ahead >= USEFUL_NIGHTS })
   if (forecast.models && ahead < SCORE_NIGHTS) {
     const found = blendNight(forecast.models, imagingSteps(samples, window).map((s) => hourOf(s.time)),

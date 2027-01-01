@@ -1,6 +1,7 @@
 // The Sky Explorer's panels: the "Go to" search, the "Show" switches and the
 // pop-up about one thing in the sky.
 import { useEffect, useRef, useState } from 'react'
+import { TARGET_PAGES } from './skyLinks'
 
 // search(text) gives [{key, label, note}]; onPick takes the one chosen.
 export function GoTo({ search, onPick }) {
@@ -75,7 +76,22 @@ export function ShowMenu({ options, shown, onChange }) {
   )
 }
 
-// card: {title, kind, rows, pinned, following}. The parent places it.
+// Which target page a pop-up's button opens.
+export function OpensSwitch({ page, onChange }) {
+  return (
+    <div className="sky-opens">
+      <span>Opens</span>
+      <div className="seg" role="group" aria-label="Which page a pop-up opens">
+        {TARGET_PAGES.map(([key, label]) => (
+          <button key={key} className={page === key ? 'on' : ''} aria-pressed={page === key}
+            onClick={() => onChange(key)}>{label.replace(' Targets', '')}</button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// card: {title, kind, rows, actions, pinned, following}. The parent places it.
 export function SkyCard({ card, box, onClose, onFollow }) {
   return (
     <div className={`sky-card${card.pinned ? ' pinned' : ''}`} ref={box} role={card.pinned ? 'dialog' : 'tooltip'} aria-label={card.title}>
@@ -89,7 +105,15 @@ export function SkyCard({ card, box, onClose, onFollow }) {
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
         ))}
       </dl>
-      {card.pinned && <button className={`sky-card-follow${card.following ? ' on' : ''}`} aria-pressed={card.following} onClick={onFollow}>{card.following ? 'Following' : 'Follow'}</button>}
+      {card.pinned && (
+        <div className="sky-card-acts">
+          {(card.actions || []).map((act) => (
+            <a key={act.label} className={`sky-act${act.primary ? ' primary' : ''}`} href={act.href}
+              {...(act.blank ? { target: '_blank', rel: 'noreferrer' } : {})}>{act.label}</a>
+          ))}
+          <button className={`sky-card-follow${card.following ? ' on' : ''}`} aria-pressed={card.following} onClick={onFollow}>{card.following ? 'Following' : 'Follow'}</button>
+        </div>
+      )}
     </div>
   )
 }
