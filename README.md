@@ -202,7 +202,8 @@ Run `uv run satfov --help` for every option.
 ### Targets
 
 Names are looked up in the bundled [OpenNGC](https://github.com/mattiaverga/OpenNGC)
-catalog (about 14,000 objects). Case and spaces don't matter:
+catalog, with the Sharpless and Lynds bright nebulae alongside it: about 15,000
+objects in all. Case and spaces don't matter:
 
 | Form | Examples |
 |---|---|
@@ -210,7 +211,20 @@ catalog (about 14,000 objects). Case and spaces don't matter:
 | NGC / IC | `NGC 1272`, `ngc1272`, `IC 434` |
 | Addendum | `C 9` (Caldwell), `B 33`, `Mel 22` |
 | Cross-identifiers | `PGC 12384`, `UGC 2662`, `LBN 974` |
+| Sharpless | `Sh2-101`, `Sh2 101`, `Sharpless 101` |
+| Lynds bright nebulae | `LBN 552`, `lbn552` |
 | Common names | `Dumbbell Nebula`, `Orion Nebula`, `Andromeda` |
+
+The Sharpless and Lynds catalogues bring in about 1,270 nebulae that OpenNGC has
+no number for, among them the narrowband targets that never got one: the Tulip,
+Sh2-106, the Lobster Claw, the Flying Bat, the Spaghetti and Barnard's Loop.
+Where a nebula is already in OpenNGC under an NGC or IC number, the Sharpless or
+Lynds name is another way to ask for that object, not a second copy of it, so
+`Sh2-275` gives the Rosette and `Sh2-155` the Cave. Neither catalogue gives a
+magnitude, so the imaging list ranks them by the rule of thumb for their type,
+as it does any other unlisted object, and the visual list says that it cannot
+score them. See
+[satfov/data/nebulae/NOTICE.md](satfov/data/nebulae/NOTICE.md).
 
 Unknown names get "did you mean" suggestions. M102 isn't included,
 because which object it refers to is disputed.
@@ -366,6 +380,11 @@ and windows that start partway through a crossing.
 
 Deep-sky object data: OpenNGC by Mattia Verga, CC BY-SA 4.0
 ([satfov/data/openngc/NOTICE.md](satfov/data/openngc/NOTICE.md)).
+
+Nebulae: Sharpless, "A Catalogue of H II Regions" (*ApJS* **4**, 257, 1959) and
+Lynds, "Catalogue of Bright Nebulae" (*ApJS* **12**, 163, 1965), both from NASA's
+[HEASARC](https://heasarc.gsfc.nasa.gov/)
+([satfov/data/nebulae/NOTICE.md](satfov/data/nebulae/NOTICE.md)).
 
 Camera data: compiled from ZWO, QHYCCD and Player One's own published
 specifications, with a source link per row

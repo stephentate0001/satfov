@@ -227,8 +227,9 @@ WIDTHS = [180, 90, 80, 45, 30, 15, 7, 3.5, 1]
 
 def test_deep_sky_objects_come_in_with_zoom():
     got = _run(dict(objects=WIDTHS))
-    # All of OpenNGC but stars, double stars, novae and "other", plus M40 and M73.
-    assert got["count"] == 12161
+    # All of OpenNGC but stars, double stars, novae and "other", plus M40 and
+    # M73, plus the Sharpless and Lynds nebulae the catalogue did not have.
+    assert got["count"] == 13433
     assert got["messier"] == list(range(1, 111))
     assert got["lost"] == 0
     full = got["full"]

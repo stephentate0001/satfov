@@ -73,6 +73,11 @@ cd web && npx vite build --outDir <temp folder> --emptyOutDir    # check a build
 - The tests load the planner and chart modules straight into Node
   (`tests/run_*.mjs`), so whatever those import needs `.js` on relative imports.
   `settings.js` leaves it off and can't be loaded there.
+- The object catalogue is OpenNGC plus the Sharpless and Lynds bright nebulae
+  (`satfov/data/nebulae/nebulae.csv`, made by `scripts/build_nebulae.py` from
+  files downloaded by hand; see the NOTICE beside it). A row with `same_as` is a
+  nebula OpenNGC already has, so it becomes another name for that object rather
+  than a second copy. Neither catalogue gives a magnitude: don't invent one.
 - The satellite search exists in Python and in `web/src/staticSearch.js`.
   `test_static_parity.py` checks that they agree.
 - Before any sky score work, read `docs/weather-forecast-handoff.md` on

@@ -19,6 +19,7 @@ from functools import lru_cache
 from pathlib import Path
 
 DATA_DIR = Path(__file__).resolve().parent / "data" / "openngc"
+NEBULA_DIR = Path(__file__).resolve().parent / "data" / "nebulae"
 
 TYPE_NAMES = {
     "*": "star", "**": "double star", "*Ass": "stellar association",
@@ -92,6 +93,9 @@ def _common_key(text: str) -> str:
 
 
 def _pretty(name: str) -> str:
+    # Sharpless names are written Sh2-155, with nothing between the parts.
+    if re.match(r"^Sh2-\d+$", name):
+        return name
     m = re.match(r"^([A-Za-z]+)0*(\d.*)$", name)
     return f"{m.group(1)} {m.group(2)}" if m else name
 
@@ -115,6 +119,24 @@ def _num(text: str):
 
 
 @lru_cache(maxsize=1)
+@lru_cache(maxsize=1)
+def _nebulae() -> tuple[dict, ...]:
+    """The Sharpless and Lynds rows, from data/nebulae/nebulae.csv."""
+    path = NEBULA_DIR / "nebulae.csv"
+    if not path.exists():
+        return ()
+    with path.open(newline="", encoding="utf-8") as fh:
+        return tuple(csv.DictReader(fh, delimiter=";"))
+
+
+def _nebula_keys(name: str) -> list[str]:
+    """The ways people write a Sharpless or Lynds name."""
+    m = re.match(r"^Sh2-(\d+)$", name)
+    if m:
+        return [name, f"Sh2 {m.group(1)}", f"Sharpless {m.group(1)}"]
+    return [name]
+
+
 def _catalog():
     """Return (index: key -> Target, common: key -> Target)."""
     rows = []
@@ -165,6 +187,27 @@ def _catalog():
             add(r["Name"], targets[ref])
             if r["M"]:
                 index.setdefault(f"M{int(r['M'])}", targets[ref])
+    # The Sharpless and Lynds nebulae, many of which the catalogue does not
+    # otherwise have. One that it does keeps its own entry and gains the name.
+    for r in _nebulae():
+        same = r["same_as"]
+        if same:
+            t = targets.get(same)
+            if t is None:
+                continue
+        else:
+            t = Target(
+                name=r["name"], ra_deg=float(r["ra_deg"]), dec_deg=float(r["dec_deg"]),
+                type=r["type"], constellation=r["constellation"], messier=None,
+                common_names=(r["common"],) if r["common"] else (),
+                major_axis_arcmin=_num(r["major_axis_arcmin"]),
+                minor_axis_arcmin=_num(r["minor_axis_arcmin"]), v_mag=None)
+            targets[t.name] = t
+        for key in _nebula_keys(r["name"]):
+            add(key, t)
+        if r["common"]:
+            common.setdefault(_common_key(r["common"]), t)
+
     # Cross-identifiers (PGC, UGC, LBN, ...) and common names last.
     for r in rows:
         t = targets.get(r["Name"])
