@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { getTargets } from './api'
 import LogButton from './LogButton'
 import { explainMiss } from './searchMiss'
-import { dayName, GalleryTile, Modal, PLANET_COLOUR, SessionNights, TierBar, time } from './Gallery'
+import { dayName, GalleryTile, Modal, PLANET_COLOUR, SessionNights, TierBar, time, useGroup } from './Gallery'
 import { combineNights, day, getCloud, nightDates, nightOutlook } from './nights'
 import { inWindow, nightSamples, searchEntries, summariseNight } from './planner'
 import { loadSettings, saveSettings, skySqm } from './settings'
 import { AltitudeChart, ScoreGauge, SkyImage } from './TargetGraphics'
+import { GROUPS } from './tonightCatalog'
 import { missingVisual, rankVisual, telescope } from './visualPlanner'
 
 const TIERS = [['common', 'Common'], ['less', 'Less often'], ['rare', 'Rare']]
@@ -51,6 +52,7 @@ function Breakdown({ r, night }) {
     ['How rewarding it is', `× ${p.reward.toFixed(2)}`],
     ['Height', `× ${p.height.toFixed(2)}`],
     ['Fit in the eyepiece field', `× ${p.fit.toFixed(2)}`],
+    ...(p.weight < 1 ? [['Nebula, so ranked below galaxies and clusters', `× ${p.weight.toFixed(2)}`]] : []),
     ['Score', r.score],
   ]
   return (
@@ -151,6 +153,7 @@ export default function Visual() {
   const [closeUp, setCloseUp] = useState(false)
   const [sel, setSel] = useState(null)
   const [tier, setTier] = useState('common')
+  const [group, setGroup] = useGroup('visual')
   const [query, setQuery] = useState('')
   const [shownCount, setShownCount] = useState({})
   const [sheet, setSheet] = useState(false)
@@ -195,7 +198,12 @@ export default function Visual() {
   const chosen = nights?.find((n) => n.date === picked)
   const ranked = useMemo(() => nights && (chosen ? chosen.ranked : combineNights(nights, clear)), [nights, chosen, clear])
   const shown = chosen || nights?.[0]
-  const current = ranked?.find((r) => r.name === sel) ? sel : (ranked?.find((r) => r.tier === 'common') || ranked?.[0])?.name
+  // Planets have their own section; tiers and the kind of object sort the rest.
+  const planets = ranked?.filter((r) => r.planet) || []
+  const deep = ranked?.filter((r) => !r.planet) || []
+  const pool = deep.filter((r) => group === 'all' || r.group === group)
+  const current = ranked?.find((r) => r.name === sel) ? sel
+    : (pool.find((r) => r.tier === 'common') || pool[0] || planets[0])?.name
   const target = ranked?.find((r) => r.name === current)
   const session = shown?.ranked.find((r) => r.name === current)
   const clock = (text, blank) => (text ? time(new Date(`2000-01-01T${text}`)) : blank)
@@ -206,14 +214,23 @@ export default function Visual() {
     if (!sheet && window.matchMedia(PHONE).matches) { window.history.pushState({ sheet: true }, ''); setSheet(true) }
   }
 
+  function chooseGroup(next) {
+    const has = (t) => deep.some((r) => r.tier === t && (next === 'all' || r.group === next))
+    setGroup(next)
+    setQuery('')
+    setSel(null)
+    if (!has(tier)) setTier(TIERS.find(([t]) => has(t))?.[0] || tier)
+  }
+
   const wanted = squash(query)
   const matched = new Set(wanted ? extra?.entries.map((e) => e.name) : [])
   const found = wanted && ranked ? ranked.filter((r) => matched.has(r.name) || squash(`${r.name} ${r.label}`).includes(wanted)) : []
   const missed = wanted && ranked && !found.length ? explainMiss(query, extra, targets,
     'not visible with your telescope, sky and hours, or there is no brightness figure to judge it by') : ''
   const counts = {}
-  ranked?.forEach((r) => { counts[r.tier] = (counts[r.tier] || 0) + 1 })
-  const list = ranked?.filter((r) => r.tier === tier) || []
+  pool.forEach((r) => { counts[r.tier] = (counts[r.tier] || 0) + 1 })
+  const list = pool.filter((r) => r.tier === tier)
+  const kinds = group === 'all' ? 'objects' : GROUPS.find(([g]) => g === group)[1].toLowerCase()
   const count = shownCount[tier] || BATCH
   const show = (n) => setShownCount((c) => ({ ...c, [tier]: n }))
   const tile = (r) => <GalleryTile key={r.name} r={r} active={current === r.name} onSelect={() => choose(r.name)} />
@@ -237,8 +254,15 @@ export default function Visual() {
       {ranked && !ranked.length && <p className="warn">Nothing visible in these hours. Widen the times, add nights or lower the altitude limit.</p>}
 
       {ranked && ranked.length > 0 && (<>
-        <TierBar tiers={TIERS} counts={counts} tier={tier} setTier={setTier} query={query} setQuery={setQuery}
-          placeholder="Search targets, e.g. Saturn or M13" />
+        <section className="planet-row" aria-labelledby="planets-hd">
+          <h2 id="planets-hd">Moon and planets</h2>
+          {planets.length ? <div className="planet-tiles">{planets.map(tile)}</div>
+            : <p className="muted">None are up in your hours.</p>}
+        </section>
+
+        <h2 className="deep-hd">Deep sky</h2>
+        <TierBar tiers={TIERS} counts={counts} tier={tier} setTier={setTier} group={group} chooseGroup={chooseGroup}
+          query={query} setQuery={setQuery} placeholder="Search targets, e.g. Saturn or M13" />
         <div className="mission">
           <aside className="gallery">
             {wanted ? (
@@ -249,7 +273,7 @@ export default function Visual() {
             ) : (
               <section>
                 <div className="tiles-g">{list.slice(0, count).map(tile)}</div>
-                {!list.length && <p className="muted">Nothing in this group is visible with your settings.</p>}
+                {!list.length && <p className="muted">No {kinds} in this group are visible with your settings.</p>}
                 <div className="more">
                   {count < list.length && <button onClick={() => show(count + BATCH)}>Show {Math.min(BATCH, list.length - count)} more</button>}
                   {count > BATCH && <button onClick={() => show(BATCH)}>Show fewer</button>}

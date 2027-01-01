@@ -655,7 +655,15 @@ label.field { min-width: 0; }
   cursor: pointer; font-weight: 600; font-size: 14px; color: var(--text-secondary); }
 .tier-tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
 .tier-tabs em { font-style: normal; font-weight: 400; font-size: 12px; margin-left: 6px; opacity: 0.7; }
-.tier-bar .search { width: 320px; max-width: 100%; margin: 0 0 6px auto; }
+.tier-bar .search { flex: 1 1 200px; max-width: 320px; margin: 0 0 6px auto; }
+.group-seg { height: 36px; margin: 0 0 6px auto; }
+.group-seg button { font-size: 13px; color: var(--text-secondary); }
+.group-seg + .search { margin-left: 0; }
+
+/* The Moon and planets, apart from the deep-sky lists. */
+.planet-row h2, .deep-hd { font-size: 15px; margin: 18px 0 8px; }
+.planet-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; max-width: 748px; }
+.deep-hd + .tier-bar { margin-top: 0; }
 
 .modal-back { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
   padding: 16px; background: rgba(0, 0, 0, 0.6); }
@@ -684,7 +692,12 @@ label.field { min-width: 0; }
   .tabs a { padding: 8px 5px; font-size: 12px; line-height: 1.2; text-align: center; }
   .tier-tabs { flex: 1; }
   .tier-tabs button { flex: 1; padding: 10px 4px; }
-  .tier-bar .search { width: 100%; }
+  .tier-bar .search { flex-basis: 100%; max-width: 100%; margin-left: 0; }
+  .group-seg { width: 100%; margin: 6px 0 0; }
+  .group-seg button { flex: 1; padding: 6px 4px; }
+  .planet-tiles { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+  .planet-tiles .gtile-info { padding: 5px 4px; gap: 2px; }
+  .planet-tiles .gtile-score { padding: 0; background: none; }
 }
 
 /* === Visual targets ================================================ */

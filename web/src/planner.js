@@ -5,7 +5,7 @@
 import { Body, Equator, Horizon, Illumination, MoonPhase, Observer } from 'astronomy-engine'
 import { apertureMm, ASSUMED_F, imagingPlan, REF_APERTURE_MM } from './schedule.js'
 import { lookupTarget, matchTargets } from './staticSearch.js'
-import { CATALOG } from './tonightCatalog.js'
+import { CATALOG, groupOf } from './tonightCatalog.js'
 
 const DEG = Math.PI / 180
 const STEP_MIN = 10
@@ -277,7 +277,7 @@ export function rankTargets({ samples, targets, sqm, cameraType, filters, frame,
       plan, weak, parts,
       project: plan && { filters: good.map((r) => r.key), wantedHours: plan.wantedHours, steps, base: natural + pollution, optics },
       curve, size, ra: target.ra_deg, dec: target.dec_deg,
-      name: entry.name, label: target.label, tier: entry.tier, kind: kind.label, score,
+      name: entry.name, label: target.label, tier: entry.tier, kind: kind.label, group: groupOf(entry.kind), score,
       filters: good.map((r) => r.label),
       waitFor: waits.map((r) => r.label),
       start: usable[0].s.time,

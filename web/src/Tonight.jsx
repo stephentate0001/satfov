@@ -8,10 +8,11 @@ import LogButton from './LogButton'
 import { explainMiss } from './searchMiss'
 import TrailOverlay from './TrailOverlay'
 import ScoreBreakdown from './ScoreBreakdown'
-import { dayName, GalleryTile, Modal, pct, SessionNights, TierBar, time } from './Gallery'
+import { dayName, GalleryTile, Modal, pct, SessionNights, TierBar, time, useGroup } from './Gallery'
 import ImagingPlan, { ProjectPlan } from './ImagingPlan'
 import { CLEAR_ENOUGH, projectPlan } from './schedule'
 import { AltitudeChart, ScoreGauge, SkyImage } from './TargetGraphics'
+import { GROUPS } from './tonightCatalog'
 
 const TIERS = [['common', 'Common'], ['less', 'Less often'], ['rare', 'Rare']]
 
@@ -130,6 +131,7 @@ export default function Tonight() {
   const [cloudError, setCloudError] = useState('')
   const [sel, setSel] = useState(null)
   const [tier, setTier] = useState('common')
+  const [group, setGroup] = useGroup('imaging')
   const [sheet, setSheet] = useState(false)
   const [shownCount, setShownCount] = useState({}) // per section, BATCH until more is asked for
   const [query, setQuery] = useState('')
@@ -188,10 +190,23 @@ export default function Tonight() {
   const ranked = useMemo(() => nights && (chosen ? chosen.ranked : combineNights(nights, clear)), [nights, chosen, clear])
   const shown = chosen || nights?.[0]
 
+  const fits = (r) => group === 'all' || r.group === group
   useEffect(() => {
     if (!ranked?.length) return
-    setSel((prev) => (prev && ranked.find((r) => r.name === prev) ? prev : (ranked.find((r) => r.tier === 'common') || ranked[0]).name))
-  }, [ranked])
+    setSel((prev) => {
+      if (prev && ranked.find((r) => r.name === prev)) return prev
+      const pool = ranked.filter(fits)
+      return (pool.find((r) => r.tier === 'common') || pool[0])?.name ?? null
+    })
+  }, [ranked, group])
+
+  function chooseGroup(next) {
+    const has = (t) => ranked.some((r) => r.tier === t && (next === 'all' || r.group === next))
+    setGroup(next)
+    setQuery('')
+    setSel(null)
+    if (!has(tier)) setTier(TIERS.find(([t]) => has(t))?.[0] || tier)
+  }
 
   const target = ranked?.find((r) => r.name === sel)
   const wanted = squash(query)
@@ -202,8 +217,10 @@ export default function Tonight() {
     `not possible with your hours, filters and altitude limit${chosen ? ' on this night' : ''}`) : ''
   const tile = (r) => <GalleryTile key={r.name} r={r} active={sel === r.name} onSelect={() => choose(r.name)} />
   const counts = {}
-  ranked?.forEach((r) => { counts[r.tier] = (counts[r.tier] || 0) + 1 })
-  const list = ranked?.filter((r) => r.tier === tier) || []
+  const pool = ranked?.filter(fits) || []
+  pool.forEach((r) => { counts[r.tier] = (counts[r.tier] || 0) + 1 })
+  const list = pool.filter((r) => r.tier === tier)
+  const kinds = group === 'all' ? 'objects' : GROUPS.find(([g]) => g === group)[1].toLowerCase()
   const count = shownCount[tier] || BATCH
   const show = (n) => setShownCount((c) => ({ ...c, [tier]: n }))
   const session = shown?.ranked.find((r) => r.name === sel)
@@ -236,7 +253,8 @@ export default function Tonight() {
       {ranked && !ranked.length && <p className="warn">Nothing visible in these hours. Widen the times, add nights or lower the altitude limit.</p>}
 
       {ranked && ranked.length > 0 && (<>
-        <TierBar tiers={TIERS} counts={counts} tier={tier} setTier={setTier} query={query} setQuery={setQuery}
+        <TierBar tiers={TIERS} counts={counts} tier={tier} setTier={setTier} group={group} chooseGroup={chooseGroup}
+          query={query} setQuery={setQuery}
           placeholder="Search targets, e.g. Rosette or 1491" />
         <div className="mission">
           <aside className="gallery">
@@ -248,7 +266,7 @@ export default function Tonight() {
             ) : (
               <section>
                 <div className="tiles-g">{list.slice(0, count).map(tile)}</div>
-                {!list.length && <p className="muted">Nothing in this group is possible with your settings.</p>}
+                {!list.length && <p className="muted">No {kinds} in this group are possible with your settings.</p>}
                 <div className="more">
                   {count < list.length && <button onClick={() => show(count + BATCH)}>Show {Math.min(BATCH, list.length - count)} more</button>}
                   {count > BATCH && <button onClick={() => show(BATCH)}>Show fewer</button>}

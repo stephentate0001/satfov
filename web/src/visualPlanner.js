@@ -3,13 +3,16 @@ import { Body, Equator, Horizon, Illumination } from 'astronomy-engine'
 import { contrastRatio, FIELD_FACTOR, limitingMagnitude, optics } from './contrast.js'
 import { DARK_SUN_DEG, inWindow, moonlight } from './planner.js'
 import { lookupTarget } from './staticSearch.js'
-import { CATALOG } from './tonightCatalog.js'
+import { CATALOG, groupOf } from './tonightCatalog.js'
 import { BRIGHTEST_STAR, MAGNITUDE, NEBULA, NOTES, REWARD } from './visualCatalog.js'
 
 const DEG = Math.PI / 180
 const STEP_MIN = 10
 const EXTINCTION = 0.2 // mag per airmass, visual
 const PLANET_SUN_DEG = -6
+// Nebulae show the eye much less than they show a camera, so they rank below
+// galaxies and star clusters of the same visibility.
+const NEBULA_WEIGHT = 0.75
 export const VISUAL_DEFAULTS = { eyepieces: '25/52, 10/52', visualAperture: '', visualFocal: '',
   visualFilter: 'none', experience: 'some', pupil: 7 }
 
@@ -99,6 +102,12 @@ function views(entry, object, scope, sky, extinction) {
     return out
   })
 }
+
+// The Pleiades are stars to the eye, whatever a camera makes of them.
+const seenAs = (entry) => (entry.name === 'M45' ? 'open' : entry.kind)
+// The groups in tonightCatalog.js follow what people photograph. Globulars are
+// favourites to look at, so here they are all in the first group.
+const visualTier = (entry) => (entry.kind === 'globular' && entry.tier !== 'search' ? 'common' : entry.tier)
 
 const visibility = (margin) => 1 - Math.exp(-(margin + 0.3) / 0.9)
 const score = ({ margin, fit }, reward, alt) =>
@@ -206,14 +215,16 @@ export function rankVisual({ samples, targets, sqm, setup, minAlt, window, entri
     const chosen = pick(views(entry, object, scope, best.sky, extinction), reward, best.alt)
     if (chosen.best.score < 5 && !entry.searched) return []
     const resolves = entry.kind === 'globular' && chosen.views.some((v) => v.limit >= BRIGHTEST_STAR[entry.name] + 1)
-    return [result(entry, {
-      label: target.label, kind: KIND[entry.kind], ra: target.ra_deg, dec: target.dec_deg, size: object.size,
+    const group = groupOf(seenAs(entry))
+    const weight = group === 'nebula' ? NEBULA_WEIGHT : 1
+    return [result({ name: entry.name, tier: visualTier(entry) }, {
+      label: target.label, kind: KIND[seenAs(entry)], group, ra: target.ra_deg, dec: target.dec_deg, size: object.size,
       mag: MAGNITUDE[entry.name] ?? target.v_mag, estimated: Boolean(NEBULA[entry.name]),
       note: [NOTES[entry.name], resolves && 'Your telescope should resolve some of its stars.'].filter(Boolean).join(' '),
-      reward, score: chosen.best.score, ...chosen, bestTime: best.s.time,
+      reward, score: Math.round(chosen.best.score * weight), ...chosen, bestTime: best.s.time,
       parts: { sky: best.sky, altitude: best.alt, mu: NEBULA[entry.name]?.[0] ?? object.list[0]?.mu,
         margin: chosen.best.margin, visibility: visibility(chosen.best.margin), reward: 0.5 + reward / 10,
-        height: Math.sin(best.alt * DEG) ** 0.25, fit: chosen.best.fit },
+        height: Math.sin(best.alt * DEG) ** 0.25, fit: chosen.best.fit, weight },
     }, usable, samples, position)]
   })
   return [...(entries ? [] : planets({ samples, scope, minAlt, window })), ...deep].sort((a, b) => b.score - a.score)
