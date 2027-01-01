@@ -712,6 +712,13 @@ table.eyepieces tr.best td { font-weight: 700; color: var(--accent); }
 .tabs { flex-wrap: wrap; }
 .tabs a { white-space: nowrap; }
 @media (min-width: 761px) { .tabs a { padding-left: 10px; padding-right: 10px; } }
+/* Keeps the ten tabs on one row down to about 1000 px, and shortens one on phones. */
+@media (min-width: 761px) and (max-width: 1180px) {
+  .tabs { padding: 0 8px; gap: 0; }
+  .tabs a { padding-left: 6px; padding-right: 6px; font-size: 13px; }
+  .tabs .theme-toggle { font-size: 11px; padding: 4px 6px; }
+}
+@media (max-width: 760px) { .tabs .wide-only { display: none; } }
 .bars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 6px 10px; align-items: center; font-size: 13px; }
 .bars i { display: block; height: 14px; border-radius: 3px; background: var(--series-1); }
 .net-scale { height: 12px; border-radius: 3px; margin: 10px 0 4px; }
@@ -785,3 +792,51 @@ table.eyepieces tr.best td { font-weight: 700; color: var(--accent); }
   .setup .where > label { grid-column: span 2; }
   .setup .where > label:nth-child(4), .setup .where > label:nth-child(5) { grid-column: span 3; }
 }
+
+/* === Sky Explorer === */
+.sky-page { max-width: 1600px; margin: 0 auto; padding: 16px 24px 32px; }
+.sky-page .astro-hd { margin-bottom: 10px; }
+.sky-page a { color: var(--accent); }
+.sky-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; font-size: 13px; }
+.sky-group { display: flex; gap: 6px; }
+/* One height for every control. Safari sizes its own boxes and drop-downs. */
+.sky-bar input, .sky-bar select, .sky-bar button, .sky-bar .seg { height: 36px; }
+.sky-bar input, .sky-bar select, .sky-bar button { border: 1px solid var(--axis); border-radius: 8px;
+  background: var(--surface-1); color: var(--text-primary); padding: 0 10px; cursor: pointer; }
+.sky-bar input[type=date] { width: 148px; }
+.sky-bar input[type=time] { width: 116px; }
+.sky-bar input, .sky-bar select { -webkit-appearance: none; appearance: none; }
+.sky-bar select { padding-right: 24px;
+  background: var(--surface-1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b8998' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 8px center; }
+.sky-bar .seg { border-color: var(--axis); border-radius: 8px; }
+.sky-bar .seg button { height: 34px; border: 0; border-radius: 0; }
+.sky-bar .seg button + button { border-left: 1px solid var(--axis); }
+.sky-bar button.primary, .sky-bar button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.sky-bar button.primary { padding: 0; font-size: 13px; }
+.sky-play { width: 84px; }
+.sky-view { position: relative; height: calc(100vh - 240px); min-height: 380px; overflow: hidden;
+  border: 1px solid var(--border); border-radius: 12px; background: #070a16; }
+.sky-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab;
+  -webkit-user-select: none; user-select: none; }
+.sky-view canvas.dragging { cursor: grabbing; }
+/* Over the chart, which is dark in either theme. */
+.sky-over { position: absolute; top: 10px; display: flex; gap: 6px; }
+.sky-face { left: 10px; }
+.sky-zoom { right: 10px; }
+.sky-over button { height: 36px; min-width: 36px; padding: 0 12px; border: 1px solid #a8813d; border-radius: 8px;
+  background: rgba(16, 19, 36, 0.86); color: #f0d9a8; font-weight: 600; cursor: pointer; }
+/* Not on touch screens, where it would stay lit after a tap. */
+@media (hover: hover) { .sky-over button:hover { background: #d4a24e; color: #14100a; } }
+.sky-status { min-height: 20px; margin: 8px 0 0; font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .sky-page { padding: 12px 10px 32px; }
+  .sky-view { height: 56vh; min-height: 340px; }
+  .sky-over { top: auto; bottom: 8px; gap: 4px; }
+  .sky-face { left: 8px; }
+  .sky-zoom { right: 8px; top: 8px; bottom: auto; }
+  .sky-over button { min-width: 34px; padding: 0 9px; }
+  .sky-bar .seg { width: 100%; }
+  .sky-bar .seg button { flex: 1; padding: 0 2px; }
+  .sky-status { min-height: 38px; }
+}
+

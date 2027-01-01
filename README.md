@@ -69,6 +69,21 @@ See [docs/star-charts-plan.md](docs/star-charts-plan.md) for the design.
 Its data is committed in `web/public/stars`, made by
 [scripts/build_chart_data.py](scripts/build_chart_data.py).
 
+## Sky Explorer
+
+A sky you can move, on the Sky Explorer tab. It shows the sky from your location
+at any time from 1900 to 2100, worked out in the browser.
+
+- Drag to look around. Scroll or pinch to zoom, from the whole sky to 1° across.
+- More stars appear as you zoom in: to about magnitude 5 on the whole sky and 11
+  close up, a little fewer on small screens.
+- Set the date and time, step by an hour, day or month, or press **Play**.
+- The page address records the view and the time, so it can be bookmarked. It
+  does not record your location. Without one there is no horizon.
+
+Objects, pop-ups and clicking through to the targets are still to come: see
+[docs/sky-explorer-plan.md](docs/sky-explorer-plan.md).
+
 ## Setup
 
 Needs [uv](https://docs.astral.sh/uv/) and, for the web site, Node.js/npm.

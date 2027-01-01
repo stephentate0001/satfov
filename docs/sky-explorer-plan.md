@@ -1,6 +1,7 @@
 # Sky Explorer: implementation plan
 
-Written 1 January 2027. Nothing is built yet.
+Written 1 January 2027. Phase 1 is built on the `feature/sky-explorer` branch;
+phases 2 to 4 are not started.
 
 ## In short
 
@@ -212,18 +213,22 @@ phase ends with something you can try with `uv run satfov-web`.
 
 ### Phase 1: a sky you can move (large)
 
-- [ ] 1.1 `skyView.js`: sky to screen and back for a time and place; drag; zoom about the pointer.
-- [ ] 1.2 Tests of it against Skyfield.
-- [ ] 1.3 Make the magnitude 8 star file.
-- [ ] 1.4 A star loader that keeps tiles as number arrays and loads only what is in view.
-- [ ] 1.5 `skyDetail.js`: star limit for each zoom, with a test of the most stars on screen.
-- [ ] 1.6 Canvas: stars, constellation lines and names, horizon, ground, compass points.
-- [ ] 1.7 Mouse, trackpad and touch. Safari reports a trackpad pinch differently from Chrome, so handle both.
-- [ ] 1.8 Time controls: date, time, Now, step buttons, Play.
-- [ ] 1.9 The new tab, its address, and the view without a location.
-- [ ] 1.10 Stop the top menu getting worse: it already wraps at about 900 px.
+- [x] 1.1 `skyView.js`: sky to screen and back for a time and place; drag; zoom about the pointer.
+- [x] 1.2 Tests of it against Skyfield.
+- [x] 1.3 Make the magnitude 8 star file.
+- [x] 1.4 A star loader that keeps tiles as number arrays and loads only what is in view.
+- [x] 1.5 `skyDetail.js`: star limit for each zoom, with a test of the most stars on screen.
+- [x] 1.6 Canvas: stars, constellation lines and names, horizon, ground, compass points.
+- [x] 1.7 Mouse, trackpad and touch. Safari reports a trackpad pinch differently from Chrome, so handle both.
+- [x] 1.8 Time controls: date, time, Now, step buttons, Play.
+- [x] 1.9 The new tab, its address, and the view without a location.
+- [x] 1.10 Stop the top menu getting worse: it already wraps at about 900 px.
 
 **Done when:** the tests pass, dragging and zooming are smooth in Safari and Chrome, and you have tried it.
+
+**Built 1 January 2027.** The tests pass, and it has been run in Chrome (phone
+sizes emulated) and in Safari's engine. Still to do before this phase is done:
+try it by hand, with a real trackpad pinch and a real phone.
 
 ### Phase 2: objects and pop-ups (large)
 

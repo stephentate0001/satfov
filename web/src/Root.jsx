@@ -11,6 +11,7 @@ import Visual from './Visual'
 // The map library is only fetched when the tab is opened.
 const LightMap = lazy(() => import('./LightMap'))
 const StarCharts = lazy(() => import('./StarCharts'))
+const SkyExplorer = lazy(() => import('./SkyExplorer'))
 
 // GitHub Pages has no server routing, so the page is chosen by the URL hash.
 export default function Root() {
@@ -26,6 +27,7 @@ export default function Root() {
       {hash === '#/tonight' ? <Tonight />
         : hash === '#/visual' ? <Visual />
         : hash.startsWith('#/charts') ? <Suspense fallback={<p className="app muted">Loading the charts…</p>}><StarCharts key={hash} hash={hash} /></Suspense>
+        : hash.startsWith('#/sky') ? <Suspense fallback={<p className="app muted">Loading the sky…</p>}><SkyExplorer /></Suspense>
         : hash === '#/satfov' ? <App />
         : hash === '#/check' ? <SubCheck />
         : hash === '#/calendar' ? <Calendar />
