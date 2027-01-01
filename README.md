@@ -21,6 +21,11 @@ browser. Its object list and
 popularity tiers are in `web/src/tonightCatalog.js`, and the scoring, which
 uses rules of thumb, is in `web/src/planner.js`.
 
+Both target pages carry all 110 Messier objects, so each turns up in its season.
+Any that are up on your dates but have no place on the list are named above it:
+those too low from your latitude for your altitude limit, which you can choose
+to include, and those too faint for your equipment.
+
 ## Check my sub
 
 Drop in one raw sub (16-bit FITS or uncompressed XISF) and a matching dark or

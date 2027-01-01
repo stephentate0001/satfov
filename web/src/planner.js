@@ -45,6 +45,9 @@ export const KINDS = {
   planetary: { label: 'Planetary nebula', faint: 0.3, broad: 0.7 },
   open: { label: 'Open cluster', faint: 0.15, broad: 0.85 },
   globular: { label: 'Globular cluster', faint: 0.2, broad: 0.9 },
+  // M40 and M73 are only a few stars, but are on Messier's list.
+  double: { label: 'Double star', faint: 0.15, broad: 0.85 },
+  asterism: { label: 'Asterism', faint: 0.15, broad: 0.85 },
 }
 
 export const nanolambert = (mag) => 34.08 * Math.exp(20.7233 - 0.92104 * mag)
@@ -118,6 +121,37 @@ export function summariseNight(samples) {
     moonrise: change(true),
     moonset: change(false),
   }
+}
+
+// Objects too low from here for the altitude limit are judged from this height,
+// if asked for.
+export const LOW_ALT = 10
+const MESSIER = CATALOG.filter((e) => /^M\d+$/.test(e.name))
+
+// The height of something ten minutes either side of its highest: below the
+// limit, it cannot be up for long enough on any date.
+const bestHeight = (lat, dec) => Math.asin(Math.sin(lat * DEG) * Math.sin(dec * DEG) +
+  Math.cos(lat * DEG) * Math.cos(dec * DEG) * Math.cos(2.5 * DEG)) / DEG
+
+// Whether any of these nights has dark sky in the chosen hours.
+export const anyDark = (nights, window) =>
+  nights.some((n) => n.samples.some((s) => s.sunAlt <= DARK_SUN_DEG && inWindow(s.time, window)))
+
+// Messier's objects that are in the sky on these nights but not in `listed`.
+// low: they never get usefully above the altitude limit from this latitude,
+// whatever the date. other: high enough, so left out for want of brightness.
+export function leftOut({ nights, listed, targets, lat, minAlt, window }) {
+  const low = [], other = []
+  for (const entry of MESSIER) {
+    if (listed.has(entry.name)) continue
+    const target = lookupTarget(entry.name, targets)
+    const isLow = minAlt > LOW_ALT && bestHeight(lat, target.dec_deg) < minAlt
+    const floor = isLow ? LOW_ALT : minAlt
+    const up = nights.some((night) => night.samples.filter((s) => s.sunAlt <= DARK_SUN_DEG && inWindow(s.time, window) &&
+      Horizon(s.time, s.observer, target.ra_deg / 15, target.dec_deg, 'normal').altitude >= floor).length >= 3) // half an hour
+    if (up) (isLow ? low : other).push(entry)
+  }
+  return { low, other }
 }
 
 // OpenNGC types, for objects the list above does not have. Line strengths are

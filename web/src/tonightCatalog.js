@@ -9,8 +9,8 @@ const rows = (tier, list) => list.map(([name, kind, lines = [0, 0, 0], size]) =>
 
 // What the targets pages can be narrowed to.
 export const GROUPS = [['all', 'All'], ['galaxy', 'Galaxies'], ['nebula', 'Nebulae'], ['cluster', 'Clusters']]
-export const groupOf = (kind) =>
-  (kind === 'galaxy' ? 'galaxy' : kind === 'globular' || kind === 'open' ? 'cluster' : 'nebula')
+const STAR_GROUPS = ['globular', 'open', 'double', 'asterism']
+export const groupOf = (kind) => (kind === 'galaxy' ? 'galaxy' : STAR_GROUPS.includes(kind) ? 'cluster' : 'nebula')
 
 export const CATALOG = [
   ...rows('common', [
@@ -52,4 +52,24 @@ export const CATALOG = [
     ['NGC1232', 'galaxy'], ['NGC7479', 'galaxy'], ['IC10', 'galaxy'], ['NGC6822', 'galaxy'], ['IC1613', 'galaxy'],
     ['IC2574', 'galaxy'], ['NGC1560', 'galaxy'], ['NGC7640', 'galaxy'], ['NGC1961', 'galaxy'], ['NGC2146', 'galaxy'],
   ]),
+  // The rest of Messier's list, so that every one of the 110 turns up in its season.
+  ...rows('common', [['M44', 'open'], ['M66', 'galaxy'], ['M82', 'galaxy'], ['M110', 'galaxy']]),
+  ...rows('less', [
+    ['M32', 'galaxy'], ['M49', 'galaxy'], ['M58', 'galaxy'], ['M59', 'galaxy'], ['M60', 'galaxy'], ['M61', 'galaxy'],
+    ['M83', 'galaxy'], ['M84', 'galaxy'], ['M85', 'galaxy'], ['M86', 'galaxy'], ['M87', 'galaxy'], ['M88', 'galaxy'],
+    ['M89', 'galaxy'], ['M90', 'galaxy'], ['M91', 'galaxy'], ['M94', 'galaxy'], ['M95', 'galaxy'], ['M96', 'galaxy'],
+    ['M98', 'galaxy'], ['M99', 'galaxy'], ['M100', 'galaxy'], ['M102', 'galaxy'], ['M105', 'galaxy'],
+    ['M108', 'galaxy'], ['M109', 'galaxy'],
+    ['M4', 'globular'], ['M9', 'globular'], ['M10', 'globular'], ['M12', 'globular'], ['M14', 'globular'],
+    ['M19', 'globular'], ['M28', 'globular'], ['M30', 'globular'], ['M53', 'globular'], ['M54', 'globular'],
+    ['M55', 'globular'], ['M56', 'globular'], ['M62', 'globular'], ['M68', 'globular'], ['M69', 'globular'],
+    ['M70', 'globular'], ['M71', 'globular'], ['M72', 'globular'], ['M75', 'globular'], ['M79', 'globular'],
+    ['M80', 'globular'], ['M107', 'globular'],
+    ['M6', 'open'], ['M7', 'open'], ['M18', 'open'], ['M21', 'open'], ['M23', 'open'], ['M24', 'open'], ['M25', 'open'],
+    ['M26', 'open'], ['M29', 'open'], ['M34', 'open'], ['M36', 'open'], ['M38', 'open'], ['M39', 'open'], ['M41', 'open'],
+    ['M46', 'open'], ['M47', 'open'], ['M48', 'open'], ['M50', 'open'], ['M52', 'open'], ['M67', 'open'], ['M93', 'open'],
+    ['M103', 'open'],
+    ['M43', 'emission', [3, 1, 1]],
+  ]),
+  ...rows('rare', [['M40', 'double', , 1], ['M73', 'asterism', , 3]]),
 ]

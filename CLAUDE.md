@@ -113,7 +113,6 @@ There are no automated tests of the interface.
 
 ## Known and not yet fixed (1 January 2027)
 
-- M82, M66, M110 and M32 are missing from the object list.
 - Imaging Targets can say "aim for about 0 h in total": `ImagingPlan.jsx` rounds
   to whole hours.
 - 48 of the 97 listed cameras, and custom ones, have no well depth (`sensors.js`),
