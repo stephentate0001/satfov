@@ -79,8 +79,9 @@ about 70, in the Virgo galaxies at 3° to 7°.
 | Deep-sky object | Names, type, constellation, magnitude, size, height and direction, best time that night, and which target pages can score it |
 | Planet, Moon, Sun | Name, magnitude, height and direction, rise and set. Phase for the Moon |
 
-Where things overlap, a planet wins, then a star right under the pointer, then the smallest
-object around it, so a large nebula does not hide the stars inside it.
+Where things overlap, each candidate within about 20 px is scored by its distance from the
+pointer, less a bonus for importance (planet, then bright star, then deep-sky object, then faint
+star). The lowest score wins. Only what is drawn clearly enough to see can be picked.
 
 ## Clicking through to the target pages
 
@@ -148,8 +149,14 @@ development Mac (Intel i9), at 2800 × 1700 pixels, stars only:
 | 10,000 | 28 ms |
 
 Smooth movement needs about 16 ms, so the zoom rules above leave room for labels and symbols.
-Phones have not been measured. The print charts' SVG would be too slow for this, and a ready-made
-planetarium library would bring its own look and data.
+Phones have not been measured. The print charts' SVG would be too slow for this.
+
+**Or use Stellarium's engine.** [Stellarium Web Engine](https://github.com/Stellarium/stellarium-web-engine)
+is a maintained WebGL planetarium that can be embedded in a page, with atmosphere, landscapes,
+sky surveys and Gaia stars. Much of phases 1 and 2 would come ready made. Against that: it is
+AGPL-3.0 (or a paid licence), it adds an Emscripten and SCons build, and our zoom rules, pop-ups
+and links would have to fit its design. How its data would be hosted has not been checked. This
+plan assumes we build our own, since we already have the data, projection and label code.
 
 **Moving the sky.** Each star is turned into a direction once. Each redraw turns all of them into
 your horizon for the chosen time, then into the view, and projects them (stereographic, as on the
@@ -175,6 +182,28 @@ Changed: `Root.jsx`, `TabBar.jsx`, `styles.css`, `chartData.js`, `build_chart_da
 
 **Address.** The time, direction and zoom are kept in the page address, so Back and bookmarks work.
 Your location is never put in it.
+
+## Ideas taken from Stellarium
+
+Read in the source of [Stellarium](https://github.com/Stellarium/stellarium) (GPL-2.0) and its
+web engine (AGPL-3.0). We take ideas only and write our own code: copying their code or data
+would bring licence terms with it.
+
+| Idea | What we do | Step |
+| --- | --- | --- |
+| Very faint stars dim instead of shrinking further | Nothing blinks on or off while zooming | 1.6 |
+| A symbol fades in over about a magnitude, and its name waits until it is brighter still | Less clutter at every zoom | 1.5, 2.5 |
+| A drag starts only after 4 px, and dragging ends "Follow" | A drag is never taken for a click, which would leave the page | 1.7 |
+| Each wheel step zooms by a fixed ratio, eased over 0.2 s | Smooth zooming | 1.7 |
+| Nebulae often have no magnitude | Judge them by size, and always draw the large ones | 2.2 |
+| A symbol that fills the screen fades away | A huge nebula does not bury the view | 2.2 |
+| Pick by distance plus importance | As under Pop-ups | 2.6 |
+| Fewer stars show as the sky brightens | Twilight looks like twilight | 2.3 |
+| Star colour from a short table of B−V values | Colour without slowing the drawing | 2.9 |
+| Space centres on the selection, N E S W face that way | Same keys | 4.3 |
+
+One to avoid: Stellarium uses Ctrl + wheel to change the time, but browsers send a trackpad
+pinch that way.
 
 ## Action list
 
@@ -268,5 +297,6 @@ Each could be added later:
 | --- | --- | --- |
 | Which page does a click open? | A switch that remembers your choice; always Visual; or a pop-up with two buttons (one more click) | The switch |
 | How much should a star pop-up say? | Basic, no new data; colour, distance and type, with 68% of stars unnumbered (3.9 MB); or the same with every star numbered (6.4 MB) | Every star numbered |
+| Build our own, or embed Stellarium's engine? | Our own, with our look, data and rules; or theirs, richer but AGPL | Our own |
 | Where does it live? | Its own "Sky Explorer" tab, or inside the Star charts tab | Own tab |
 | Should the target lists hold every Messier object? | Add the other 76, so each turns up in its season; or leave the lists hand-picked | Add them, as a separate change before Phase 3 |
