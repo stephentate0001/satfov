@@ -109,7 +109,8 @@ at any time from 1900 to 2100, worked out in the browser.
   press **Follow** in it to stay on that object as time passes.
 - **Go to** finds a planet, a named star, a constellation or a deep-sky object.
 - **Show** switches the lines, names, deep-sky objects, planets, Milky Way and
-  daylight on and off.
+  daylight on and off. The Sharpless and Lynds nebulae have a switch each, so
+  the wide nebulosity can be taken off without losing the rest.
 - Set the date and time, step by an hour, day or month, or press **Play**.
 - The page address records the view and the time, so it can be bookmarked. It
   does not record your location. Without one there is no horizon.

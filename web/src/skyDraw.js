@@ -171,11 +171,13 @@ function symbol(ctx, shape, x, y, a, b, angle) {
 // Pixels for one radian of sky at a point f = cos(angle from the middle) of the view.
 const pixelsPerRadian = (cam, f) => (2 / (1 + f)) * cam.scale
 
-function deepSky(ctx, cam, frame, { objects, width, dark, ground, picked }) {
+function deepSky(ctx, cam, frame, { objects, width, dark, ground, picked, show }) {
   const rule = objectRule(width)
   const marks = []
   const limitSize = 0.35 * Math.max(cam.w, cam.h)
   for (const o of objects) {
+    // A catalogue switched off in the Show menu draws nothing of its own.
+    if (o.catalogue && show?.[o.catalogue] === false) continue
     const chosen = picked?.key === o.name
     const strength = chosen ? 1 : rule(o) * dark
     if (strength <= 0.02) continue
@@ -411,7 +413,7 @@ export function drawSky(ctx, scene) {
   const m = starMatrix(cam, frame)
   if (show.milkyWay && dark > 0) milkyWay(ctx, m, cam, milky, dark)
   if (show.lines) figures(ctx, m, cam, lines)
-  const objects = show.objects ? deepSky(ctx, cam, frame, { ...scene, dark }) : []
+  const objects = show.objects ? deepSky(ctx, cam, frame, { ...scene, dark, show }) : []
   const drawn = stars(ctx, m, cam, files, limit, tints)
   const bodies = show.planets && scene.bodies.length ? sunMoonPlanets(ctx, cam, frame, scene) : []
   if (ground) horizon(ctx, cam, alt)

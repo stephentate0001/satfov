@@ -8,6 +8,9 @@ import { CATALOG } from './tonightCatalog.js'
 const RAD = Math.PI / 180
 const NEBULAE = ['nebula', 'HII region', 'emission nebula', 'reflection nebula', 'supernova remnant', 'cluster + nebula', 'dark nebula']
 const key = (name) => name.toUpperCase().replace(/[\s_]+/g, '')
+// The catalogues that can be switched off on their own. An OpenNGC object that
+// merely carries an LBN cross-identifier is not one of these: its own name says.
+const catalogue = (name) => (name.startsWith('Sh2-') ? 'sharpless' : name.startsWith('LBN') ? 'lbn' : null)
 
 // The deep-sky objects that can be drawn. Messier objects count whatever their type.
 export function skyObjects(targets) {
@@ -27,6 +30,7 @@ export function skyObjects(targets) {
     return [{
       target, name: target.name, shape, at: j2000(ra, dec), axis: north.map((v, i) => v * Math.cos(pa) + east[i] * Math.sin(pa)),
       messier: target.messier, listed: Boolean(entry), mag: target.v_mag ?? target.b_mag ?? null, size,
+      catalogue: catalogue(target.name),
       minor: narrow === null ? null : size * narrow, nebula: NEBULAE.includes(target.type),
       short: target.messier ? `M${target.messier}` : target.label.split(' (')[0],
     }]

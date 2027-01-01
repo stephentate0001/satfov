@@ -29,8 +29,9 @@ const DAY = 86400
 const SPEEDS = [['minutes', '10 min a second', 600], ['hour', '1 hour a second', 3600], ['day', '1 day a second', DAY], ['week', '1 week a second', 7 * DAY]]
 const STEPS = [['month', -1], ['day', -1], ['hour', -1], ['hour', 1], ['day', 1], ['month', 1]]
 const DIRECTIONS = [['N', 0], ['E', 90], ['S', 180], ['W', 270]]
-const LAYERS = [['lines', 'Constellation lines'], ['names', 'Names'], ['objects', 'Deep-sky objects'], ['planets', 'Sun, Moon and planets'],
-  ['milkyWay', 'Milky Way'], ['daylight', 'Daylight and twilight']]
+const LAYERS = [['lines', 'Constellation lines'], ['names', 'Names'], ['objects', 'Deep-sky objects'],
+  ['sharpless', 'Sharpless nebulae (Sh2)'], ['lbn', 'Lynds bright nebulae (LBN)'],
+  ['planets', 'Sun, Moon and planets'], ['milkyWay', 'Milky Way'], ['daylight', 'Daylight and twilight']]
 const SHOW_KEY = 'sky-show'
 const loadShow = () => {
   let saved = null
