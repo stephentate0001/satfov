@@ -31,6 +31,11 @@ TYPE_NAMES = {
 }
 
 
+# OpenNGC records M102 as a second sighting of M101. Most lists today take it to
+# be NGC 5866.
+EXTRA_MESSIER = {"NGC5866": 102}
+
+
 class TargetNotFound(LookupError):
     def __init__(self, query: str, suggestions: list[str]):
         self.query = query
@@ -132,7 +137,7 @@ def _catalog():
             dec_deg=_dms(r["Dec"]),
             type=r["Type"],
             constellation=r["Const"],
-            messier=int(r["M"]) if r["M"] else None,
+            messier=int(r["M"]) if r["M"] else EXTRA_MESSIER.get(r["Name"]),
             common_names=commons,
             major_axis_arcmin=_num(r["MajAx"]),
             minor_axis_arcmin=_num(r["MinAx"]),

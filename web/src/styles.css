@@ -657,6 +657,18 @@ label.field { min-width: 0; }
 .group-seg { height: 36px; margin: 0 0 6px; }
 .group-seg button { font-size: 13px; color: var(--text-secondary); }
 
+/* Messier objects that are up but have no tile, and why. */
+.left-out { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--text-secondary); }
+.left-out-low { display: flex; align-items: center; gap: 12px; }
+@media (max-width: 760px) { .left-out-low { flex-direction: column; align-items: flex-start; gap: 8px; } }
+.left-out button { flex: none; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--axis);
+  background: var(--surface-1); color: var(--text-primary); font-size: 13px; cursor: pointer; }
+.left-out button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.left-out summary { cursor: pointer; }
+.left-out p { margin: 6px 0 0; }
+.gtile-low { position: absolute; top: 5px; left: 5px; font-size: 10px; font-weight: 700; color: #e8b762;
+  background: rgba(8, 9, 26, 0.8); border-radius: 8px; padding: 2px 6px; pointer-events: none; }
+
 /* The Moon and planets, apart from the deep-sky lists. */
 .planet-row h2, .deep-hd { font-size: 15px; margin: 18px 0 8px; }
 .planet-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; max-width: 748px; }

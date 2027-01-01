@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getCameras, getTargets } from './api'
 import { combineNights, day, getCloud, nightDates, nightOutlook, planNights } from './nights'
-import { FILTERS, rankTargets, searchEntries } from './planner'
+import { anyDark, FILTERS, leftOut, LOW_ALT, rankTargets, searchEntries } from './planner'
 import { frameFor, loadSettings, missing, saveSettings, skySqm, wellDepth } from './settings'
 import Trails, { isLit } from './Trails'
 import LogButton from './LogButton'
 import { explainMiss } from './searchMiss'
 import TrailOverlay from './TrailOverlay'
 import ScoreBreakdown from './ScoreBreakdown'
-import { dayName, GalleryTile, Modal, pct, SessionNights, TierBar, time, useGroup } from './Gallery'
+import { dayName, GalleryTile, LeftOut, Modal, pct, SessionNights, TierBar, time, useGroup, useShowLow } from './Gallery'
 import ImagingPlan, { ProjectPlan } from './ImagingPlan'
 import { CLEAR_ENOUGH, projectPlan } from './schedule'
 import { AltitudeChart, ScoreGauge, SkyImage } from './TargetGraphics'
@@ -96,6 +96,7 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
           <div className="dstat"><span className="dstat-l">If clear</span><span className="dstat-v">up to {r.totalHours.toFixed(0)} h</span></div>
         </>)}
       </div>
+      {r.low && <div className="detail-wait">Low in the sky: too low from here for your {minAlt}° limit.</div>}
       {r.waitFor.length > 0 && <div className="detail-wait">Wait for moonless sky: {r.waitFor.join(', ')}</div>}
       <div className="detail-alt"><AltitudeChart curve={r.curve} minAlt={minAlt} /></div>
       </div>
@@ -129,6 +130,7 @@ export default function Tonight() {
   const [sel, setSel] = useState(null)
   const [tier, setTier] = useState('common')
   const [group, setGroup] = useGroup('imaging')
+  const [showLow, setShowLow] = useShowLow()
   const [sheet, setSheet] = useState(false)
   const [shownCount, setShownCount] = useState({}) // per section, BATCH until more is asked for
   const [query, setQuery] = useState('')
@@ -176,11 +178,18 @@ export default function Tonight() {
     return planNights(nightDates(sky.firstNight > today ? sky.firstNight : today, sky.nights),
       { lat: Number(observer.lat), lon: Number(observer.lon), alt_m: Number(observer.alt_m) || 0 }, options)
   }, [options, observer])
+  // The Messier objects that have no place on the list, though they are up.
+  const left = useMemo(() => listedNights && leftOut({ nights: listedNights, targets: data.targets, lat: Number(observer.lat),
+    minAlt: options.minAlt, window: hours, listed: new Set(listedNights.flatMap((n) => n.ranked.map((r) => r.name))) }), [listedNights])
+  const withLow = useMemo(() => listedNights && (!showLow || !left.low.length ? listedNights : listedNights.map((n) => ({ ...n,
+    ranked: [...n.ranked, ...rankTargets({ ...options, minAlt: LOW_ALT, samples: n.samples, entries: left.low })
+      .map((r) => ({ ...r, low: true }))] }))), [listedNights, showLow])
+  const dark = listedNights && anyDark(listedNights, hours)
   // Searched objects outside the list are planned on top, for the same nights.
   const extra = useMemo(() => data && searchEntries(query, sel, data.targets), [data, query, sel])
   const extraKey = extra?.entries.map((e) => e.name).join()
-  const nights = useMemo(() => listedNights && (!extraKey ? listedNights : listedNights.map((n) => ({ ...n,
-    ranked: [...n.ranked, ...rankTargets({ ...options, samples: n.samples, entries: extra.entries })] }))), [listedNights, extraKey])
+  const nights = useMemo(() => withLow && (!extraKey ? withLow : withLow.map((n) => ({ ...n,
+    ranked: [...n.ranked, ...rankTargets({ ...options, samples: n.samples, entries: extra.entries })] }))), [withLow, extraKey])
   const outlooks = useMemo(() => nights?.map((n) => nightOutlook(cloud, n.date, n.samples, hours)), [nights, cloud, hours])
   const clear = useMemo(() => outlooks?.map((o) => o?.clear ?? null), [outlooks])
   const chosen = nights?.find((n) => n.date === picked)
@@ -247,12 +256,17 @@ export default function Tonight() {
       {cloudError && <p className="muted">{cloudError}</p>}
       {(error || problem) && <div className="error">{error || problem}</div>}
       {!data && !error && <p className="muted">Loading…</p>}
-      {ranked && !ranked.length && <p className="warn">Nothing visible in these hours. Widen the times, add nights or lower the altitude limit.</p>}
+      {dark === false && <p className="warn">{sky.startTime || sky.endTime
+        ? 'It isn’t dark in your session hours on these nights. Change the times above, or use dusk to dawn.'
+        : 'The sky doesn’t get dark enough on these nights at your latitude.'}</p>}
+      {dark && ranked && !ranked.length && <p className="warn">Nothing visible in these hours. Widen the times, add nights or lower the altitude limit.</p>}
 
       {ranked && ranked.length > 0 && (<>
         <TierBar tiers={TIERS} counts={counts} tier={tier} setTier={setTier} group={group} chooseGroup={chooseGroup}
           query={query} setQuery={setQuery}
           placeholder="Search targets, e.g. Rosette or 1491" />
+        <LeftOut left={left} ranked={ranked} group={group} showLow={showLow} setShowLow={setShowLow} minAlt={options.minAlt}
+          faint="not worth listing with your sky and equipment" />
         <div className="mission">
           <aside className="gallery">
             {wanted ? (

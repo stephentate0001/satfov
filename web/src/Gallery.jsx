@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { day } from './nights'
 import { MoonPhase, skyImageUrl } from './TargetGraphics'
-import { GROUPS } from './tonightCatalog'
+import { groupOf, GROUPS } from './tonightCatalog'
 
 // The report and its Markdown reader are only fetched when asked for.
 const Report = lazy(() => import('./Report'))
@@ -21,6 +21,42 @@ export function useGroup(page) {
     return GROUPS.some(([g]) => g === saved) ? saved : 'all'
   })
   return [group, (next) => { localStorage.setItem(key, next); setGroup(next) }]
+}
+
+// Whether objects too low for the altitude limit are listed too, remembered
+// between visits and shared by both target pages.
+export function useShowLow() {
+  const [show, setShow] = useState(() => localStorage.getItem('satfov-low') === '1')
+  return [show, (next) => { localStorage.setItem('satfov-low', next ? '1' : ''); setShow(next) }]
+}
+
+// The Messier objects that are up but not among the tiles, and why. left: what
+// leftOut() gave. faint: why an object that is high enough has no tile.
+export function LeftOut({ left, ranked, group, showLow, setShowLow, minAlt, faint }) {
+  const tiles = new Set(ranked.map((r) => r.name))
+  const names = (entries) => entries.filter((e) => group === 'all' || groupOf(e.kind) === group)
+    .map((e) => e.name).sort((a, b) => a.slice(1) - b.slice(1))
+  const low = names(left.low.filter((e) => !showLow || tiles.has(e.name)))
+  const others = names([...left.other, ...(showLow ? left.low : [])].filter((e) => !tiles.has(e.name)))
+  if (!low.length && !others.length) return null
+  const one = low.length === 1
+  return (
+    <div className="left-out">
+      {low.length > 0 && (
+        <div className="left-out-low">
+          <button aria-pressed={showLow} onClick={() => setShowLow(!showLow)}>{showLow ? 'Hide low objects' : 'Show low objects'}</button>
+          <span>{showLow ? `Listed and marked Low: ${low.join(', ')}. ${one ? 'It is' : 'They are'} too low from here for your ${minAlt}° limit.`
+            : `${low.length} Messier ${one ? 'object is' : 'objects are'} up but too low from here for your ${minAlt}° limit: ${low.join(', ')}.`}</span>
+        </div>
+      )}
+      {others.length > 0 && (
+        <details>
+          <summary>{others.length} {low.length ? 'more ' : ''}Messier {others.length === 1 ? 'object is' : 'objects are'} up but {faint}</summary>
+          <p>{others.join(', ')}</p>
+        </details>
+      )}
+    </div>
+  )
 }
 
 // The row above the gallery and detail: kind of object, tier tabs, search.
@@ -87,6 +123,7 @@ export function GalleryTile({ r, active, onSelect }) {
         ? <span className="gtile-ph">{r.name}</span>
         : <img key={src} src={src} alt={r.label} loading="lazy" onError={() => setBad(src)} />}
       <span className="gtile-grad" />
+      {r.low && <span className="gtile-low">Low</span>}
       <span className="gtile-info">
         <span className="gtile-name">{r.label.replace(/\((NGC|IC) \d+, /, '(')}</span>
         <span className="gtile-score">{r.score}</span>

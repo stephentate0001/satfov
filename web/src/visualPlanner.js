@@ -83,7 +83,7 @@ function views(entry, object, scope, sky, extinction) {
     const span = object.size / (trueField * 60)
     const fit = span > 1 ? Math.max(0.75, 1 / Math.sqrt(span)) : 1
     const out = { eyepiece, power: view.power, exit: view.exit, trueField, limit, fit, filter: null }
-    if (entry.kind === 'open' || entry.name === 'M45') {
+    if (['open', 'double', 'asterism'].includes(entry.kind) || entry.name === 'M45') {
       // Stars to be seen: how far below the brightest one the view reaches.
       out.margin = (limit - BRIGHTEST_STAR[entry.name] - 1) / 1.5
       return out
@@ -231,4 +231,5 @@ export function rankVisual({ samples, targets, sqm, setup, minAlt, window, entri
 }
 
 const KIND = { galaxy: 'Galaxy', reflection: 'Reflection nebula', dark: 'Dark nebula', emission: 'Emission nebula',
-  remnant: 'Supernova remnant', planetary: 'Planetary nebula', open: 'Open cluster', globular: 'Globular cluster' }
+  remnant: 'Supernova remnant', planetary: 'Planetary nebula', open: 'Open cluster', globular: 'Globular cluster',
+  double: 'Double star', asterism: 'Asterism' }

@@ -10,7 +10,7 @@ const OPTICS = {
   Ha: { band: 70, qe: 0.7 }, OIII: { band: 70, qe: 0.75 }, SII: { band: 70, qe: 0.6 },
   colour: { band: 1000, qe: 0.5 }, HaOIII: { band: 70, qe: 0.5 }, SIIOIII: { band: 70, qe: 0.5 },
 }
-const BASE_HOURS = { galaxy: 8, reflection: 10, dark: 12, emission: 5, remnant: 8, planetary: 4, open: 1, globular: 2 }
+const BASE_HOURS = { galaxy: 8, reflection: 10, dark: 12, emission: 5, remnant: 8, planetary: 4, open: 1, globular: 2, double: 1, asterism: 1 }
 const SUB_SECONDS = [30, 45, 60, 90, 120, 180, 240, 300, 600]
 export const CLIP_MAG = 12 // stars brighter than this are allowed to clip
 const OPTICS_BLUR_PX = 1.5 // the smallest a star gets, from optics and guiding

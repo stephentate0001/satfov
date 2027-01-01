@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { getTargets } from './api'
 import LogButton from './LogButton'
 import { explainMiss } from './searchMiss'
-import { ActionBar, dayName, GalleryTile, Modal, PLANET_COLOUR, SessionNights, TierBar, time, useGroup } from './Gallery'
+import { ActionBar, dayName, GalleryTile, LeftOut, Modal, PLANET_COLOUR, SessionNights, TierBar, time, useGroup, useShowLow } from './Gallery'
 import { combineNights, day, getCloud, nightDates, nightOutlook } from './nights'
-import { inWindow, nightSamples, searchEntries, summariseNight } from './planner'
+import { anyDark, inWindow, leftOut, LOW_ALT, nightSamples, searchEntries, summariseNight } from './planner'
 import { loadSettings, saveSettings, skySqm } from './settings'
 import { AltitudeChart, ScoreGauge, SkyImage } from './TargetGraphics'
 import { GROUPS } from './tonightCatalog'
@@ -124,6 +124,7 @@ function Detail({ r, minAlt, closeUp, setCloseUp, nightCount, sessionTitle, sess
             {r.mag != null && !r.planet && <div className="dstat"><span className="dstat-l">Magnitude</span><span className="dstat-v">{r.mag.toFixed(1)}</span></div>}
             {nightCount > 1 && r.date && <div className="dstat"><span className="dstat-l">Best night</span><span className="dstat-v">{dayName(r.date)}</span></div>}
           </div>
+          {r.low && <div className="detail-wait">Low in the sky: too low from here for your {minAlt}° limit.</div>}
           <div className="detail-alt"><AltitudeChart curve={r.curve} minAlt={minAlt} /></div>
         </div>
       </div>
@@ -157,6 +158,7 @@ export default function Visual() {
   const [sel, setSel] = useState(null)
   const [tier, setTier] = useState('common')
   const [group, setGroup] = useGroup('visual')
+  const [showLow, setShowLow] = useShowLow()
   const [query, setQuery] = useState('')
   const [shownCount, setShownCount] = useState({})
   const [sheet, setSheet] = useState(false)
@@ -189,12 +191,20 @@ export default function Visual() {
         setup, minAlt: Number(sky.minAlt) || 0, window: hours }) }
     })
   }, [targets, problem, observer, setup, sky, hours])
+  // The Messier objects that have no place on the list, though they are up.
+  const minAlt = Number(sky.minAlt) || 0
+  const left = useMemo(() => listedNights && leftOut({ nights: listedNights, targets, lat: Number(observer.lat), minAlt,
+    window: hours, listed: new Set(listedNights.flatMap((n) => n.ranked.map((r) => r.name))) }), [listedNights])
+  const withLow = useMemo(() => listedNights && (!showLow || !left.low.length ? listedNights : listedNights.map((n) => ({ ...n,
+    ranked: [...n.ranked, ...rankVisual({ samples: n.samples, targets, sqm: skySqm(sky), setup, minAlt: LOW_ALT, window: hours,
+      entries: left.low }).map((r) => ({ ...r, low: true }))] }))), [listedNights, showLow])
+  const dark = listedNights && anyDark(listedNights, hours)
   // Searched objects outside the list are judged on top, for the same nights.
   const extra = useMemo(() => targets && searchEntries(query, sel, targets), [targets, query, sel])
   const extraKey = extra?.entries.map((e) => e.name).join()
-  const nights = useMemo(() => listedNights && (!extraKey ? listedNights : listedNights.map((n) => ({ ...n,
+  const nights = useMemo(() => withLow && (!extraKey ? withLow : withLow.map((n) => ({ ...n,
     ranked: [...n.ranked, ...rankVisual({ samples: n.samples, targets, sqm: skySqm(sky), setup,
-      minAlt: Number(sky.minAlt) || 0, window: hours, entries: extra.entries })] }))), [listedNights, extraKey])
+      minAlt: Number(sky.minAlt) || 0, window: hours, entries: extra.entries })] }))), [withLow, extraKey])
   // Clouds matter for any hour you look, so this uses the same session times.
   const outlooks = useMemo(() => nights?.map((n) => nightOutlook(cloud, n.date, n.samples.filter((s) => inWindow(s.time, hours)), hours)), [nights, cloud, hours])
   const clear = useMemo(() => outlooks?.map((o) => o?.clear ?? null), [outlooks])
@@ -254,7 +264,10 @@ export default function Visual() {
 
       {(error || problem) && <div className="error">{error || problem}</div>}
       {!targets && !error && <p className="muted">Loading…</p>}
-      {ranked && !ranked.length && <p className="warn">Nothing visible in these hours. Widen the times, add nights or lower the altitude limit.</p>}
+      {dark === false && <p className="warn">{sky.startTime || sky.endTime
+        ? 'It isn’t dark enough for the deep sky in your session hours on these nights. Change the times above, or use dusk to dawn.'
+        : 'The sky doesn’t get dark enough for the deep sky on these nights at your latitude.'}</p>}
+      {dark && ranked && !ranked.length && <p className="warn">Nothing visible in these hours. Widen the times, add nights or lower the altitude limit.</p>}
 
       {ranked && ranked.length > 0 && (<>
         <section className="planet-row" aria-labelledby="planets-hd">
@@ -266,6 +279,8 @@ export default function Visual() {
         <h2 className="deep-hd">Deep sky</h2>
         <TierBar tiers={TIERS} counts={counts} tier={tier} setTier={setTier} group={group} chooseGroup={chooseGroup}
           query={query} setQuery={setQuery} placeholder="Search targets, e.g. Saturn or M13" />
+        <LeftOut left={left} ranked={ranked} group={group} showLow={showLow} setShowLow={setShowLow} minAlt={minAlt}
+          faint="too faint for your telescope and sky" />
         <div className="mission">
           <aside className="gallery">
             {wanted ? (
