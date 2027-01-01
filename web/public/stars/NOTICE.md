@@ -2,13 +2,14 @@
 
 Made by `scripts/build_chart_data.py`.
 
-## Stars (`*.dat`, `names.json`)
+## Stars (`*.dat`, `colour/`, `info/`, `names.json`, `faintnames.json`, `spect.json`)
 
 From **AT-HYG v3.2** by David Nash (astronexus),
 <https://github.com/astronexus/ATHYG-Database>, licensed under
 **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>). Changes:
-stars to magnitude 11 only, positions and magnitudes (and, to magnitude 6.5,
-names) repacked. These files are shared under the same licence. AT-HYG draws on
+stars to magnitude 11 only; positions, magnitudes, B-V colours, distances,
+spectral types, names and HD, HIP and Tycho numbers repacked and rounded. These
+files are shared under the same licence. AT-HYG draws on
 Tycho-2, Hipparcos (Credit: ESA), Gaia DR3 (Credit: ESA/Gaia/DPAC) and others.
 
 ## Constellations and Milky Way (`constellations.json`, `milkyway.json`)
