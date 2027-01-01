@@ -1,5 +1,7 @@
 // Mouse, trackpad and touch for the Sky Explorer: drag to look around, wheel or
-// pinch to zoom. get() gives {view, size}; set(view) takes the new view.
+// pinch to zoom, click or tap to choose. get() gives {view, size}; set(view) takes
+// the new view. Also told, if given: tap(x, y), hover(x, y) with a mouse,
+// leave() when it goes off the chart, and drag() when a drag begins.
 import { camera, fromScreen, keepUnder, MIN_WIDTH, widestView, zoomAt } from './skyView.js'
 
 // A press becomes a drag after this many pixels, so that a click stays a click.
@@ -8,8 +10,9 @@ const DRAG = 4
 const WHEEL = 0.0016, PINCH = 0.01
 const EASE = 60 // milliseconds: a wheel step settles in about 0.2 s
 
-export function attachInput(canvas, { get, set }) {
+export function attachInput(canvas, { get, set, tap, hover, leave, drag: dragging }) {
   const pointers = new Map()
+  let several = false // more than one finger since the first went down
   let drag = null // {held, x, y, moving}
   let pinch = null // {held, distance, width}
   let gesture = null // Safari's trackpad pinch: {x, y, width}
@@ -72,11 +75,15 @@ export function attachInput(canvas, { get, set }) {
     if (e.button > 0) return
     stopEase()
     try { canvas.setPointerCapture(e.pointerId) } catch { /* already gone */ }
+    several = pointers.size > 0
     pointers.set(e.pointerId, at(e))
     takeHold(false)
   }
   function move(e) {
-    if (!pointers.has(e.pointerId)) return
+    if (!pointers.has(e.pointerId)) {
+      if (!pointers.size && e.pointerType !== 'touch') hover?.(...at(e))
+      return
+    }
     pointers.set(e.pointerId, at(e))
     const { view, size } = get()
     if (pinch) {
@@ -84,15 +91,24 @@ export function attachInput(canvas, { get, set }) {
       set(keepUnder({ ...view, width: within((pinch.width * pinch.distance) / m.distance) }, size, pinch.held, m.x, m.y))
     } else if (drag) {
       const [x, y] = pointers.get(e.pointerId)
-      if (!drag.moving && Math.hypot(x - drag.x, y - drag.y) < DRAG) return
-      drag.moving = true
+      if (!drag.moving) {
+        if (Math.hypot(x - drag.x, y - drag.y) < DRAG) return
+        drag.moving = true
+        dragging?.()
+      }
       canvas.classList.add('dragging')
       set(keepUnder(view, size, drag.held, x, y))
     }
   }
   function up(e) {
+    // A press lifted again without moving is a click or a tap.
+    const tapped = e.type === 'pointerup' && pointers.size === 1 && pointers.has(e.pointerId) && drag && !drag.moving && !several
     if (pointers.delete(e.pointerId)) takeHold(true)
     if (!pointers.size) canvas.classList.remove('dragging')
+    if (tapped) tap?.(...at(e))
+  }
+  function out(e) {
+    if (e.pointerType !== 'touch') leave?.()
   }
 
   function wheel(e) {
@@ -123,7 +139,7 @@ export function attachInput(canvas, { get, set }) {
     gesture = null
   }
 
-  const listeners = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up],
+  const listeners = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['pointerleave', out],
     ['wheel', wheel], ['gesturestart', gestureStart], ['gesturechange', gestureChange], ['gestureend', gestureEnd]]
   listeners.forEach(([name, handler]) => canvas.addEventListener(name, handler, { passive: false }))
 

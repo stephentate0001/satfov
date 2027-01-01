@@ -795,7 +795,18 @@ table.eyepieces tr.best td { font-weight: 700; color: var(--accent); }
 
 /* === Sky Explorer === */
 .sky-page { max-width: 1600px; margin: 0 auto; padding: 16px 24px 32px; }
-.sky-page .astro-hd { margin-bottom: 10px; }
+.sky-page .astro-hd { align-items: center; margin-bottom: 10px; }
+.sky-find { display: flex; gap: 6px; margin-left: auto; }
+.sky-goto { width: 280px; }
+.sky-goto input, .sky-show > button { height: 36px; border: 1px solid var(--axis); border-radius: 8px;
+  background: var(--surface-1); color: var(--text-primary); padding: 0 10px; font-size: 13px; }
+.sky-goto input { width: 100%; -webkit-appearance: none; appearance: none; }
+.sky-goto ul { z-index: 20; max-height: 330px; }
+.sky-show { position: relative; }
+.sky-show > button { cursor: pointer; }
+.sky-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; padding: 5px 0; white-space: nowrap;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); }
+.sky-menu label { display: flex; align-items: center; gap: 8px; padding: 7px 14px; font-size: 13px; cursor: pointer; }
 .sky-page a { color: var(--accent); }
 .sky-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; font-size: 13px; }
 .sky-group { display: flex; gap: 6px; }
@@ -814,11 +825,29 @@ table.eyepieces tr.best td { font-weight: 700; color: var(--accent); }
 .sky-bar button.primary, .sky-bar button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .sky-bar button.primary { padding: 0; font-size: 13px; }
 .sky-play { width: 84px; }
-.sky-view { position: relative; height: calc(100vh - 240px); min-height: 380px; overflow: hidden;
+.sky-view { position: relative; height: calc(100vh - 250px); min-height: 380px; overflow: hidden;
   border: 1px solid var(--border); border-radius: 12px; background: #070a16; }
 .sky-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab;
   -webkit-user-select: none; user-select: none; }
+.sky-view canvas.pointing { cursor: pointer; }
 .sky-view canvas.dragging { cursor: grabbing; }
+/* The pop-up: dark in either theme, like the chart under it. */
+.sky-card { position: absolute; left: 0; top: 0; z-index: 5; width: 262px; padding: 10px 12px; border: 1px solid #a8813d;
+  border-radius: 10px; background: rgba(16, 19, 36, 0.95); color: #e4dfd8; font-size: 12.5px; line-height: 1.35;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); pointer-events: none; }
+.sky-card.pinned { pointer-events: auto; }
+.sky-card-head { display: flex; align-items: flex-start; gap: 8px; }
+.sky-card-head strong { flex: 1; font-size: 14px; color: #f6eeda; }
+.sky-card-close { width: 30px; height: 30px; margin: -6px -8px 0 0; border: 0; border-radius: 6px; background: none;
+  color: #c9c4b8; font-size: 22px; line-height: 1; cursor: pointer; }
+.sky-card-kind { margin: 1px 0 6px; color: #a5a2b4; }
+.sky-card dl { margin: 0; }
+.sky-card dl div { display: flex; gap: 8px; padding: 2px 0; }
+.sky-card dt { flex: none; width: 82px; color: #a5a2b4; }
+.sky-card dd { flex: 1; min-width: 0; margin: 0; font-variant-numeric: tabular-nums; }
+.sky-card-follow { width: 100%; height: 36px; margin-top: 8px; border: 1px solid #a8813d; border-radius: 8px;
+  background: transparent; color: #f0d9a8; font-weight: 600; cursor: pointer; }
+.sky-card-follow.on { background: #d4a24e; color: #14100a; }
 /* Over the chart, which is dark in either theme. */
 .sky-over { position: absolute; top: 10px; display: flex; gap: 6px; }
 .sky-face { left: 10px; }
@@ -838,5 +867,21 @@ table.eyepieces tr.best td { font-weight: 700; color: var(--accent); }
   .sky-bar .seg { width: 100%; }
   .sky-bar .seg button { flex: 1; padding: 0 2px; }
   .sky-status { min-height: 38px; }
+  .sky-find { order: 6; width: 100%; margin-left: 0; }
+  .sky-goto { flex: 1; width: auto; }
+  /* Any smaller and an iPhone zooms the page when the box is tapped. */
+  .sky-goto input { font-size: 16px; }
+  /* A short panel across one end of the chart, so the object stays in sight. */
+  .sky-card { left: 8px; right: 8px; width: auto; max-height: 45%; overflow-y: auto; overscroll-behavior: contain; padding: 7px 10px;
+    font-size: 12px; line-height: 1.3; }
+  .sky-card.pinned .sky-card-head strong { padding-right: 96px; }
+  .sky-card-close { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; margin: 0; }
+  .sky-card-follow { position: absolute; top: 8px; right: 44px; width: auto; height: 32px; margin: 0; padding: 0 12px; }
+  .sky-card-kind { margin-bottom: 5px; }
+  .sky-card dl { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+  .sky-card dl div { gap: 5px; padding: 0; }
+  .sky-card dt { width: auto; }
+  .sky-card[data-end="top"] { top: 8px; }
+  .sky-card[data-end="bottom"] { top: auto; bottom: 8px; }
 }
 

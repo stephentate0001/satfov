@@ -184,3 +184,143 @@ def test_while_tiles_load_the_bright_stars_stay():
 def test_the_middle_file_holds_every_star_to_eight():
     got = _run(dict(mid=True))
     assert got["mid"] == got["below"] > 45000 and got["faintest"] == pytest.approx(8, abs=1e-6)
+
+
+def _ms(*when):
+    return datetime(*when, tzinfo=timezone.utc).timestamp() * 1000
+
+
+def _bodies(where, ms):
+    return {b["name"]: b for b in _run(dict(bodies=[dict(where=where, ms=ms)]))[0]}
+
+
+# Dated events whose geometry is on record.
+def test_the_moon_covers_the_sun_at_the_2017_eclipse():
+    # Greatest eclipse, near Hopkinsville, Kentucky.
+    at = _bodies(dict(lat=36.97, lon=-87.67, alt_m=150), _ms(2017, 8, 21, 18, 25, 30))
+    assert _apart(at["Sun"]["at"], at["Moon"]["at"]) < 0.03
+    assert at["Moon"]["radius"] > at["Sun"]["radius"] and at["Moon"]["lit"] < 0.001
+
+
+def test_venus_and_mercury_cross_the_sun():
+    venus = _bodies(dict(lat=21.3, lon=-157.8, alt_m=0), _ms(2012, 6, 6, 1, 30))
+    assert _apart(venus["Sun"]["at"], venus["Venus"]["at"]) < 0.2 and venus["Venus"]["lit"] < 0.01
+    mercury = _bodies(None, _ms(2019, 11, 11, 15, 20))
+    assert _apart(mercury["Sun"]["at"], mercury["Mercury"]["at"]) < 0.05
+
+
+def test_jupiter_meets_saturn_in_2020():
+    at = _bodies(None, _ms(2020, 12, 21, 18))
+    assert 0.08 < _apart(at["Jupiter"]["at"], at["Saturn"]["at"]) < 0.12
+
+
+def test_rising_and_setting_come_in_order():
+    where = dict(lat=45.0, lon=-75.0, alt_m=100)
+    noon, night = _run(dict(riseSet=[dict(where=where, name="Sun", ms=_ms(2027, 1, 1, 17)),
+                                     dict(where=where, name="Sun", ms=_ms(2027, 1, 2, 2))]))
+    assert [label for label, _ in noon] == ["Sets", "Rises"]
+    assert [label for label, _ in night] == ["Rises", "Sets"]
+
+
+WIDTHS = [180, 90, 80, 45, 30, 15, 7, 3.5, 1]
+
+
+def test_deep_sky_objects_come_in_with_zoom():
+    got = _run(dict(objects=WIDTHS))
+    # All of OpenNGC but stars, double stars, novae and "other", plus M40 and M73.
+    assert got["count"] == 12161
+    assert got["messier"] == list(range(1, 111))
+    assert got["lost"] == 0
+    full = got["full"]
+    assert [full[str(w)]["messier"] for w in WIDTHS[2:]] == [110] * 7
+    assert 25 < full["180"]["all"] < 70
+    assert full["1"]["all"] == full["3.5"]["all"] == got["count"]
+    drawn = [full[str(w)]["all"] for w in WIDTHS]
+    assert drawn == sorted(drawn)
+
+
+def test_every_messier_object_has_a_pop_up():
+    cards = _run(dict(objects=[]))["cards"]
+    assert len(cards) == 110
+    by_number = {c["number"]: c for c in cards}
+    for card in cards:
+        assert card["title"].startswith(f"M{card['number']}") and " in X" in card["kind"]
+        assert dict(card["rows"])["Scored by"]
+    assert dict(by_number[31]["rows"])["Scored by"] == "Imaging and Visual Targets"
+    assert by_number[102]["title"] == "M102 (NGC 5866, Spindle Galaxy)"
+    # M44 has no figure for its brightest star, so Visual Targets cannot score it yet.
+    assert dict(by_number[44]["rows"])["Scored by"] == "Imaging Targets only"
+
+
+# Crowded places: Virgo's galaxies, Sagittarius, Orion, the Large Magellanic Cloud.
+def test_everything_drawn_can_be_clicked_and_described():
+    size = dict(w=1400, h=800)
+    asked = [dict(where=None, ms=_ms(2027, 1, 1), size=size, view=dict(az=360 - ra, alt=dec, width=width))
+             for ra, dec in [(187, 12), (271, -24), (84, -5), (81, -69)] for width in (100, 40, 12, 5, 2)]
+    got = _run(dict(drawn=asked))
+    for view, result in zip(asked, got):
+        assert result["missed"] == 0, view
+        assert len(result["objects"]) <= 200, (view, len(result["objects"]))
+        assert all(card["title"] and card["kind"] for card in result["cards"])
+    assert sum(len(r["objects"]) for r in got) > 500
+
+
+def test_the_sun_moon_and_planets_are_drawn():
+    where = dict(lat=45.0, lon=-75.0, alt_m=100)
+    got = _run(dict(drawn=[dict(where=where, ms=_ms(2027, 1, 2, 2), size=dict(w=1400, h=800),
+                                view=dict(az=180, alt=90, width=250))]))[0]
+    assert {"Jupiter", "Saturn"} <= set(got["bodies"]) and "Sun" not in got["bodies"]
+
+
+def test_the_nearest_wins_after_a_start_by_importance():
+    mark = lambda kind, key, x, y, r, **more: dict(kind=kind, key=key, x=x, y=y, r=r, strength=1, **more)
+    galaxy = mark("object", "galaxy", 400, 300, 120)
+    picks = [
+        # On a planet, a planet; by a bright star, the star before an object.
+        dict(at=[400, 300], stars=[[403, 300, 5]], marks=[mark("body", "Jupiter", 405, 300, 4)]),
+        dict(at=[400, 300], stars=[[404, 300, 1]], marks=[mark("object", "cluster", 400, 300, 6)]),
+        dict(at=[400, 300], stars=[[406, 300, 8]], marks=[mark("object", "cluster", 400, 300, 6)]),
+        # Inside a large symbol: its middle is the object, a star elsewhere on it the star.
+        dict(at=[400, 300], stars=[[403, 300, 9]], marks=[galaxy]),
+        dict(at=[470, 300], stars=[[473, 300, 9]], marks=[galaxy]),
+        dict(at=[470, 300], marks=[galaxy]),
+        dict(at=[600, 300], marks=[galaxy]),
+        # Nothing hidden by the ground, or too faint on screen to see.
+        dict(at=[400, 300], marks=[mark("body", "Moon", 400, 300, 9, hidden=True)]),
+        dict(at=[400, 300], marks=[{**mark("object", "faint", 400, 300, 6), "strength": 0.2}]),
+        dict(at=[400, 300], stars=[[400, 300, 10.9]]),
+    ]
+    assert _run(dict(picks=picks)) == ["Jupiter", "star 1", "cluster", "galaxy", "star 9", "galaxy", None, None, None, None]
+
+
+def test_daylight_hides_the_faint_things():
+    light = _run(dict(light=[30, 0, -3, -6, -12, -18, -40]))
+    caps = [s["cap"] for s in light]
+    assert caps == sorted(caps) and caps[0] == -1 and caps[-1] == 11
+    assert [s["dark"] for s in light][:2] == [0, 0] and light[-1]["dark"] == 1
+    assert light[-1]["colour"] == "rgb(7, 10, 22)"
+
+
+def test_which_names_show_at_each_zoom():
+    vega = dict(mag=0.0, proper="Vega", bayer="α", flam="3")
+    faint = dict(mag=5.5, proper="", bayer="", flam="17")
+    asked = [[vega, w] for w in (180, 60, 30, 5)] + [[faint, w] for w in (60, 30, 15, 5)]
+    assert _run(dict(starNames=asked)) == ["Vega"] * 4 + ["", "", "", "17"]
+    m31, other = dict(messier=31, mag=3.4), dict(messier=None, mag=9.0)
+    assert _run(dict(named=[[m31, 60, 1], [m31, 100, 1], [other, 60, 1], [other, 15, 1], [other, 15, 0.6],
+                            [other, 3, 0.6]])) == [True, False, False, True, False, True]
+
+
+def test_star_details_match_their_stars():
+    got = _run(dict(details=["Sirius", "Vega", "Betelgeuse", "Polaris", "Deneb"]))
+    assert got["wrong"] == []
+    sirius, vega, betelgeuse, polaris, deneb = got["found"]
+    # Catalogue numbers and distances (parsecs) as published for these stars.
+    assert (sirius["hd"], sirius["hip"]) == (48915, 32349) and sirius["parsecs"] == pytest.approx(2.64, abs=0.01)
+    assert (vega["hd"], vega["hip"]) == (172167, 91262) and vega["parsecs"] == pytest.approx(7.68, abs=0.05)
+    assert (betelgeuse["hd"], betelgeuse["hip"]) == (39801, 27989) and betelgeuse["spectrum"].startswith("M")
+    assert (polaris["hd"], polaris["hip"]) == (8890, 11767) and deneb["hip"] == 102098
+    assert sirius["spectrum"].startswith("A") and vega["spectrum"].startswith("A0")
+    rows = dict(sirius["card"]["rows"])
+    assert sirius["card"]["title"] == "Sirius" and rows["Distance"] == "8.6 light years"
+    assert dict(betelgeuse["card"]["rows"])["Colour"] in ("Orange", "Red")

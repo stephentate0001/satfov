@@ -1,7 +1,7 @@
 # Sky Explorer: implementation plan
 
-Written 1 January 2027. Phase 1 is built on the `feature/sky-explorer` branch;
-phases 2 to 4 are not started.
+Written 1 January 2027. Phases 1 and 2 are built on the `feature/sky-explorer`
+branch; phases 3 and 4 are not started.
 
 ## In short
 
@@ -232,18 +232,32 @@ try it by hand, with a real trackpad pinch and a real phone.
 
 ### Phase 2: objects and pop-ups (large)
 
-- [ ] 2.1 Move symbols into `chartSymbols.js`. Print one chart before and after to show nothing changed.
-- [ ] 2.2 Deep-sky symbols in night colours, following the zoom rules. Messier objects always count, whatever their type.
-- [ ] 2.3 Planets, the Moon with its phase, and the Sun. Sky colour for twilight and day, with a switch.
-- [ ] 2.4 Milky Way, and remembered switches for each layer.
-- [ ] 2.5 Labels, most important first.
-- [ ] 2.6 `skyPick.js` and its tests.
-- [ ] 2.7 Pop-ups: hover on a Mac, tap on a phone, kept on screen.
-- [ ] 2.8 Build the star colour and detail files. Check Sirius, Vega, Betelgeuse and a random sample against the source, and update the notice.
-- [ ] 2.9 Coloured stars.
-- [ ] 2.10 "Go to" search and "Follow".
+- [x] 2.1 Move symbols into `chartSymbols.js`. Print one chart before and after to show nothing changed.
+- [x] 2.2 Deep-sky symbols in night colours, following the zoom rules. Messier objects always count, whatever their type.
+- [x] 2.3 Planets, the Moon with its phase, and the Sun. Sky colour for twilight and day, with a switch.
+- [x] 2.4 Milky Way, and remembered switches for each layer.
+- [x] 2.5 Labels, most important first.
+- [x] 2.6 `skyPick.js` and its tests.
+- [x] 2.7 Pop-ups: hover on a Mac, tap on a phone, kept on screen.
+- [x] 2.8 Build the star colour and detail files. Check Sirius, Vega, Betelgeuse and a random sample against the source, and update the notice.
+- [x] 2.9 Coloured stars.
+- [x] 2.10 "Go to" search and "Follow".
 
 **Done when:** everything drawn has a correct pop-up.
+
+**Built 1 January 2027**, with the suggested answers below: our own engine, its
+own tab, and every star numbered.
+
+- The tests pass. They cover picking everything drawn, the pop-ups of all 110
+  Messier objects, and the Sun, Moon and planets against dated eclipses, transits
+  and a conjunction.
+- The star detail of 5,006 stars was checked against AT-HYG, with no mismatches.
+  The print charts are unchanged by the symbol move.
+- The new star files are 6.5 MB. Only the colours (0.8 MB) are read as you look
+  around; the numbers are read for the stars you point at.
+- Each star is drawn on its own. Grouping them by colour into shared paths took
+  Chrome from about 20 ms a frame to 70 or more.
+- Still to do by hand: a real trackpad and a real phone.
 
 ### Phase 3: click through to targets (medium)
 

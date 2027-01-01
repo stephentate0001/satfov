@@ -103,7 +103,35 @@ export const loadDoubles = () => json('doubles.json')
 export const loadVariables = () => json('variables.json')
 
 const cells = (name) => cached(name, () => gunzip(`${folder()}${name}.dat`, FAILED))
-export const loadSkyStars = (name, meta) => cached(`sky ${name}`, async () => skyStars(await cells(name), boxOf(name, meta), meta))
+export const loadSkyStars = (name, meta) => cached(`sky ${name}`, async () => {
+  const [bytes, colour] = await Promise.all([cells(name), cells(`colour/${name}`)])
+  return { ...skyStars(bytes, boxOf(name, meta), meta), colour }
+})
+
+// A tile's catalogue numbers, distances and spectral types, its stars in the
+// tile's order. see scripts/build_chart_data.py write_info.
+export function decodeInfo(bytes, meta) {
+  const n = bytes.length / 15
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const three = (at) => bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16)
+  const two = (column, i) => view.getUint16(column * n + 2 * i, true)
+  return (i) => {
+    const code = two(6, i)
+    const tycho = [two(10, i), two(12, i), bytes[14 * n + i]]
+    return {
+      hd: three(3 * i), hip: three(3 * n + 3 * i), spectrum: two(8, i),
+      parsecs: code ? Math.exp((code - meta.distanceZero) / meta.distanceScale) : 0,
+      tycho: tycho[0] ? tycho.join('-') : '',
+    }
+  }
+}
+
+// The B−V colour of a star, or null where the catalogue has none.
+export const colourOf = (byte, meta) => (byte === 255 || byte === undefined ? null : meta.colourZero + byte * meta.colourStep)
+
+export const loadInfo = (name, meta) => cached(`info ${name}`, async () => decodeInfo(await cells(`info/${name}`), meta))
+export const loadSpectra = () => json('spect.json')
+export const loadFaintNames = () => json('faintnames.json')
 
 export async function loadStars(ra, dec, radius, limit) {
   const meta = await json('meta.json')

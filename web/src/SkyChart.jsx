@@ -4,34 +4,13 @@ import { overlaps, placeLabels, textWidth } from './chartLabels'
 import { along, constellationAt, formatDec, formatRa, frameCorners, gridSteps, projector, skyRegion, unblended } from './chartProjection'
 import { compass, horizonLine } from './chartSky'
 import { FRAME_WIDTH } from './chartSpecs'
+import { greek, INK, LEGEND, SYMBOLS } from './chartSymbols'
 import { separationDeg } from './planner'
 
 export const PAGE = { width: 195.9, height: 259.4 } // Letter less 10 mm margins
 const TOP = 23
 const TELRAD = [0.5, 2, 4]
-const INK = '#111', GREY = '#666'
-
-const GREEK = { Alp: 'α', Bet: 'β', Gam: 'γ', Del: 'δ', Eps: 'ε', Zet: 'ζ', Eta: 'η', The: 'θ', Iot: 'ι', Kap: 'κ',
-  Lam: 'λ', Mu: 'μ', Nu: 'ν', Xi: 'ξ', Omi: 'ο', Pi: 'π', Rho: 'ρ', Sig: 'σ', Tau: 'τ', Ups: 'υ', Phi: 'φ',
-  Chi: 'χ', Psi: 'ψ', Ome: 'ω' }
-const greek = (bayer) => {
-  const [letter, number] = bayer.split('-')
-  return (GREEK[letter] || letter) + (number ? '¹²³⁴⁵⁶⁷⁸⁹'[number - 1] || number : '')
-}
-
-// Deep-sky symbols: [shape, fill, outline].
-const NEBULA = ['square', '#d6efc4', '#2f6b17']
-const GALAXY = ['ellipse', '#c4def5', '#1b5e96']
-const SYMBOLS = {
-  galaxy: GALAXY, 'galaxy pair': GALAXY, 'galaxy triplet': GALAXY, 'galaxy group': GALAXY,
-  'open cluster': ['open', '#fdf0a6', '#7a6000'], 'stellar association': ['open', '#fdf0a6', '#7a6000'],
-  'globular cluster': ['globular', '#ffcb80', '#8a4b00'], 'planetary nebula': ['planetary', '#d6efc4', '#2f6b17'],
-  'cluster + nebula': ['cluster', '#d6efc4', '#2f6b17'], 'HII region': NEBULA, 'emission nebula': NEBULA,
-  'reflection nebula': NEBULA, 'supernova remnant': NEBULA, nebula: NEBULA, 'dark nebula': ['dark', 'none', '#444'],
-  planet: ['planet', INK, INK],
-}
-const LEGEND = { ellipse: 'Galaxy', open: 'Open cluster', globular: 'Globular', planetary: 'Planetary',
-  cluster: 'Cluster + nebula', square: 'Nebula', dark: 'Dark nebula', planet: 'Planet' }
+const GREY = '#666'
 
 // How each chart differs. bright: the magnitude drawn largest.
 const STYLES = {
