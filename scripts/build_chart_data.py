@@ -17,10 +17,14 @@ Sources (run once, when they change):
     python3 scripts/build_chart_data.py athyg_32_reduced_m11.csv.gz d3-celestial/ \
         wdsweb_summ2.txt gcvs.xml
 
+To remake only the star files, which need AT-HYG alone:
+
+    python3 scripts/build_chart_data.py --stars athyg_32_reduced_m11.csv.gz
+
 Writes web/public/stars. Each tile is gzipped and holds, for its n stars sorted
 brightest first: n x-positions and n y-positions (uint16, across the tile) and
-n magnitudes (uint8). web/src/chartData.js reads it. bright.dat is the same for
-the whole sky at once.
+n magnitudes (uint8). web/src/chartData.js reads it. bright.dat and mid.dat are
+the same for the whole sky at once, to magnitude 6 and 8.
 
 Needs only the standard library.
 """
@@ -41,6 +45,7 @@ OUT = Path(__file__).resolve().parents[1] / "web" / "public" / "stars"
 LIMIT = 11.0       # faintest star kept
 NAMED = 6.5        # faintest star whose names are kept
 BRIGHT = 6.0       # stars to here are also in one file, for the wide chart
+MID = 8.0          # and to here in another, for the Sky Explorer's middle zooms
 BAND = 10          # degrees of Dec in a row of tiles
 MAG_ZERO, MAG_STEP = -1.5, 0.05   # a byte covers Sirius (-1.44) to 11.25
 
@@ -90,6 +95,22 @@ def names(stars):
     return [[round(ra, 4), round(dec, 4), mag, r["proper"], r["bayer"], r["flam"], r["con"]]
             for ra, dec, mag, r in stars
             if mag <= NAMED and (r["proper"] or r["bayer"] or r["flam"])]
+
+
+def write_whole_sky(name, stars, limit):
+    write_cells(name, [(mag_byte(mag), round(ra / 360 * 65535), round((dec + 90) / 180 * 65535))
+                       for ra, dec, mag, _ in stars if mag_byte(mag) <= mag_byte(limit)])
+
+
+def write_stars(stars):
+    """The tiles, the whole-sky files and meta.json."""
+    tiles = write_tiles(stars)
+    write_whole_sky("bright", stars, BRIGHT)
+    write_whole_sky("mid", stars, MID)
+    write_json("meta.json", {"band": BAND, "columns": COLUMNS, "tiles": tiles,
+                             "magZero": MAG_ZERO, "magStep": MAG_STEP,
+                             "limit": LIMIT, "bright": BRIGHT, "mid": MID, "stars": len(stars)})
+    return tiles
 
 
 def constellations(folder):
@@ -247,17 +268,12 @@ def write_json(name, data):
 def main(athyg, d3, wds, gcvs):
     OUT.mkdir(parents=True, exist_ok=True)
     stars = list(read_stars(athyg))
-    tiles = write_tiles(stars)
-    write_cells("bright", [(mag_byte(mag), round(ra / 360 * 65535), round((dec + 90) / 180 * 65535))
-                           for ra, dec, mag, _ in stars if mag_byte(mag) <= mag_byte(BRIGHT)])
+    tiles = write_stars(stars)
     write_json("names.json", names(stars))
     write_json("constellations.json", constellations(Path(d3)))
     write_json("milkyway.json", milky_way(Path(d3)))
     write_json("doubles.json", doubles(wds))
     write_json("variables.json", variables(gcvs))
-    write_json("meta.json", {"band": BAND, "columns": COLUMNS, "tiles": tiles,
-                             "magZero": MAG_ZERO, "magStep": MAG_STEP,
-                             "limit": LIMIT, "bright": BRIGHT, "stars": len(stars)})
     licence = (Path(d3) / "LICENSE").read_text("utf-8")
     (OUT / "NOTICE.md").write_text(f"{NOTICE}```\n{licence.strip()}\n```\n", encoding="utf-8")
     size = sum(f.stat().st_size for f in OUT.iterdir())
@@ -265,4 +281,8 @@ def main(athyg, d3, wds, gcvs):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    if sys.argv[1:2] == ["--stars"]:
+        found = list(read_stars(sys.argv[2]))
+        print(f"{len(found)} stars in {len(write_stars(found))} tiles")
+    else:
+        main(*sys.argv[1:])
