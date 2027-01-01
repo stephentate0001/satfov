@@ -52,7 +52,7 @@ export function useSeason(first) {
     let stale = false
     const options = { targets: data.targets, entries: [entry], sqm: skySqm(sky), cameraType: sky.cameraType,
       filters: sky.filters[sky.cameraType], frame, fRatio: frame.f_ratio, minAlt: Number(sky.minAlt) || 0,
-      readNoise: Number(sky.readNoise) || 1.5, maxSub: sky.maxSub, wellE: wellDepth(sky, setup, data.cameras),
+      readNoise: Number(sky.readNoise) || 1.5, maxSub: sky.maxSub, wellE: wellDepth(setup, data.cameras),
       seeingArcsec: Number(setup.seeing_arcsec) || 2, clipMag: sky.clipMag }
     planYear({
       observer: { lat: Number(observer.lat), lon: Number(observer.lon), alt_m: Number(observer.alt_m) || 0 },

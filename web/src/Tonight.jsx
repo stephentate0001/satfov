@@ -170,7 +170,7 @@ export default function Tonight() {
   const options = useMemo(() => (!data || problem ? null : { targets: data.targets, sqm: skySqm(sky), cameraType: sky.cameraType,
     filters: sky.filters[sky.cameraType], frame, fRatio: frame.f_ratio, minAlt: Number(sky.minAlt) || 0,
     readNoise: Number(sky.readNoise) || 1.5, window: hours, extraLines: sky.extraLines, maxSub: sky.maxSub, clipMag: sky.clipMag,
-    wellE: wellDepth(sky, setup, data.cameras), seeingArcsec: Number(setup.seeing_arcsec) || 2 }), [data, problem, frame, sky, setup, hours])
+    wellE: wellDepth(setup, data.cameras), seeingArcsec: Number(setup.seeing_arcsec) || 2 }), [data, problem, frame, sky, setup, hours])
   const listedNights = useMemo(() => {
     if (!options) return null
     const today = day(new Date())

@@ -733,3 +733,46 @@ table.eyepieces tr.best td { font-weight: 700; color: var(--accent); }
   .chart-sheet:not(.skip) ~ .chart-sheet:not(.skip) { break-before: page; }
   .chart-page { width: 188mm; padding: 0; box-shadow: none; }
 }
+
+/* === Setup page === */
+.card-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 12px; }
+.card-title h2 { margin: 0; }
+.card-title a { font-size: 13px; }
+/* One height for every box and drop-down. Safari sizes its own drop-downs and
+   ignores the height, so they are drawn here, arrow and all. */
+.setup label.field input:not([type=checkbox]), .setup label.field select { height: 36px; }
+.setup label.field select {
+  -webkit-appearance: none; appearance: none; padding: 0 22px 0 8px; text-overflow: ellipsis;
+  background: var(--page) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b8998' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 8px center;
+}
+.setup button.primary { height: 36px; padding: 0 16px; font-size: 14px; }
+.setup button.primary:disabled { cursor: default; }
+/* Labels that wrap must not push their boxes out of line. */
+.setup .grid { align-items: end; }
+.setup .grid + .grid { margin-top: 12px; }
+.setup h3 { font-size: 13px; margin: 18px 0 10px; }
+.setup .where { grid-template-columns: repeat(3, minmax(0, 240px)); }
+.setup .imaging { grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 10px; }
+.setup .visual { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.setup .s2 { grid-column: span 2; }
+.setup .s3 { grid-column: span 3; }
+.setup .s4 { grid-column: span 4; }
+.setup .s6 { grid-column: span 6; }
+.setup-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.setup-pair .card { margin-top: 0; }
+@media (max-width: 1279px) { .setup-pair { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) {
+  .setup .imaging { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .setup .imaging .full { grid-column: span 2; }
+}
+@media (max-width: 760px) {
+  /* The long drop-downs take a line each. */
+  .setup .visual .s4 { grid-column: span 6; }
+  .setup .visual .s4 + label { grid-column: span 3; }
+}
+/* A phone has no room for two drop-downs in three columns. */
+@media (max-width: 560px) {
+  .setup .where { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .setup .where > label { grid-column: span 2; }
+  .setup .where > label:nth-child(4), .setup .where > label:nth-child(5) { grid-column: span 3; }
+}

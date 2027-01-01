@@ -37,7 +37,7 @@ export function loadSettings() {
   return {
     observer: { lat: '', lon: '', alt_m: 0, ...shared.observer },
     setup: { ...DEFAULT_SETUP, ...VISUAL_DEFAULTS, ...shared.setup },
-    sky: { cameraType: 'osc', skyKind: 'bortle', bortle: 5, sqm: 20, minAlt: 30, readNoise: 1.5, maxSub: '', wellE: '', clipMag: CLIP_MAG,
+    sky: { cameraType: 'osc', skyKind: 'bortle', bortle: 5, sqm: 20, minAlt: 30, readNoise: 1.5, maxSub: '', clipMag: CLIP_MAG,
       startTime: '', endTime: '', firstNight: '', nights: 7, ...own,
       maxSub: own.maxSub ?? (own.maxBroad || own.maxNarrow || ''), // two boxes until Dec 2026
       filters: { mono: CAMERA_FILTERS.mono, osc: CAMERA_FILTERS.osc, ...own.filters } },
@@ -78,6 +78,5 @@ export function missing({ observer, sky }, frame) {
   return ''
 }
 
-// The user's figure, else the one for the camera's sensor, else null.
-export const wellDepth = (sky, setup, cameras) =>
-  Number(sky.wellE) || usableWell(cameras.find((c) => c.id === setup.camera)?.sensor)
+// The well depth for the camera's sensor, or null when there is no figure for it.
+export const wellDepth = (setup, cameras) => usableWell(cameras.find((c) => c.id === setup.camera)?.sensor)
