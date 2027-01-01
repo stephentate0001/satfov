@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { getTargets } from './api'
 import LogButton from './LogButton'
 import { explainMiss } from './searchMiss'
-import { ActionBar, dayName, FromSky, GalleryTile, LeftOut, Modal, NotRanked, PLANET_COLOUR, SessionNights, TierBar, time, useGroup, useShowLow, useToday } from './Gallery'
+import { ActionBar, dayName, FromSky, GalleryTile, LeftOut, Modal, ModeSwitch, NotRanked, PLANET_COLOUR, SessionNights, TierBar, time, useGroup, useShowLow, useToday } from './Gallery'
 import { combineNights, getCloud, nightDates, nightOutlook } from './nights'
 import { anyDark, askedEntry, inWindow, leftOut, LOW_ALT, missReason, nightFacts, nightSamples, searchEntries, summariseNight } from './planner'
 import { loadSettings, saveSettings, skySqm } from './settings'
 import { AltitudeChart, ScoreGauge, SkyImage } from './TargetGraphics'
-import { addressName, askedFor, chartAddress, rememberPage, targetAddress } from './skyLinks'
+import { addressName, askedFor, chartAddress } from './skyLinks'
 import { GROUPS } from './tonightCatalog'
 import { BODIES, canJudge, missingVisual, PLANET_SUN_DEG, rankVisual, telescope } from './visualPlanner'
 import { planetAt } from './chartSky'
@@ -150,7 +150,7 @@ function Detail({ r, minAlt, closeUp, setCloseUp, nightCount, sessionTitle, sess
   )
 }
 
-export default function Visual({ hash = '' }) {
+export default function Visual({ hash = '', mode = 'visual', onMode }) {
   const [settings, setSettings] = useState(loadSettings)
   const [targets, setTargets] = useState(null)
   const [error, setError] = useState('')
@@ -171,7 +171,6 @@ export default function Visual({ hash = '' }) {
   const today = useToday()
   // What a click in the Sky Explorer asked to see.
   const asked = useMemo(() => askedFor(hash), [hash])
-  useEffect(() => { rememberPage('visual') }, [])
 
   useEffect(() => {
     if (!sheet) return
@@ -304,10 +303,11 @@ export default function Visual({ hash = '' }) {
   return (
     <div className="astro">
       <header className="astro-hd">
-        <h1>Visual Targets</h1>
+        <h1>Targets</h1>
+        <ModeSwitch mode={mode} onMode={onMode} />
         <span className="astro-sum">
           {observer.lat}°, {observer.lon}° · SQM {skySqm(sky)} · {scope.aperture || '?'} mm at {scope.focal || '?'} mm ·{' '}
-          {scope.eyepieces.map((e) => `${e.focal} mm`).join(', ')} · <a href="#/">change</a>
+          {scope.eyepieces.map((e) => `${e.focal} mm`).join(', ')} · <a href="#/setup">change</a>
         </span>
       </header>
 
@@ -315,7 +315,7 @@ export default function Visual({ hash = '' }) {
         outlooks={outlooks} lat={observer.lat} />
 
       <FromSky object={showAsked && (fromSky?.target.label || asked.object)} night={asked.night} today={today}
-        onClear={() => { window.location.hash = '#/visual' }} />
+        onClear={() => { window.location.hash = '#/targets' }} />
       {(error || problem) && <div className="error">{error || problem}</div>}
       {!targets && !error && <p className="muted">Loading…</p>}
       {dark === false && <p className="warn">{sky.startTime || sky.endTime
@@ -356,12 +356,12 @@ export default function Visual({ hash = '' }) {
           <section className={`detail${sheet ? ' sheet' : ''}`}>
             <button className="sheet-back" onClick={() => window.history.back()}>‹ Back to targets</button>
             {miss ? (
-              <NotRanked label={miss.label} kind={miss.kind} page="Visual Targets" night={miss.night} why={miss.why} facts={miss.facts}
+              <NotRanked label={miss.label} kind={miss.kind} page="The eyepiece list" night={miss.night} why={miss.why} facts={miss.facts}
                 onLow={!showLow && left?.low.some((e) => e.name === miss.name) ? () => setShowLow(true) : null}
                 links={miss.at && (
                   <ActionBar>
                     {miss.chart && <a href={chartAddress(miss.name, miss.at, 'night')} target="_blank" rel="noreferrer">Star charts ↗</a>}
-                    {!body && <a href={targetAddress('imaging', miss.name, miss.at)}>Try Imaging Targets</a>}
+                    {!body && <button type="button" onClick={() => onMode?.('imaging')}>Try the camera list</button>}
                   </ActionBar>
                 )} />
             ) : (

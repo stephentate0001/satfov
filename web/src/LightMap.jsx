@@ -127,7 +127,7 @@ export default function LightMap() {
               {' '}{site.ratio < 0.1 ? site.ratio.toFixed(2) : site.ratio.toFixed(1)}× the natural sky</div>
             <div className="muted">{site.lat.toFixed(4)}°, {site.lon.toFixed(4)}°</div>
             <button className="primary" onClick={use}>Use this location</button>
-            {used && <div>Saved to your setup. <a href="#/tonight">See targets →</a></div>}
+            {used && <div>Saved to your setup. <a href="#/targets">See targets →</a></div>}
           </>)}
           {error && <div className="error">{error}</div>}
           <ul className="legend muted">

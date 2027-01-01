@@ -50,7 +50,7 @@ export default function Drive() {
   return (
     <div className="app">
       <header className="top"><h1>Is the drive worth it?</h1></header>
-      <p className="muted">Darker places near you, and what a night there is worth in nights at home. Your location and filters come from <a href="#/">Setup</a>.</p>
+      <p className="muted">Darker places near you, and what a night there is worth in nights at home. Your location and filters come from <a href="#/setup">Setup</a>.</p>
       <section className="card">
         <div className="grid">
           {select('Look within', radius, (v) => setRadius(Number(v)), [50, 100, 150, 250, 400].map((v) => [v, `${v} km`]))}

@@ -4,7 +4,7 @@ export default function SeasonHeader({ title, intro, season, children }) {
   const { name, setName, entry, target, status, problem } = season
   return (<>
     <header className="top"><h1>{title}</h1></header>
-    <p className="muted">{intro} Your location, equipment and filters come from <a href="#/">Setup</a>.</p>
+    <p className="muted">{intro} Your location, equipment and filters come from <a href="#/setup">Setup</a>.</p>
     <section className="card">
       <div className="grid">
         <label className="field" style={{ gridColumn: 'span 2' }}>Target

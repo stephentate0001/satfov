@@ -201,7 +201,7 @@ export default function SkyExplorer() {
     function actionsFor(item, name) {
       if (item.kind === 'star' || item.key === 'Sun') return []
       const page = item.kind === 'body' ? 'visual' : openIn.current // no planets on Imaging Targets
-      const acts = [{ label: `Open in ${targetPage(page).label}`, href: targetAddress(page, name, time), primary: true }]
+      const acts = [{ label: `Open in Targets (${targetPage(page).label})`, href: targetAddress(page, name, time), primary: true }]
       // The Moon needs no chart, and only the planets among the bodies have one.
       if (item.kind === 'object' || PLANETS.includes(name)) acts.push({ label: 'Star charts ↗', href: chartAddress(name, time), blank: true })
       return acts
@@ -599,8 +599,8 @@ export default function SkyExplorer() {
       <header className="astro-hd">
         <h1>Sky Explorer</h1>
         <span className="astro-sum">
-          {where ? <>{where.lat}°, {where.lon}° · <a href="#/">change</a></>
-            : <>Showing north up. <a href="#/">Add your location</a> to see your horizon.</>}
+          {where ? <>{where.lat}°, {where.lon}° · <a href="#/setup">change</a></>
+            : <>Showing north up. <a href="#/setup">Add your location</a> to see your horizon.</>}
         </span>
         <div className="sky-find">
           <GoTo search={(text) => sky.current.search(text)} onPick={(item) => sky.current.goTo(item)} />

@@ -191,7 +191,7 @@ export default function StarCharts({ hash }) {
           </div>
         ))}
         <p className="muted">
-          Finder and telescope type are set on the <a href="#/">Setup</a> tab. In the print window, turn off headers and footers.
+          Finder and telescope type are set on the <a href="#/setup">Setup</a> tab. In the print window, turn off headers and footers.
         </p>
       </>)}
     </div>

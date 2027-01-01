@@ -39,12 +39,12 @@ def _visit(got, page, name):
 def test_an_address_names_the_object_and_the_night_it_was_seen(got):
     a = got["addresses"]
     assert a["messier"] == "M42" and a["plain"] == "NGC7000"
-    assert a["imaging"] == "#/tonight?o=M42&night=2027-01-01"
-    assert a["visual"] == "#/visual?o=Saturn&night=2027-01-01"
+    assert a["imaging"] == "#/targets?mode=imaging&o=M42&night=2027-01-01"
+    assert a["visual"] == "#/targets?mode=visual&o=Saturn&night=2027-01-01"
     # 9am on 2 January still belongs to the night that began on the 1st.
-    assert a["morning"] == "#/visual?o=M42&night=2027-01-01"
+    assert a["morning"] == "#/targets?mode=visual&o=M42&night=2027-01-01"
     # An unknown page, and a moment that was not given.
-    assert a["nowhere"] == "#/visual?o=M42"
+    assert a["nowhere"] == "#/targets?mode=visual&o=M42"
     assert a["chart"] == "#/charts/M42?t=1798855200000"
     assert a["chartNight"] == "#/charts/NGC%207000?night=1798855200000"
     assert a["opens"] == "visual"
@@ -53,12 +53,15 @@ def test_an_address_names_the_object_and_the_night_it_was_seen(got):
 @needs_node
 def test_an_address_is_read_back_and_rubbish_in_it_ignored(got):
     assert got["addresses"]["read"] == [
-        {"object": "M42", "night": "2027-01-01"},
-        {"object": "Saturn", "night": None},
-        {"object": None, "night": "2027-01-01"},
-        {"object": None, "night": None},
-        {"object": "M42", "night": None},
-        {"object": None, "night": None},
+        {"mode": None, "object": "M42", "night": "2027-01-01"},
+        {"mode": None, "object": "Saturn", "night": None},
+        {"mode": None, "object": None, "night": "2027-01-01"},
+        {"mode": None, "object": None, "night": None},
+        {"mode": None, "object": "M42", "night": None},
+        {"mode": None, "object": None, "night": None},
+        {"mode": "imaging", "object": "M42", "night": None},
+        {"mode": "visual", "object": None, "night": None},
+        {"mode": None, "object": None, "night": None},
     ]
 
 

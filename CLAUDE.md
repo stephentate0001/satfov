@@ -63,9 +63,13 @@ cd web && npx vite build --outDir <temp folder> --emptyOutDir    # check a build
 
 ## Code
 
-- Objects for both target pages: `web/src/tonightCatalog.js`. Imaging ranking:
-  `planner.js`. Visual ranking: `visualPlanner.js` and `visualCatalog.js`.
-  Parts both pages share: `Gallery.jsx`.
+- Imaging Targets and Visual Targets are one page, `Targets.jsx`, which picks
+  `Tonight.jsx` or `Visual.jsx` by the "Plan for" switch. The two rankings are
+  untouched by that: objects for both in `web/src/tonightCatalog.js`, imaging
+  ranking in `planner.js`, visual in `visualPlanner.js` and `visualCatalog.js`,
+  parts both share in `Gallery.jsx`. One stored setting, `satfov-target-mode`,
+  drives both that switch and the Sky Explorer's "Opens"; `skyLinks.js` owns it.
+  `#/tonight` and `#/visual` redirect to `#/targets?mode=…`.
 - The tests load the planner and chart modules straight into Node
   (`tests/run_*.mjs`), so whatever those import needs `.js` on relative imports.
   `settings.js` leaves it off and can't be loaded there.
@@ -90,8 +94,10 @@ Don't undo these or propose them again unless the owner raises them.
   enough; Letter paper by default. No "phase 3" (choosing several objects, a
   session sheet, a whole-sky chart).
 - Well depth comes from the camera's sensor. There is no box for it.
-- Target pages: the All / Galaxies / Nebulae / Clusters selector comes before the
-  Common / Less often / Rare tabs, and each page remembers it.
+- Targets: the All / Galaxies / Nebulae / Clusters selector comes before the
+  Common / Less often / Rare tabs, and each way of observing remembers its own.
+- The site opens on a Welcome page listing the tools. The tabs run in flow
+  order, with Worth the drive?, Check my sub and Satellites under "More".
 - Visual Targets: nebula scores count three quarters so galaxies and globulars
   come first; globulars are in Common; the Pleiades count as a cluster; the Moon
   and planets have their own section.
@@ -119,4 +125,3 @@ There are no automated tests of the interface.
   so exposures aren't shortened to protect stars.
 - The Satellites page still says "Aperture (mm, optional)" and hasn't been checked
   for uneven box heights in Safari.
-- The top menu wraps onto a second row at about 900 px.

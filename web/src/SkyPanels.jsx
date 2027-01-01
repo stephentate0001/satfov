@@ -1,7 +1,7 @@
 // The Sky Explorer's panels: the "Go to" search, the "Show" switches and the
 // pop-up about one thing in the sky.
 import { useEffect, useRef, useState } from 'react'
-import { TARGET_PAGES } from './skyLinks'
+import { TARGET_MODES } from './skyLinks'
 
 // search(text) gives [{key, label, note}]; onPick takes the one chosen.
 export function GoTo({ search, onPick }) {
@@ -81,10 +81,10 @@ export function OpensSwitch({ page, onChange }) {
   return (
     <div className="sky-opens">
       <span>Opens</span>
-      <div className="seg" role="group" aria-label="Which page a pop-up opens">
-        {TARGET_PAGES.map(([key, label]) => (
+      <div className="seg" role="group" aria-label="Which way a pop-up opens the targets">
+        {TARGET_MODES.map(([key, label]) => (
           <button key={key} className={page === key ? 'on' : ''} aria-pressed={page === key}
-            onClick={() => onChange(key)}>{label.replace(' Targets', '')}</button>
+            onClick={() => onChange(key)}>{label}</button>
         ))}
       </div>
     </div>

@@ -8,11 +8,11 @@ import LogButton from './LogButton'
 import { explainMiss } from './searchMiss'
 import TrailOverlay from './TrailOverlay'
 import ScoreBreakdown from './ScoreBreakdown'
-import { ActionBar, dayName, FromSky, GalleryTile, LeftOut, Modal, NotRanked, pct, SessionNights, TierBar, time, useGroup, useShowLow, useToday } from './Gallery'
+import { ActionBar, dayName, FromSky, GalleryTile, LeftOut, Modal, ModeSwitch, NotRanked, pct, SessionNights, TierBar, time, useGroup, useShowLow, useToday } from './Gallery'
 import ImagingPlan, { ProjectPlan } from './ImagingPlan'
 import { CLEAR_ENOUGH, projectPlan } from './schedule'
 import { AltitudeChart, ScoreGauge, SkyImage } from './TargetGraphics'
-import { addressName, askedFor, chartAddress, rememberPage, targetAddress } from './skyLinks'
+import { addressName, askedFor, chartAddress } from './skyLinks'
 import { GROUPS } from './tonightCatalog'
 
 const TIERS = [['common', 'Common'], ['less', 'Less often'], ['rare', 'Rare']]
@@ -120,7 +120,7 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
   )
 }
 
-export default function Tonight({ hash = '' }) {
+export default function Tonight({ hash = '', mode = 'imaging', onMode }) {
   const [settings, setSettings] = useState(loadSettings)
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
@@ -141,7 +141,6 @@ export default function Tonight({ hash = '' }) {
   const today = useToday()
   // What a click in the Sky Explorer asked to see.
   const asked = useMemo(() => askedFor(hash), [hash])
-  useEffect(() => { rememberPage('imaging') }, [])
   useEffect(() => {
     if (!sheet) return
     const close = () => setSheet(false)
@@ -285,7 +284,8 @@ export default function Tonight({ hash = '' }) {
   return (
     <div className="astro">
       <header className="astro-hd">
-        <h1>Imaging Targets</h1>
+        <h1>Targets</h1>
+        <ModeSwitch mode={mode} onMode={onMode} />
         <span className="astro-sum">
           {observer.lat}°, {observer.lon}° · SQM {skySqm(sky)} ·{' '}
           {setup.camera === '__custom__' ? 'Custom' : setup.camera} at {setup.focal_mm} mm
@@ -296,7 +296,7 @@ export default function Tonight({ hash = '' }) {
         outlooks={outlooks} lat={observer.lat} />
 
       <FromSky object={showAsked && (fromSky?.target.label || asked.object)} night={asked.night} today={today}
-        onClear={() => { window.location.hash = '#/tonight' }} />
+        onClear={() => { window.location.hash = '#/targets' }} />
       {cloudError && <p className="muted">{cloudError}</p>}
       {(error || problem) && <div className="error">{error || problem}</div>}
       {!data && !error && <p className="muted">Loading…</p>}
@@ -335,12 +335,12 @@ export default function Tonight({ hash = '' }) {
           <section className={`detail${sheet ? ' sheet' : ''}`}>
             <button className="sheet-back" onClick={() => window.history.back()}>‹ Back to targets</button>
             {miss ? (
-              <NotRanked label={miss.label} kind={miss.kind} page="Imaging Targets" night={miss.night} why={miss.why} facts={miss.facts}
+              <NotRanked label={miss.label} kind={miss.kind} page="The camera list" night={miss.night} why={miss.why} facts={miss.facts}
                 onLow={!showLow && left?.low.some((e) => e.name === miss.name) ? () => setShowLow(true) : null}
                 links={miss.at && (
                   <ActionBar>
                     <a href={chartAddress(miss.name, miss.at, 'night')} target="_blank" rel="noreferrer">Star charts ↗</a>
-                    <a href={targetAddress('visual', miss.name, miss.at)}>Try Visual Targets</a>
+                    <button type="button" onClick={() => onMode?.('visual')}>Try the eyepiece list</button>
                   </ActionBar>
                 )} />
             ) : (

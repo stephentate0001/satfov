@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { observingDay } from './nights'
 import { MoonPhase, skyImageUrl } from './TargetGraphics'
+import { TARGET_MODES } from './skyLinks'
 import { groupOf, GROUPS } from './tonightCatalog'
 
 // The report and its Markdown reader are only fetched when asked for.
@@ -34,6 +35,22 @@ export function useToday() {
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', look) }
   }, [])
   return today
+}
+
+// The one switch between the two ways of observing. It sits in the page header,
+// and the Sky Explorer's "Opens" switch is the same setting.
+export function ModeSwitch({ mode, onMode }) {
+  return (
+    <div className="mode-switch">
+      <span className="mode-label">Plan for</span>
+      <div className="seg" role="group" aria-label="Plan for">
+        {TARGET_MODES.map(([key, label]) => (
+          <button key={key} type="button" className={key === mode ? 'on' : ''}
+            aria-pressed={key === mode} onClick={() => onMode(key)}>{label}</button>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 // A note that the page is showing what a click in the Sky Explorer asked for.

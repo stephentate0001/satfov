@@ -194,8 +194,9 @@ export default function Setup() {
         </div>
       </section>
 
-      <div className="row" style={{ marginTop: 20 }}>
-        <a className={`primary-link${problem ? ' off' : ''}`} href={problem ? undefined : '#/tonight'}>Show my targets →</a>
+      <div className="setup-go">
+        <a className={`primary-link${problem ? ' off' : ''}`} href={problem ? undefined : '#/sky'}>Browse the sky →</a>
+        <a className={`primary-link${problem ? ' off' : ''}`} href={problem ? undefined : '#/targets'}>List targets for the night →</a>
       </div>
       {(error || problem) && <div className="error">{error || problem}</div>}
     </div>

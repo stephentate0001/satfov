@@ -8,20 +8,41 @@ location, pointing direction, field of view and time window. See
 web app. Searches a circular field or a camera's rotated rectangular
 frame, from the command line or a React web site.
 
-## Tonight's Targets
+## Getting around
 
-The web page opens on your setup (location, sky brightness as Bortle or SQM,
-camera, focal length, filters), then offers two apps: the satellite counter
-and Tonight's Targets, which ranks deep-sky imaging targets for a chosen
-night, with sky-survey pictures from CDS hips2fits and an estimated imaging
-plan (filter times, sub length and count; see `web/src/schedule.js`). You can
-limit the imaging hours and plan up to 14 nights, with an Open-Meteo cloud
-forecast for each. It runs only in the
-browser. Its object list and
-popularity tiers are in `web/src/tonightCatalog.js`, and the scoring, which
-uses rules of thumb, is in `web/src/planner.js`.
+The site opens on a **Welcome** page describing each tool, with the way on from
+wherever you left off. The tabs follow the order you would use them:
 
-Both target pages carry all 110 Messier objects, so each turns up in its season.
+| Tab | For |
+| --- | --- |
+| Setup | Where you observe from, and what with. Everything else reads it. |
+| Map | Sky brightness anywhere, from the light pollution atlas. |
+| Sky Explorer | Look at the sky itself, at any date and time. |
+| Targets | What to point at, ranked for your nights. |
+| Star charts | Printable charts for finding it by hand. |
+| Target calendar | How much of a target each month usually gets done. |
+| More ▾ | Worth the drive?, Check my sub, Satellites. |
+
+## Targets
+
+One page, two ways of observing, chosen by the **Plan for** switch in its
+header and remembered between visits:
+
+- **Imaging** ranks deep-sky targets for a camera, with sky-survey pictures from
+  CDS hips2fits and an estimated imaging plan (filter times, sub length and
+  count; see `web/src/schedule.js`). Its scoring, which uses rules of thumb, is
+  in `web/src/planner.js`.
+- **Visual** ranks them for an eyepiece, and adds the Moon and planets. Its
+  scoring is in `web/src/visualPlanner.js`.
+
+Both share the object list and popularity tiers in `web/src/tonightCatalog.js`,
+the page around them (`web/src/Gallery.jsx`) and the night strip: you can limit
+the hours and plan up to 14 nights, with an Open-Meteo cloud forecast for each.
+Each way of observing remembers its own All / Galaxies / Nebulae / Clusters
+choice. It all runs only in the browser. The older `#/tonight` and `#/visual`
+addresses still work and open the right one.
+
+Both carry all 110 Messier objects, so each turns up in its season.
 Any that are up on your dates but have no place on the list are named above it:
 those too low from your latitude for your altitude limit, which you can choose
 to include, and those too faint for your equipment.
@@ -44,8 +65,8 @@ See `web/src/season.js` and `web/src/darkSpots.js`.
 
 ## Star charts
 
-Printable charts for finding an object by hand. Press **Star charts** on either
-target page, or search on the Star charts tab. Each object gets three charts, one
+Printable charts for finding an object by hand. Press **Star charts** on a target, in a
+Sky Explorer pop-up, or search on the Star charts tab. Each object gets three charts, one
 tab on screen and one page in print:
 
 | Chart | Across | Stars to magnitude | Which way up |
@@ -94,10 +115,11 @@ at any time from 1900 to 2100, worked out in the browser.
   does not record your location. Without one there is no horizon.
 
 - Click or tap a deep-sky object, planet or the Moon and the pop-up offers
-  **Open in Visual Targets** (or Imaging Targets, whichever **Opens** is set to)
-  and **Star charts**, which prints the charts for the time you are looking at.
-- Opening a target page that way plans that one night and arrives with the
-  object chosen. If the page cannot plan it — too low, too faint, up only in
+  **Open in Targets** and **Star charts**, which prints the charts for the time
+  you are looking at. The **Opens** switch picks which way the target page
+  opens, and is the same setting as its own **Plan for** switch.
+- Opening the Targets page that way plans that one night and arrives with the
+  object chosen. If it cannot plan it — too low, too faint, up only in
   daylight — it says which, and how high the object does get that night.
   **Back to tonight** returns to your usual list, and the browser's Back button
   returns to the same view of the sky.
@@ -365,7 +387,7 @@ Background map: OpenStreetMap. Place search and elevation: Open-Meteo.
 
 ## Visual targets
 
-The Visual Targets tab ranks objects for looking through a telescope. The eye's
+The Targets tab, set to Visual, ranks objects for looking through a telescope. The eye's
 detection threshold follows A. Crumey, "Human contrast threshold and
 astronomical visibility", MNRAS 442, 2600 (2014), arXiv:1405.4209. Nebula
 surface brightness, cluster star magnitudes, filter gains and how rewarding each

@@ -52,8 +52,9 @@ if (body.addresses) {
     chart: chartAddress('M42', 1798855200000),
     chartNight: chartAddress('NGC 7000', 1798855200000, 'night'),
     opens: opensPage(), // no storage in Node: the steady default
-    read: ['#/tonight?o=M42&night=2027-01-01', '#/visual?o=Saturn', '#/tonight?night=2027-01-01',
-      '#/tonight', '#/tonight?o=M42&night=rubbish', '#/tonight?o=%20%20&night=2027-13-45'].map(askedFor),
+    read: ['#/targets?o=M42&night=2027-01-01', '#/targets?o=Saturn', '#/targets?night=2027-01-01',
+      '#/targets', '#/targets?o=M42&night=rubbish', '#/targets?o=%20%20&night=2027-13-45',
+      '#/targets?mode=imaging&o=M42', '#/targets?mode=visual', '#/targets?mode=nonsense'].map(askedFor),
   }
 }
 

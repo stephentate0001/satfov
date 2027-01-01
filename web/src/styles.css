@@ -620,6 +620,43 @@ label.field { min-width: 0; }
   border-bottom: 2px solid transparent; }
 .tabs a[aria-current] { color: var(--accent); border-bottom-color: var(--accent); }
 .tabs > span { flex: 1; }
+/* === Tab bar overflow ============================================== */
+.tab-more { position: relative; display: flex; align-self: stretch; }
+.tab-more > button { height: 100%; padding: 12px 14px; font-size: 14px; font-weight: 600; background: none; border: 0;
+  border-bottom: 2px solid transparent; color: var(--text-secondary); cursor: pointer; font-family: inherit; }
+.tab-more > button[aria-current] { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-menu { position: absolute; left: 0; top: 100%; z-index: 20; min-width: 180px; padding: 5px 0;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 0 0 8px 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); }
+.tab-menu a { display: block; padding: 9px 14px; border-bottom: 0; white-space: nowrap; }
+.tab-menu a[aria-current] { border-bottom: 0; }
+
+/* === Welcome ======================================================= */
+.welcome h1 { margin: 0 0 8px; }
+.welcome .lede { max-width: 62ch; color: var(--text-secondary); margin: 0 0 24px; }
+.welcome .start { padding: 16px 18px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface-1); margin-bottom: 28px; }
+.welcome .start h2 { margin: 0 0 6px; font-size: 16px; }
+.welcome .start p { margin: 0 0 10px; }
+.welcome .start .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; }
+.welcome > h2 { font-size: 15px; margin: 0 0 12px; }
+.tool-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.tool { display: block; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface-1); text-decoration: none; color: inherit; }
+.tool:hover { border-color: var(--accent); }
+.tool h3 { margin: 0 0 6px; font-size: 15px; color: var(--accent); }
+.tool p { margin: 0; font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+
+/* The two ways on from the setup page. */
+.setup-go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+
+/* The switch between a camera and an eyepiece, in the targets header. */
+.mode-switch { display: flex; align-items: center; gap: 8px; }
+.mode-label { font-size: 12px; color: var(--text-secondary); }
+.mode-switch .seg { height: 32px; border-color: var(--axis); }
+.mode-switch .seg button { font-size: 13px; font-weight: 600; color: var(--text-secondary); font-family: inherit; }
+.mode-switch .seg button.on { color: var(--on-accent); }
+
 .primary-link { display: inline-block; background: var(--accent); color: var(--on-accent); border-radius: 8px;
   padding: 11px 20px; font-weight: 600; text-decoration: none; }
 .card a.primary-link { color: var(--on-accent); }
