@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { day } from './nights'
 import { MoonPhase, skyImageUrl } from './TargetGraphics'
+import { GROUPS } from './tonightCatalog'
 
 // The report and its Markdown reader are only fetched when asked for.
 const Report = lazy(() => import('./Report'))
@@ -12,10 +13,26 @@ export const dayName = (date) => new Date(`${date}T12:00:00`).toLocaleDateString
 export const pct = (share) => `${Math.round(share * 100)}%`
 export const time = (d) => (d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '–')
 
-// The row above the gallery and detail: tier tabs on the left, search on the right.
-export function TierBar({ tiers, counts, tier, setTier, query, setQuery, placeholder }) {
+// The kind of object a page is narrowed to, remembered between visits.
+export function useGroup(page) {
+  const key = `satfov-group-${page}`
+  const [group, setGroup] = useState(() => {
+    const saved = localStorage.getItem(key)
+    return GROUPS.some(([g]) => g === saved) ? saved : 'all'
+  })
+  return [group, (next) => { localStorage.setItem(key, next); setGroup(next) }]
+}
+
+// The row above the gallery and detail: kind of object, tier tabs, search.
+export function TierBar({ tiers, counts, tier, setTier, group, chooseGroup, query, setQuery, placeholder }) {
   return (
     <div className="tier-bar">
+      <div className="seg group-seg" role="group" aria-label="Kind of object">
+        {GROUPS.map(([key, title]) => (
+          <button key={key} className={group === key ? 'on' : ''} aria-pressed={group === key}
+            onClick={() => chooseGroup(key)}>{title}</button>
+        ))}
+      </div>
       <div className="tier-tabs" role="tablist">
         {tiers.map(([key, title]) => (
           <button key={key} role="tab" aria-selected={!query && tier === key} onClick={() => { setTier(key); setQuery('') }}>
@@ -25,6 +42,16 @@ export function TierBar({ tiers, counts, tier, setTier, query, setQuery, placeho
       </div>
       <input id="target-search" className="search" type="search" value={query} placeholder={placeholder}
         aria-label="Search targets" onChange={(e) => setQuery(e.target.value)} />
+    </div>
+  )
+}
+
+// What can be done with the chosen target, with anything one of them opens below.
+export function ActionBar({ children, panel }) {
+  return (
+    <div className="actions">
+      <div className="seg action-seg" role="group" aria-label="For this target">{children}</div>
+      {panel}
     </div>
   )
 }

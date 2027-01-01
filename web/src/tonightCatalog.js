@@ -7,6 +7,11 @@
 
 const rows = (tier, list) => list.map(([name, kind, lines = [0, 0, 0], size]) => ({ name, tier, kind, lines, size }))
 
+// What the targets pages can be narrowed to.
+export const GROUPS = [['all', 'All'], ['galaxy', 'Galaxies'], ['nebula', 'Nebulae'], ['cluster', 'Clusters']]
+export const groupOf = (kind) =>
+  (kind === 'galaxy' ? 'galaxy' : kind === 'globular' || kind === 'open' ? 'cluster' : 'nebula')
+
 export const CATALOG = [
   ...rows('common', [
     ['M31', 'galaxy', , 178], ['M42', 'emission', [3, 3, 2], 85], ['M45', 'reflection', , 110], ['M33', 'galaxy'],

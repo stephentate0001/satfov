@@ -490,23 +490,6 @@ input[type=checkbox] { accent-color: var(--accent); }
 }
 .detail-alt .alt-chart { height: 80px; }
 
-.sat-btn {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--accent);
-  border-radius: 8px;
-  padding: 10px 16px;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  transition: background 0.15s, border-color 0.15s;
-  text-align: center;
-}
-.sat-btn:hover {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-
 .astro-ft {
   color: var(--text-secondary);
   font-size: 11px;
@@ -598,6 +581,21 @@ label.field { min-width: 0; }
 .more { display: flex; gap: 16px; justify-content: center; margin-top: 8px; }
 .more button { background: none; border: 0; color: var(--accent); cursor: pointer; font-size: 13px; padding: 4px; }
 
+/* What you can do with the chosen target. */
+.actions { display: flex; flex-direction: column; gap: 10px; }
+.action-seg { align-self: flex-start; max-width: 100%; }
+.action-seg > button, .action-seg > a, .action-seg > span { display: flex; align-items: center; justify-content: center;
+  min-height: 36px; padding: 4px 16px; border: 0; background: transparent; cursor: pointer; font-size: 13px;
+  font-weight: 600; text-align: center; text-decoration: none; color: var(--accent); }
+.action-seg > * + * { border-left: 1px solid var(--border); }
+.action-seg > button:hover, .action-seg > a:hover { background: var(--accent-soft); }
+.action-seg > button[aria-expanded="true"] { background: var(--accent); color: var(--on-accent); }
+.action-seg > button:disabled, .action-seg > span.off { opacity: 0.45; cursor: default; background: transparent; }
+@media (max-width: 760px) {
+  .action-seg { align-self: stretch; }
+  .action-seg > button, .action-seg > a, .action-seg > span { flex: 1; padding: 4px; line-height: 1.25; }
+}
+
 .trails { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .trails p { margin: 0; }
 
@@ -648,14 +646,21 @@ label.field { min-width: 0; }
 }
 
 /* Tier tabs on the left, search on the right. */
-.tier-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px;
+.tier-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px;
   border-bottom: 1px solid var(--border); }
 .tier-tabs { display: flex; }
 .tier-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 10px 14px;
   cursor: pointer; font-weight: 600; font-size: 14px; color: var(--text-secondary); }
 .tier-tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
 .tier-tabs em { font-style: normal; font-weight: 400; font-size: 12px; margin-left: 6px; opacity: 0.7; }
-.tier-bar .search { width: 320px; max-width: 100%; margin: 0 0 6px auto; }
+.tier-bar .search { flex: 1 1 200px; max-width: 320px; margin: 0 0 6px auto; }
+.group-seg { height: 36px; margin: 0 0 6px; }
+.group-seg button { font-size: 13px; color: var(--text-secondary); }
+
+/* The Moon and planets, apart from the deep-sky lists. */
+.planet-row h2, .deep-hd { font-size: 15px; margin: 18px 0 8px; }
+.planet-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; max-width: 748px; }
+.deep-hd + .tier-bar { margin-top: 0; }
 
 .modal-back { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
   padding: 16px; background: rgba(0, 0, 0, 0.6); }
@@ -684,7 +689,12 @@ label.field { min-width: 0; }
   .tabs a { padding: 8px 5px; font-size: 12px; line-height: 1.2; text-align: center; }
   .tier-tabs { flex: 1; }
   .tier-tabs button { flex: 1; padding: 10px 4px; }
-  .tier-bar .search { width: 100%; }
+  .tier-bar .search { flex-basis: 100%; max-width: 100%; margin-left: 0; }
+  .group-seg { width: 100%; margin: 6px 0 0; }
+  .group-seg button { flex: 1; padding: 6px 4px; }
+  .planet-tiles { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+  .planet-tiles .gtile-info { padding: 5px 4px; gap: 2px; }
+  .planet-tiles .gtile-score { padding: 0; background: none; }
 }
 
 /* === Visual targets ================================================ */
@@ -705,7 +715,6 @@ table.eyepieces tr.best td { font-weight: 700; color: var(--accent); }
 .bars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 6px 10px; align-items: center; font-size: 13px; }
 .bars i { display: block; height: 14px; border-radius: 3px; background: var(--series-1); }
 .net-scale { height: 12px; border-radius: 3px; margin: 10px 0 4px; }
-.log-btn { display: block; text-align: center; text-decoration: none; margin-top: 8px; }
 
 /* === Star charts === */
 .charts { max-width: 900px; margin: 0 auto; padding: 16px 20px 64px; }

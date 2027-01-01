@@ -2,16 +2,17 @@ import { useEffect, useMemo, useState } from 'react'
 import { getCameras, getTargets } from './api'
 import { combineNights, day, getCloud, nightDates, nightOutlook, planNights } from './nights'
 import { FILTERS, rankTargets, searchEntries } from './planner'
-import { frameFor, loadSettings, missing, saveSettings, setTarget, skySqm, wellDepth } from './settings'
+import { frameFor, loadSettings, missing, saveSettings, skySqm, wellDepth } from './settings'
 import Trails, { isLit } from './Trails'
 import LogButton from './LogButton'
 import { explainMiss } from './searchMiss'
 import TrailOverlay from './TrailOverlay'
 import ScoreBreakdown from './ScoreBreakdown'
-import { dayName, GalleryTile, Modal, pct, SessionNights, TierBar, time } from './Gallery'
+import { dayName, GalleryTile, Modal, pct, SessionNights, TierBar, time, useGroup } from './Gallery'
 import ImagingPlan, { ProjectPlan } from './ImagingPlan'
 import { CLEAR_ENOUGH, projectPlan } from './schedule'
 import { AltitudeChart, ScoreGauge, SkyImage } from './TargetGraphics'
+import { GROUPS } from './tonightCatalog'
 
 const TIERS = [['common', 'Common'], ['less', 'Less often'], ['rare', 'Rare']]
 
@@ -26,14 +27,6 @@ const BATCH = 10
 // "NGC 1491" and "ngc1491" should both match.
 const squash = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
 const PHONE = '(max-width: 760px)' // the same width as in styles.css
-const pad = (n) => String(n).padStart(2, '0')
-const localInput = (d) => `${day(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-
-function openInSatfov(r, minAlt) {
-  const end = new Date(Math.min(r.end.getTime(), r.start.getTime() + 7 * 3600000))
-  setTarget({ id: crypto.randomUUID(), name: r.name, start: localInput(r.start), end: localInput(end), angle: '', minEl: minAlt })
-  window.location.hash = '#/satfov'
-}
 
 function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, sessionTitle, sessionClear, project, slot, onExtra, observer, setup, ranked }) {
   const [explain, setExplain] = useState(false)
@@ -41,14 +34,30 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
   const [trails, setTrails] = useState(null) // the last count, kept with what it was for
   const trailKey = session && `${session.name}|${session.start.getTime()}|${session.end.getTime()}`
   const counted = trails?.key === trailKey ? trails : null
+  const [satOpen, setSatOpen] = useState(false)
+  useEffect(() => setSatOpen(false), [trailKey])
   if (!r) return <div className="detail-empty"><p>Select a target from the gallery</p></div>
   return (
     <div className="detail-body" key={r.name}>
+      <Trails key={trailKey} r={session} observer={observer} setup={setup} minAlt={minAlt} done={counted}
+        open={satOpen} onToggle={setSatOpen}
+        onDone={(result) => { setTrails({ ...result, key: trailKey }); setCloseUp(false); setShowTracks(true) }}
+        links={<>
+          <a href={`#/charts/${encodeURIComponent(r.name)}?use=imaging&night=${r.start.getTime()}`} target="_blank" rel="noreferrer">Star charts ↗</a>
+          <LogButton label={r.label} when={r.start} />
+        </>}>
+        {counted && !closeUp && (
+          <label className="weak-line">
+            <input type="checkbox" checked={showTracks} onChange={(e) => setShowTracks(e.target.checked)} />
+            <span>Show the tracks on the picture</span>
+          </label>
+        )}
+      </Trails>
       <div className="detail-top">
       <div className="detail-hero" style={{ '--aspect': closeUp ? 1.5 : frame.width_deg / frame.height_deg }}>
         <div className="sky-wrap">
           <SkyImage r={r} frame={frame} closeUp={closeUp} pixels={1200} />
-          {counted && showTracks && !closeUp && <TrailOverlay crossings={counted.crossings} isLit={isLit} />}
+          {counted && satOpen && showTracks && !closeUp && <TrailOverlay crossings={counted.crossings} isLit={isLit} />}
         </div>
         <div className="detail-bar">
         <div className="seg">
@@ -103,19 +112,8 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
         ))}
         {session?.plan ? <ImagingPlan plan={session.plan} title={sessionTitle} assumedOptics={!frame.f_ratio} />
           : <p className="muted">{sessionTitle}: this target isn't possible in your hours.</p>}
-        {session && <Trails key={trailKey} r={session} observer={observer} setup={setup} minAlt={minAlt} done={counted}
-          onDone={(result) => { setTrails({ ...result, key: trailKey }); setCloseUp(false); setShowTracks(true) }} />}
-        {counted && !closeUp && (
-          <label className="weak-line">
-            <input type="checkbox" checked={showTracks} onChange={(e) => setShowTracks(e.target.checked)} />
-            <span>Show the tracks on the picture</span>
-          </label>
-        )}
         <ProjectPlan project={project} slot={slot} dayName={dayName} />
       </div>
-      <button className="sat-btn" onClick={() => openInSatfov(r, minAlt)}>Check satellite trails →</button>
-      <a className="sat-btn log-btn" href={`#/charts/${encodeURIComponent(r.name)}?use=imaging&night=${r.start.getTime()}`} target="_blank" rel="noreferrer">Star charts →</a>
-      <LogButton label={r.label} when={r.start} />
     </div>
   )
 }
@@ -130,6 +128,7 @@ export default function Tonight() {
   const [cloudError, setCloudError] = useState('')
   const [sel, setSel] = useState(null)
   const [tier, setTier] = useState('common')
+  const [group, setGroup] = useGroup('imaging')
   const [sheet, setSheet] = useState(false)
   const [shownCount, setShownCount] = useState({}) // per section, BATCH until more is asked for
   const [query, setQuery] = useState('')
@@ -188,10 +187,23 @@ export default function Tonight() {
   const ranked = useMemo(() => nights && (chosen ? chosen.ranked : combineNights(nights, clear)), [nights, chosen, clear])
   const shown = chosen || nights?.[0]
 
+  const fits = (r) => group === 'all' || r.group === group
   useEffect(() => {
     if (!ranked?.length) return
-    setSel((prev) => (prev && ranked.find((r) => r.name === prev) ? prev : (ranked.find((r) => r.tier === 'common') || ranked[0]).name))
-  }, [ranked])
+    setSel((prev) => {
+      if (prev && ranked.find((r) => r.name === prev)) return prev
+      const pool = ranked.filter(fits)
+      return (pool.find((r) => r.tier === 'common') || pool[0])?.name ?? null
+    })
+  }, [ranked, group])
+
+  function chooseGroup(next) {
+    const has = (t) => ranked.some((r) => r.tier === t && (next === 'all' || r.group === next))
+    setGroup(next)
+    setQuery('')
+    setSel(null)
+    if (!has(tier)) setTier(TIERS.find(([t]) => has(t))?.[0] || tier)
+  }
 
   const target = ranked?.find((r) => r.name === sel)
   const wanted = squash(query)
@@ -202,8 +214,10 @@ export default function Tonight() {
     `not possible with your hours, filters and altitude limit${chosen ? ' on this night' : ''}`) : ''
   const tile = (r) => <GalleryTile key={r.name} r={r} active={sel === r.name} onSelect={() => choose(r.name)} />
   const counts = {}
-  ranked?.forEach((r) => { counts[r.tier] = (counts[r.tier] || 0) + 1 })
-  const list = ranked?.filter((r) => r.tier === tier) || []
+  const pool = ranked?.filter(fits) || []
+  pool.forEach((r) => { counts[r.tier] = (counts[r.tier] || 0) + 1 })
+  const list = pool.filter((r) => r.tier === tier)
+  const kinds = group === 'all' ? 'objects' : GROUPS.find(([g]) => g === group)[1].toLowerCase()
   const count = shownCount[tier] || BATCH
   const show = (n) => setShownCount((c) => ({ ...c, [tier]: n }))
   const session = shown?.ranked.find((r) => r.name === sel)
@@ -236,7 +250,8 @@ export default function Tonight() {
       {ranked && !ranked.length && <p className="warn">Nothing visible in these hours. Widen the times, add nights or lower the altitude limit.</p>}
 
       {ranked && ranked.length > 0 && (<>
-        <TierBar tiers={TIERS} counts={counts} tier={tier} setTier={setTier} query={query} setQuery={setQuery}
+        <TierBar tiers={TIERS} counts={counts} tier={tier} setTier={setTier} group={group} chooseGroup={chooseGroup}
+          query={query} setQuery={setQuery}
           placeholder="Search targets, e.g. Rosette or 1491" />
         <div className="mission">
           <aside className="gallery">
@@ -248,7 +263,7 @@ export default function Tonight() {
             ) : (
               <section>
                 <div className="tiles-g">{list.slice(0, count).map(tile)}</div>
-                {!list.length && <p className="muted">Nothing in this group is possible with your settings.</p>}
+                {!list.length && <p className="muted">No {kinds} in this group are possible with your settings.</p>}
                 <div className="more">
                   {count < list.length && <button onClick={() => show(count + BATCH)}>Show {Math.min(BATCH, list.length - count)} more</button>}
                   {count > BATCH && <button onClick={() => show(BATCH)}>Show fewer</button>}

@@ -52,3 +52,22 @@ def test_showpieces_and_hard_objects():
 def test_filter_helps_an_emission_nebula():
     plain, filtered = _plan(sqm=20.0, date="2026-09-10"), _plan(sqm=20.0, date="2026-09-10", visualFilter="OIII")
     assert _margin(filtered, "M27") > _margin(plain, "M27")
+
+
+def test_globulars_and_galaxies_rank_above_nebulae():
+    plan = _plan(date="2027-04-07", sqm=20.8)
+    assert plan["M27"]["score"] < plan["M81"]["score"] < plan["M13"]["score"]
+    assert {plan[n]["tier"] for n in ("M13", "M5", "M92")} == {"common"}
+    assert {n: plan[n]["group"] for n in ("M81", "M27", "M13")} == {"M81": "galaxy", "M27": "nebula", "M13": "cluster"}
+    # The Pleiades are stars to the eye, so they are not marked down as nebulosity.
+    assert _plan()["M45"]["group"] == "cluster" and _plan()["M45"]["parts"]["weight"] == 1
+
+
+def test_visual_score_parts_multiply_out_to_the_score():
+    for r in _plan(sqm=20.8).values():
+        if r.get("planet"):
+            continue
+        p = r["parts"]
+        assert p["weight"] == (0.75 if r["group"] == "nebula" else 1)
+        assert r["score"] == pytest.approx(
+            100 * p["visibility"] * p["reward"] * p["height"] * p["fit"] * p["weight"], abs=1)
