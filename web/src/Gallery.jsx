@@ -23,10 +23,16 @@ export function useGroup(page) {
   return [group, (next) => { localStorage.setItem(key, next); setGroup(next) }]
 }
 
-// The row above the gallery and detail: tier tabs, kind of object, search.
+// The row above the gallery and detail: kind of object, tier tabs, search.
 export function TierBar({ tiers, counts, tier, setTier, group, chooseGroup, query, setQuery, placeholder }) {
   return (
     <div className="tier-bar">
+      <div className="seg group-seg" role="group" aria-label="Kind of object">
+        {GROUPS.map(([key, title]) => (
+          <button key={key} className={group === key ? 'on' : ''} aria-pressed={group === key}
+            onClick={() => chooseGroup(key)}>{title}</button>
+        ))}
+      </div>
       <div className="tier-tabs" role="tablist">
         {tiers.map(([key, title]) => (
           <button key={key} role="tab" aria-selected={!query && tier === key} onClick={() => { setTier(key); setQuery('') }}>
@@ -34,14 +40,18 @@ export function TierBar({ tiers, counts, tier, setTier, group, chooseGroup, quer
           </button>
         ))}
       </div>
-      <div className="seg group-seg" role="group" aria-label="Kind of object">
-        {GROUPS.map(([key, title]) => (
-          <button key={key} className={group === key ? 'on' : ''} aria-pressed={group === key}
-            onClick={() => chooseGroup(key)}>{title}</button>
-        ))}
-      </div>
       <input id="target-search" className="search" type="search" value={query} placeholder={placeholder}
         aria-label="Search targets" onChange={(e) => setQuery(e.target.value)} />
+    </div>
+  )
+}
+
+// What can be done with the chosen target, with anything one of them opens below.
+export function ActionBar({ children, panel }) {
+  return (
+    <div className="actions">
+      <div className="seg action-seg" role="group" aria-label="For this target">{children}</div>
+      {panel}
     </div>
   )
 }

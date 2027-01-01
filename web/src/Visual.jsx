@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { getTargets } from './api'
 import LogButton from './LogButton'
 import { explainMiss } from './searchMiss'
-import { dayName, GalleryTile, Modal, PLANET_COLOUR, SessionNights, TierBar, time, useGroup } from './Gallery'
+import { ActionBar, dayName, GalleryTile, Modal, PLANET_COLOUR, SessionNights, TierBar, time, useGroup } from './Gallery'
 import { combineNights, day, getCloud, nightDates, nightOutlook } from './nights'
 import { inWindow, nightSamples, searchEntries, summariseNight } from './planner'
 import { loadSettings, saveSettings, skySqm } from './settings'
@@ -71,6 +71,11 @@ function Detail({ r, minAlt, closeUp, setCloseUp, nightCount, sessionTitle, sess
   const close = closeUp && !r.planet
   return (
     <div className="detail-body" key={r.name}>
+      <ActionBar>
+        {r.name !== 'Moon' ? <a href={`#/charts/${encodeURIComponent(r.name)}?t=${r.bestTime.getTime()}`} target="_blank" rel="noreferrer">Star charts ↗</a>
+          : <span className="off" title="There is no star chart for the Moon">Star charts</span>}
+        <LogButton label={r.label} when={r.start} />
+      </ActionBar>
       <div className="detail-top">
         <div className="detail-hero" style={{ '--aspect': close ? 1.5 : 1 }}>
           <div className={close ? 'sky-wrap' : 'sky-wrap eyepiece'}>
@@ -138,8 +143,6 @@ function Detail({ r, minAlt, closeUp, setCloseUp, nightCount, sessionTitle, sess
           </table>
         ) : <p className="muted">{sessionTitle}: not visible with your telescope in your hours.</p>}
       </div>
-      {r.name !== 'Moon' && <a className="sat-btn log-btn" href={`#/charts/${encodeURIComponent(r.name)}?t=${r.bestTime.getTime()}`} target="_blank" rel="noreferrer">Star charts →</a>}
-      <LogButton label={r.label} when={r.start} />
     </div>
   )
 }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { getCameras, getTargets } from './api'
 import { combineNights, day, getCloud, nightDates, nightOutlook, planNights } from './nights'
 import { FILTERS, rankTargets, searchEntries } from './planner'
-import { frameFor, loadSettings, missing, saveSettings, setTarget, skySqm, wellDepth } from './settings'
+import { frameFor, loadSettings, missing, saveSettings, skySqm, wellDepth } from './settings'
 import Trails, { isLit } from './Trails'
 import LogButton from './LogButton'
 import { explainMiss } from './searchMiss'
@@ -27,14 +27,6 @@ const BATCH = 10
 // "NGC 1491" and "ngc1491" should both match.
 const squash = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
 const PHONE = '(max-width: 760px)' // the same width as in styles.css
-const pad = (n) => String(n).padStart(2, '0')
-const localInput = (d) => `${day(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-
-function openInSatfov(r, minAlt) {
-  const end = new Date(Math.min(r.end.getTime(), r.start.getTime() + 7 * 3600000))
-  setTarget({ id: crypto.randomUUID(), name: r.name, start: localInput(r.start), end: localInput(end), angle: '', minEl: minAlt })
-  window.location.hash = '#/satfov'
-}
 
 function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, sessionTitle, sessionClear, project, slot, onExtra, observer, setup, ranked }) {
   const [explain, setExplain] = useState(false)
@@ -42,14 +34,30 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
   const [trails, setTrails] = useState(null) // the last count, kept with what it was for
   const trailKey = session && `${session.name}|${session.start.getTime()}|${session.end.getTime()}`
   const counted = trails?.key === trailKey ? trails : null
+  const [satOpen, setSatOpen] = useState(false)
+  useEffect(() => setSatOpen(false), [trailKey])
   if (!r) return <div className="detail-empty"><p>Select a target from the gallery</p></div>
   return (
     <div className="detail-body" key={r.name}>
+      <Trails key={trailKey} r={session} observer={observer} setup={setup} minAlt={minAlt} done={counted}
+        open={satOpen} onToggle={setSatOpen}
+        onDone={(result) => { setTrails({ ...result, key: trailKey }); setCloseUp(false); setShowTracks(true) }}
+        links={<>
+          <a href={`#/charts/${encodeURIComponent(r.name)}?use=imaging&night=${r.start.getTime()}`} target="_blank" rel="noreferrer">Star charts ↗</a>
+          <LogButton label={r.label} when={r.start} />
+        </>}>
+        {counted && !closeUp && (
+          <label className="weak-line">
+            <input type="checkbox" checked={showTracks} onChange={(e) => setShowTracks(e.target.checked)} />
+            <span>Show the tracks on the picture</span>
+          </label>
+        )}
+      </Trails>
       <div className="detail-top">
       <div className="detail-hero" style={{ '--aspect': closeUp ? 1.5 : frame.width_deg / frame.height_deg }}>
         <div className="sky-wrap">
           <SkyImage r={r} frame={frame} closeUp={closeUp} pixels={1200} />
-          {counted && showTracks && !closeUp && <TrailOverlay crossings={counted.crossings} isLit={isLit} />}
+          {counted && satOpen && showTracks && !closeUp && <TrailOverlay crossings={counted.crossings} isLit={isLit} />}
         </div>
         <div className="detail-bar">
         <div className="seg">
@@ -104,19 +112,8 @@ function Detail({ r, frame, closeUp, setCloseUp, minAlt, nightCount, session, se
         ))}
         {session?.plan ? <ImagingPlan plan={session.plan} title={sessionTitle} assumedOptics={!frame.f_ratio} />
           : <p className="muted">{sessionTitle}: this target isn't possible in your hours.</p>}
-        {session && <Trails key={trailKey} r={session} observer={observer} setup={setup} minAlt={minAlt} done={counted}
-          onDone={(result) => { setTrails({ ...result, key: trailKey }); setCloseUp(false); setShowTracks(true) }} />}
-        {counted && !closeUp && (
-          <label className="weak-line">
-            <input type="checkbox" checked={showTracks} onChange={(e) => setShowTracks(e.target.checked)} />
-            <span>Show the tracks on the picture</span>
-          </label>
-        )}
         <ProjectPlan project={project} slot={slot} dayName={dayName} />
       </div>
-      <button className="sat-btn" onClick={() => openInSatfov(r, minAlt)}>Check satellite trails →</button>
-      <a className="sat-btn log-btn" href={`#/charts/${encodeURIComponent(r.name)}?use=imaging&night=${r.start.getTime()}`} target="_blank" rel="noreferrer">Star charts →</a>
-      <LogButton label={r.label} when={r.start} />
     </div>
   )
 }

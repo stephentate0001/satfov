@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { runSearch } from './api'
+import { ActionBar } from './Gallery'
 import { setupBody } from './settings'
 
 const DARK_SUN_EL = -12 // the satellite page's default for a dark sky
@@ -19,12 +20,13 @@ function summarise(found, frames) {
     busiest: busiest && { from: new Date(busiest[0]), count: busiest[1] } }
 }
 
-// Sunlit satellite trails through the frame for one target's session. Run on
-// request, because it works through every active satellite.
-export default function Trails({ r, observer, setup, minAlt, done, onDone }) {
+// Sunlit satellite trails through the frame for one target's session: the first
+// of the target's actions, opening below them. Counted only on request, because
+// it works through every active satellite. r is the session, if there is one.
+export default function Trails({ r, observer, setup, minAlt, done, onDone, open, onToggle, links, children }) {
   const [state, setState] = useState({})
-  const frames = r.plan?.rows.reduce((sum, row) => sum + row.count, 0) || 0
-  const daysAhead = Math.floor((r.start - Date.now()) / 86400000)
+  const frames = r?.plan?.rows.reduce((sum, row) => sum + row.count, 0) || 0
+  const daysAhead = r ? Math.floor((r.start - Date.now()) / 86400000) : 0
 
   async function count() {
     setState({ busy: 0 })
@@ -42,23 +44,36 @@ export default function Trails({ r, observer, setup, minAlt, done, onDone }) {
   }
 
   const { busy, error } = state
-  return (
+  const running = busy !== undefined
+  function toggle() {
+    onToggle(!open)
+    if (!open && !done && !running) count()
+  }
+
+  const panel = open && r && (
     <div className="trails">
-      {!done && (
-        <button className="sat-btn" disabled={busy !== undefined} onClick={count}>
-          {busy !== undefined ? `Counting… ${Math.round(busy * 100)}%` : 'Count sunlit satellite trails in this session'}
-        </button>
-      )}
+      {running && <p>Working through every active satellite, from {time(r.start)} to {time(r.end)}…</p>}
       {done && (
         <p>
           <b>{done.lit} sunlit trail{done.lit === 1 ? '' : 's'}</b> from {time(r.start)} to {time(r.end)}
           {done.share !== null && done.lit > 0 && `, in roughly ${done.share || 'under 1'}% of your ${frames} frames`}.
           {done.busiest && done.lit > 1 && ` Busiest hour starts ${time(done.busiest.from)} (${done.busiest.count}).`}
-          <span className="muted"> {done.all} crossings in all, most of them in Earth's shadow. In the picture above, sunlit tracks are red.</span>
+          <span className="muted"> {done.all} crossings in all, most of them in Earth's shadow. In the picture, sunlit tracks are red.</span>
         </p>
       )}
       {daysAhead >= 3 && <div className="muted">This night is {daysAhead} days off. Orbits drift, so treat the count as rough.</div>}
       {error && <div className="error">{error}</div>}
+      {children}
     </div>
+  )
+
+  return (
+    <ActionBar panel={panel}>
+      <button type="button" disabled={!r} aria-expanded={Boolean(open)} onClick={toggle}
+        title={r ? undefined : 'This target is not possible in your hours'}>
+        {running ? `Counting… ${Math.round(busy * 100)}%` : 'Sunlit satellite trails'}
+      </button>
+      {links}
+    </ActionBar>
   )
 }

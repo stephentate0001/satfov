@@ -7,5 +7,5 @@ export default function LogButton({ label, when }) {
   const t = new Date(Math.min(when.getTime(), Date.now()))
   const local = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}T${pad(t.getHours())}:${pad(t.getMinutes())}`
   const query = new URLSearchParams({ obs_target: label, obs_when: local })
-  return <a className="sat-btn log-btn" href={`${FORM}?${query}`} target="_blank" rel="noreferrer">Log this observation →</a>
+  return <a href={`${FORM}?${query}`} target="_blank" rel="noreferrer">Log this observation ↗</a>
 }

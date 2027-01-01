@@ -49,10 +49,6 @@ export function saveSettings({ observer, setup, sky }) {
   write('tonight-form', sky)
 }
 
-export function setTarget(target) {
-  write('satfov-form', { ...read('satfov-form'), targets: [target] })
-}
-
 export const skySqm = (sky) => (sky.skyKind === 'bortle' ? BORTLE_SQM[sky.bortle - 1] : Number(sky.sqm))
 
 export function frameFor(setup, cameras) {
